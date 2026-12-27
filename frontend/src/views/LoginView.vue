@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppearancePanel from '../components/AppearancePanel.vue'
 import CampusMark from '../components/CampusMark.vue'
 import { IconUser, IconLock, IconKey, IconRefresh } from '../icons'
 import { login } from '../api/auth'
@@ -41,6 +42,7 @@ async function submit() {
 
 <template>
   <main class="login-page">
+    <div class="public-tools"><AppearancePanel /></div>
     <div class="login-panel">
       <div class="campus" aria-hidden="true"></div>
       <section>

@@ -1,0 +1,82 @@
+/* Elements teleported into body inherit the same tokens as the workspace. */
+html:root.dark {
+  color-scheme: dark;
+  --surface: #1b2637;
+  --paper: #101826;
+  --surface-subtle: #202e42;
+  --heading: #eff5fc;
+  --text: #dde6f3;
+  --muted: #b2c2d6;
+  --placeholder: #9aaec5;
+  --line: #314158;
+  --line-strong: #4e617a;
+  --shadow: 0 4px 14px rgb(4 8 18 / 10%);
+  --lift: 0 7px 22px rgb(4 8 18 / 24%);
+  --shadow-pop: 0 16px 48px rgb(4 8 18 / 43%);
+  --masthead: color-mix(in srgb,var(--masthead-base) 72%,#070d18);
+  --brand: color-mix(in srgb,var(--seed) 34%,#fff);
+  --brand-soft: color-mix(in srgb,var(--brand) 12%,var(--surface));
+  --success: #64dbac;
+  --warning: #ffc083;
+  --danger: #ff919f;
+  --teal: #5fdbce;
+  --violet: #c5b1ff;
+  --blue: #99c1ff;
+  --el-fill-color: #2a384c;
+  --el-fill-color-extra-light: #26344a;
+  --el-disabled-text-color: #8f9cb3;
+  --el-disabled-bg-color: #233047;
+  --el-mask-color: rgb(12 19 31 / 72%);
+  --el-mask-color-extra-light: rgb(12 19 31 / 48%);
+  --el-color-primary-dark-2: var(--brand);
+  --el-color-danger-dark-2: #9e2634;
+}
+html.dark .el-button--danger:not(.is-link,.is-text,.is-plain) {
+  --el-button-bg-color: #b12840;
+  --el-button-border-color: #b12840;
+  --el-button-text-color: white;
+  --el-button-hover-bg-color:#992538;
+  --el-button-hover-border-color:#992538;
+  --el-button-hover-text-color:white;
+}
+html.dark .el-switch {
+  --el-switch-on-color:var(--solid);
+  --el-switch-off-color:#51627b;
+}
+html .el-radio-button__original-radio:checked+.el-radio-button__inner {
+  background:var(--solid); color:white; border-color:var(--solid); box-shadow:-1px 0 0 var(--solid);
+}
+html .el-checkbox__input.is-checked .el-checkbox__inner,html .el-checkbox__input.is-indeterminate .el-checkbox__inner,
+html .el-radio__input.is-checked .el-radio__inner { background:var(--solid); border-color:var(--solid); }
+html.dark .el-checkbox__inner::after { border-color:white; }
+html.dark .el-radio__inner::after { background:white; }
+html.dark .el-calendar-table .el-calendar-day:hover { background:var(--brand-soft); }
+html.dark .el-button--primary.is-plain:not(.is-disabled):hover,
+html.dark .el-date-table td.current:not(.disabled) .el-date-table-cell__text { background:var(--solid); color:white; }
+html.dark .el-button.is-disabled:not(.is-link,.is-text) { --el-button-disabled-text-color:var(--muted); --el-button-disabled-bg-color:var(--surface-subtle); --el-button-disabled-border-color:var(--line); }
+html.dark .el-tag:not(.el-tag--dark) { --el-tag-border-color:transparent; }
+html.dark .el-progress-bar__inner { background-color:var(--brand); }
+html.dark .el-overlay { background-color:rgb(3 7 16 / 65%); }
+.public-tools { position:absolute; top:16px; right:16px; z-index:2; }
+.public-tools .el-button.appearance-entry {
+  width:44px; height:44px; background:var(--surface); color:var(--brand);
+  border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.public-tools .el-button.appearance-entry:hover { background:var(--brand-soft); }
+.appearance-panel .el-drawer__footer { border-top:1px solid var(--line); padding:16px 20px; }
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-motion="reduced"]) :is(.nav-choice,.profile-menu,.card,.desk-line,.el-button,.tab-strip a,.quick a,.toggle-chevron) {
+    transition:background-color var(--motion) var(--ease),color var(--motion) var(--ease),
+      box-shadow var(--motion) var(--ease),border-color var(--motion) var(--ease);
+  }
+  html:not([data-motion="reduced"]) .desk-grid { animation:desk-enter 200ms var(--ease); }
+  html:not([data-motion="reduced"]) .nav-choice.chosen::after { animation:active-route 160ms var(--ease); }
+  @keyframes desk-enter { from { opacity:.5; } }
+  @keyframes active-route { from { transform:scaleX(.45); } }
+}
+html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after {
+  transition-duration:.01ms!important; animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-iteration-count:1!important; scroll-behavior:auto!important; }
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppearancePanel from '../components/AppearancePanel.vue'
 import CampusMark from '../components/CampusMark.vue'
 import { IconArrowRight } from '../icons'
 import CampusInfo from '../components/CampusInfo.vue'
@@ -9,9 +10,12 @@ import { session } from '../session'
   <main class="portal page-shell">
     <header>
       <h1><CampusMark />学生选课系统</h1>
-      <router-link :to="session ? '/home' : '/login'">
-        {{ session ? '进入工作台' : '登录' }} <el-icon><IconArrowRight /></el-icon>
-      </router-link>
+      <div class="actions">
+        <AppearancePanel />
+        <router-link :to="session ? '/home' : '/login'">
+          {{ session ? '进入工作台' : '登录' }} <el-icon><IconArrowRight /></el-icon>
+        </router-link>
+      </div>
     </header>
     <CampusInfo />
   </main>
@@ -33,4 +37,5 @@ a:hover { background:var(--mark-base); color:var(--masthead-base); }
 @media(max-width:580px) {
   header { flex-direction:column; align-items:flex-start; min-height:190px; }
 }
+.actions :deep(.appearance-entry) { background:var(--surface); color:var(--brand); height:44px; width:44px; }
 </style>

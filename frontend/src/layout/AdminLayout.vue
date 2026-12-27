@@ -8,6 +8,7 @@ import { logout } from '../api/auth'
 import { report } from '../composables/list'
 import { pageFor } from '../router/pages'
 import { resetSession, session } from '../session'
+import AppearancePanel from '../components/AppearancePanel.vue'
 import CampusMark from '../components/CampusMark.vue'
 import CampusNavigation from './CampusNavigation.vue'
 import NotificationCenter from '../components/NotificationCenter.vue'
@@ -89,6 +90,7 @@ async function signOut() {
         <div class="mast-actions">
           <QuickSearch />
           <NotificationCenter />
+          <AppearancePanel />
           <el-dropdown trigger="click" placement="bottom-end" popper-class="campus-popup">
             <button class="profile-menu" type="button" aria-label="账户菜单">
               <el-avatar :size="34" :src="account?.icon?.startsWith('/static/') ? account.icon : ''">

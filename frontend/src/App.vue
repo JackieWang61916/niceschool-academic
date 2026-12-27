@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { onBeforeUnmount } from 'vue'
+import { installAppearance } from './composables/appearance'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+const disposeAppearance = installAppearance()
+onBeforeUnmount(disposeAppearance)
 </script>
 
 <template>

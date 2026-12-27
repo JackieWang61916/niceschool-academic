@@ -1,36 +1,8 @@
-/* Each palette keeps its own opaque header and accessible solid action color. */
-:root, :root[data-skin="campus"] {
+/* The default remains readable while the per-account appearance is loading. */
+:root {
   --seed: #2563eb;
   --masthead-base: #14356c;
   --mark-base: #bcd9ff;
-}
-:root[data-skin="jade"] {
-  --seed: #08796b;
-  --masthead-base: #103e38;
-  --mark-base: #a4e9d6;
-}
-:root[data-skin="violet"] {
-  --seed: #7042c1;
-  --masthead-base: #362866;
-  --mark-base: #dfcdff;
-}
-:root[data-skin="amber"] {
-  --seed: #a84c0d;
-  --masthead-base: #54331f;
-  --mark-base: #ffd894;
-}
-:root[data-skin="rose"] {
-  --seed: #b12d5d;
-  --masthead-base: #58253f;
-  --mark-base: #ffc2d7;
-}
-:root[data-skin="graphite"] {
-  --seed: #44566d;
-  --masthead-base: #222f41;
-  --mark-base: #d6e6f3;
-}
-
-:root {
   color-scheme: light;
   --space-1: 4px;
   --space-2: 8px;

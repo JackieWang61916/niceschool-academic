@@ -289,3 +289,30 @@ it('学期日期范围关闭时，原始开关为开也不能编辑成绩', asyn
   expect(button(main(),'提交本页成绩').disabled).toBe(true)
   await go('/home')
 },12000)
+
+it('设置抽屉能实时换肤并恢复默认值，不会丢掉当前输入',async()=>{
+  session.value={ ...client,account:{...account,roles:[{id:'a',name:'管理员'}]} }
+  await go('/home/students')
+  await wait(()=>!!main().querySelector('input[placeholder="输入姓名"]'))
+  const field=main().querySelector<HTMLInputElement>('input[placeholder="输入姓名"]')!
+  field.value='林同学'
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+  const root=document.documentElement
+  host.querySelector<HTMLButtonElement>('[aria-label="外观设置"]')!.click()
+  await wait(()=>!!document.querySelector('.appearance-panel'))
+  const panel=document.querySelector('.appearance-panel')!
+  await wait(()=>!!button(panel,'松石青'))
+  button(panel,'松石青').click()
+  button(panel,'深色').click()
+  button(panel,'舒适').click()
+  await nextTick()
+  expect(root.dataset.skin).toBe('jade')
+  expect(root.classList.contains('dark')).toBe(true)
+  expect(root.dataset.density).toBe('relaxed')
+  expect(field.value).toBe('林同学')
+  button(panel,'恢复默认').click()
+  expect(root.dataset.skin).toBe('campus')
+  expect(root.dataset.density).toBe('standard')
+  button(panel,'完成').click()
+  await go('/home')
+},15000)
