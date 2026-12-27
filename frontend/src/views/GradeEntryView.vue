@@ -4,17 +4,19 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Check, Edit, Refresh, Search } from '@element-plus/icons-vue'
-import { getTeacherGrades, getTeacherOptions, saveGrade, weightedScore, score, type Grade, type TeacherOptions } from '../api/grades'
+import { getTeacherGrades, getTeacherOptions, reviseGrade, publicationLabel, weightedScore, score, type Grade, type TeacherOptions } from '../api/grades'
 import { useGradeWorkbook } from '../composables/gradeWorkbook'
 import GradeHistory from '../components/GradeHistory.vue'
-import { report, useList } from '../composables/list'
+import { calendarOptions, currentTerm, type CalendarOption } from '../api/calendar'
+import type { Term } from '../api/workspace'
+import { confirmAction, report, useList } from '../composables/list'
 import { termName, terms } from '../format'
 import TableTools from '../components/TableTools.vue'
 import PageTitle from '../components/PageTitle.vue'
 import LoadError from '../components/LoadError.vue'
 import ListPager from '../components/ListPager.vue'
 
-interface Filter { tcid?: number; classid?: number; cid?: number; stime?: number; sname?: string; gname?: string }
+interface Filter { termId?: number; tcid?: number; classid?: number; cid?: number; stime?: number; sname?: string; gname?: string }
 interface Draft { normal: string; exam: string }
 const review = useRoute().path === '/home/grade-review'
 const hidden = ref<string[]>([])
@@ -22,7 +24,10 @@ const columns = { stuid: '学号', sname: '姓名', classname: '班级', cname: 
 const title = review ? '学生成绩' : '成绩录入'
 const options = ref<TeacherOptions>({ classes: [], courses: [], grades: [] })
 const optionError = ref('')
-const filter = ref<Filter>({ tcid: Number(useRoute().query.tcid) || undefined })
+const calendars = ref<CalendarOption[]>([])
+const calendar = ref<Term>()
+const reason = ref('')
+const filter = ref<Filter>({ termId: review ? Number(useRoute().query.termId) || undefined : undefined, tcid: Number(useRoute().query.tcid) || undefined })
 const applied = ref<Filter>({ ...filter.value })
 const initial = Number(useRoute().query.stime)
 const term = ref(Number.isInteger(initial) && terms[initial-1] ? initial : 1)
@@ -35,7 +40,7 @@ const saving = ref(false)
 const editRow = ref<Grade>()
 const edit = ref<Draft>({ normal: '', exam: '' })
 const { drafts, pending, dirty, notice, result, syncing, locked, changed, setWeight, combined, paste, nextCell,
-  saveBatch, mayLeave, flush } = useGradeWorkbook(rows,term,weight,saving,editRow,review)
+  saveBatch, mayLeave, flush, discard } = useGradeWorkbook(rows,term,weight,saving,editRow,review,calendar)
 const editScore = (d: Draft) => weightedScore(d.normal, d.exam, weight.value ?? NaN)
 async function switchTerm(value: number) {
   if (value === term.value || !await mayLeave()) return
@@ -54,21 +59,22 @@ async function changePage(next: number, size: number, reset?: boolean) {
 
 async function fetchOptions() {
   optionError.value = ''
-  try { options.value = await getTeacherOptions() }
+  try {
+    ;[options.value,calendars.value,calendar.value] = await Promise.all([getTeacherOptions(),calendarOptions(),currentTerm()])
+  }
   catch { optionError.value = '授课范围加载失败' }
 }
 onMounted(fetchOptions)
 
-function values(row: Grade, draft: Draft) {
-  const sumexam = editScore(draft)
-  if (sumexam == null || !terms[term.value - 1]) throw new Error('请核对学期、成绩和占比')
-  return {
-    scid: row.scid, sid: row.sid, seid: review ? row.seid : undefined, stime: term.value,
-    normalexam: score(draft.normal), testexam: score(draft.exam), sumexam,
-  }
+async function closeEdit() {
+  if (saving.value || !editRow.value) return
+  if ((reason.value || weight.value != null || edit.value.normal !== String(editRow.value.normalexam ?? '') ||
+       edit.value.exam !== String(editRow.value.testexam ?? '') || term.value !== editRow.value.stime)
+       && !await confirmAction('确定放弃本次成绩修改吗？')) return
+  editRow.value = undefined
 }
-
 function revise(row: Grade) {
+  reason.value = ''
   weight.value = undefined
   term.value = row.stime
   edit.value = { normal: String(row.normalexam ?? ''), exam: String(row.testexam ?? '') }
@@ -79,8 +85,8 @@ async function saveEdit() {
   if (!editRow.value || saving.value) return
   saving.value = true
   try {
-    await saveGrade(values(editRow.value, edit.value), true)
-    ElMessage.success('成绩已修改')
+    const result = await reviseGrade(editRow.value,term.value,edit.value.normal,edit.value.exam,weight.value,reason.value)
+    ElMessage.success(result.message || '成绩已提交')
     editRow.value = undefined
     await load()
   } catch (error) { report(error) }
@@ -93,6 +99,7 @@ async function saveEdit() {
     <PageTitle group="成绩管理" :title="title" :subtitle="review ? '仅可查询和修改本人授课范围内的成绩' : '只保存已填写的行，综合成绩按比例计算'">
       <el-button @click="$router.push(review ? '/home/grade-entry' : '/home/grade-review')">{{ review ? '录入新成绩' : '查询与修改成绩' }}</el-button>
     </PageTitle>
+    <el-alert v-if="calendar" :title="calendar.name + (calendar.grading ? ' · 成绩录入开放' : ' · 成绩录入关闭')" :closable="false" />
     <el-card shadow="never" class="grade-filter">
       <LoadError :message="optionError" @retry="fetchOptions" />
       <el-form class="filters" label-position="top" :disabled="saving" @submit.prevent="changePage(1, limit, false)">
@@ -112,7 +119,12 @@ async function saveEdit() {
             <el-option v-for="item in options.grades" :key="item.gid" :value="item.gname" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="review" label="学期">
+        <el-form-item v-if="review" label="校历学期">
+          <el-select v-model="filter.termId" clearable placeholder="当前学期">
+            <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="review" label="修读学期">
           <el-select v-model="filter.stime" clearable placeholder="全部学期">
             <el-option v-for="(label, i) in terms" :key="label" :value="i+1" :label="label" />
           </el-select>
@@ -133,15 +145,15 @@ async function saveEdit() {
         </div>
         <el-form v-if="!review" class="filters grading-rules" label-position="top"
                  :disabled="saving || loading">
-          <el-form-item label="录入学期">
+          <el-form-item label="修读学期">
             <el-select :model-value="term" @change="switchTerm"><el-option v-for="(label, i) in terms" :key="label" :value="i+1" :label="label" /></el-select>
           </el-form-item>
           <el-form-item label="平时成绩占比（%）">
-            <el-input-number :model-value="weight" @update:model-value="setWeight" placeholder="0 至 100" :precision="0" :min="0" :max="100" :step="5" />
+            <el-input-number :disabled="locked" :model-value="weight" @update:model-value="setWeight" placeholder="0 至 100" :precision="0" :min="0" :max="100" :step="5" />
           </el-form-item>
           <span class="muted">{{ weight == null ? '请输入平时成绩占比' : '考试成绩占 ' + (100 - weight) + '%' }}</span>
         </el-form>
-        <el-alert v-if="!review && locked" type="warning" title="成绩录入未开放，当前为只读状态" :closable="false" />
+        <el-alert v-if="!review && locked && calendar" type="warning" title="成绩录入未开放或学期已变化，当前为只读状态" :closable="false" />
         <p v-else-if="!review" class="muted">支持粘贴一列或两列分数。Enter 向下，Shift + Enter 向上，Tab 切换单元格。草稿自动保存，提交后进入复核。</p>
         <el-table v-loading="loading" :data="rows" stripe
                   :empty-text="!options.classes.length && !optionError ? '暂无授课班级，请联系教务人员核对排课' : review ? '暂无符合条件的成绩' : '当前班级或课程暂无可录入的学生'">
@@ -157,8 +169,14 @@ async function saveEdit() {
             <el-table-column prop="normalexam" label="平时" width="80" />
             <el-table-column prop="testexam" label="考试" width="80" />
             <el-table-column prop="sumexam" label="综合" width="80" />
-            <el-table-column label="操作" fixed="right" width="135">
-              <template #default="{row}"><el-button link type="primary" :icon="Edit" @click="revise(row as Grade)">修改</el-button>
+            <el-table-column label="状态" min-width="145">
+              <template #default="{row}">
+                <el-tag :type="row.publication==='RETURNED' ? 'danger' : row.correcting || row.publication==='SUBMITTED' ? 'warning' : 'success'">{{ publicationLabel(row as Grade) }}</el-tag>
+                <div v-if="row.reviewNote" class="muted">{{ row.reviewNote }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" fixed="right" width="164">
+              <template #default="{row}"><el-button link type="primary" :icon="Edit" :disabled="!!row.correcting || (row.publication !== 'PUBLISHED' && (!row.isCurrent || !calendar?.grading))" @click="revise(row as Grade)">{{ row.publication === 'PUBLISHED' ? '申请更正' : '修改' }}</el-button>
                 <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button></template>
             </el-table-column>
           </template>
@@ -169,6 +187,7 @@ async function saveEdit() {
                           :aria-label="row.sname + (key === 'normal' ? '平时成绩' : '考试成绩')"
                           :class="['grade-' + key, { invalid: drafts[row.scid][key] && score(drafts[row.scid][key]) == null }]"
                           @paste="paste($event, row.scid, key)" @keydown.enter="nextCell($event as KeyboardEvent, key)"
+                          @keydown.tab="nextCell($event as KeyboardEvent,key)"
                           @input="changed(row.scid)" />
                 <small v-if="drafts[row.scid][key] && score(drafts[row.scid][key]) == null" class="danger">0–100，最多两位小数</small>
               </template>
@@ -177,12 +196,15 @@ async function saveEdit() {
               <template #default="{ row }">{{ row.seid ? row.sumexam : (combined(drafts[row.scid]) ?? '—') }}
                 <small v-if="!row.seid && drafts[row.scid].weight != null" class="muted">（{{ drafts[row.scid].weight }}%）</small></template>
             </el-table-column>
-            <el-table-column label="保存状态" min-width="132">
+            <el-table-column label="保存状态" min-width="172">
               <template #default="{row}">
                 <small class="danger" v-if="drafts[row.scid].failure">{{ drafts[row.scid].failure }}</small>
                 <el-tag v-else-if="drafts[row.scid].saved" type="success">已提交</el-tag>
                 <span v-else-if="drafts[row.scid].dirty">等待同步</span>
                 <span v-else class="muted">{{ drafts[row.scid].normal || drafts[row.scid].exam ? '草稿已保存' : '待录入' }}</span>
+                <el-button link type="danger" :disabled="locked || saving || syncing"
+                    v-if="!drafts[row.scid].saved && (drafts[row.scid].normal || drafts[row.scid].exam)"
+                    @click="discard(drafts[row.scid])">清空草稿</el-button>
               </template>
             </el-table-column>
           </template>
@@ -198,23 +220,26 @@ async function saveEdit() {
       <el-button :disabled="locked || loading || !pending.length" :loading="saving" type="primary" :icon="Check" @click="saveBatch">提交本页成绩</el-button>
     </footer>
     <GradeHistory ref="history" />
-    <el-dialog :model-value="!!editRow" title="修改成绩" width="520px" :close-on-click-modal="false"
-               :show-close="!saving" :close-on-press-escape="!saving" @close="editRow = undefined">
+    <el-dialog :model-value="!!editRow" :title="editRow?.publication === 'PUBLISHED' ? '申请更正成绩' : '修改成绩'" width="520px" :close-on-click-modal="false"
+               :show-close="!saving" :close-on-press-escape="!saving" :before-close="closeEdit">
       <template v-if="editRow">
         <p>{{ editRow.sname }} · {{ editRow.cname }} · 原综合成绩 {{ editRow.sumexam }}</p>
         <el-form label-position="top" class="fields" @submit.prevent="saveEdit">
           <el-form-item label="学期">
             <el-select v-model="term"><el-option v-for="(label, i) in terms" :key="label" :value="i+1" :label="label" /></el-select>
           </el-form-item>
-          <el-form-item label="平时成绩占比（%）"><el-input-number :model-value="weight" @update:model-value="setWeight" placeholder="0 至 100" :min="0" :max="100" :precision="0" /></el-form-item>
+          <el-form-item label="平时成绩占比（%）"><el-input-number :disabled="locked" :model-value="weight" @update:model-value="setWeight" placeholder="0 至 100" :min="0" :max="100" :precision="0" /></el-form-item>
           <el-form-item label="平时成绩"><el-input v-model="edit.normal" inputmode="decimal" :class="{invalid: score(edit.normal) == null}" /></el-form-item>
           <el-form-item label="考试成绩"><el-input v-model="edit.exam" inputmode="decimal" :class="{invalid: score(edit.exam) == null}" /></el-form-item>
+          <el-form-item v-if="editRow.publication==='PUBLISHED'" label="更正原因" class="wide" required>
+            <el-input v-model.trim="reason" type="textarea" maxlength="500" show-word-limit placeholder="请说明更正依据，复核通过前保留原分数" />
+          </el-form-item>
           <b class="wide">新综合成绩 {{ editScore(edit) ?? '请核对分数与占比' }}</b>
         </el-form>
       </template>
       <template #footer>
-        <el-button :disabled="saving" @click="editRow = undefined">取消</el-button>
-        <el-button :disabled="editScore(edit) == null" type="primary" :loading="saving" @click="saveEdit">确认修改</el-button>
+        <el-button :disabled="saving" @click="closeEdit">取消</el-button>
+        <el-button :disabled="editScore(edit) == null || (editRow?.publication === 'PUBLISHED' && !reason.trim())" type="primary" :loading="saving" @click="saveEdit">{{ editRow?.publication === 'PUBLISHED' ? '提交更正申请' : '重新提交复核' }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -226,5 +251,5 @@ async function saveEdit() {
 .save-bar { position: sticky; bottom: 8px; z-index: 5; padding: 14px 20px; justify-content: space-between; }
 .invalid :deep(.el-input__wrapper) { box-shadow: 0 0 0 1px #dc2626 inset; }
 .danger { color: #b91c1c; }
-@media(max-width: 900px), (max-height: 650px) { .grade-filter { position: static; } }
+@media(max-width: 1100px), (max-height: 720px) { .grade-filter { position: static; } }
 </style>

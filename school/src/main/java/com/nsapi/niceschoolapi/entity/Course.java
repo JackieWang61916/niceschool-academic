@@ -3,6 +3,10 @@ package com.nsapi.niceschoolapi.entity;
 import java.math.BigDecimal;
 
 public class Course {
+    private Integer scid;
+    public Integer getScid() { return scid; }
+    public void setScid(Integer scid) { this.scid=scid; }
+
     private Integer cid;
     private String cname;
     private BigDecimal ccredit;

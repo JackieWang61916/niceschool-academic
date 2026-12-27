@@ -81,7 +81,7 @@ public class TeacherController {
     @SysLog("修改教师")
     @PostMapping("/updateTeacher")
     @ResponseBody
-    public LayuiResult<TeacherDB> updTeacher(TeacherDB teacherDB, String birthday) throws Exception{
+    public LayuiResult<TeacherDB> updTeacher(TeacherDB teacherDB, String birthday,Integer expectedTerm) throws Exception{
         LayuiResult result= new LayuiResult();
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
         Date date=format.parse(birthday);
@@ -90,7 +90,7 @@ public class TeacherController {
         boolean changed;
         if (Integer.valueOf(1).equals(state)) {
             SecurityUtils.getSubject().checkPermission("sys:user:lock");
-            changed = deleteService.retireTeacher(teacherDB);
+            changed = deleteService.retireTeacher(teacherDB,expectedTerm);
         } else {
             changed = lxxTeacherService.updTeacher(teacherDB) == 1;
         }

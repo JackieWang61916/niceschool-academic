@@ -48,7 +48,7 @@ public class GradeServiceImpl implements GradeService {
 
     //  查询学分
     @Override
-    public Integer selCcredit(String stuid) {
+    public java.math.BigDecimal selCcredit(String stuid) {
         return gradeMapper.selCcredit(stuid);
     }
 }

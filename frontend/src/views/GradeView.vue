@@ -3,7 +3,10 @@ import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { Refresh, Search } from '@element-plus/icons-vue'
-import { getAllGrades, getGrades, getRatings, getSummary, type Summary, type Grade, type Rating } from '../api/grades'
+import { calendarOptions, type CalendarOption } from '../api/calendar'
+import { report } from '../composables/list'
+import GradeHistory from '../components/GradeHistory.vue'
+import { publicationLabel, getAllGrades, getGrades, getRatings, getSummary, type Summary, type Grade, type Rating } from '../api/grades'
 import { levels, type OrgKey, type OrgPath, type OrgRow } from '../api/organization'
 import type { Fields } from '../api/http'
 import { useList } from '../composables/list'
@@ -20,6 +23,9 @@ const detail = query.mode === 'detail'
 const paged = all || teacher
 const title = all ? '成绩汇总' : teacher ? '教师教评成绩' : detail ? '学生成绩明细' : '我的成绩'
 const stuid = String(query.stuid || '')
+const history = ref<InstanceType<typeof GradeHistory>>()
+const calendars = ref<CalendarOption[]>([])
+onMounted(async () => { try { calendars.value = await calendarOptions() } catch (e) { report(e) } })
 const summary = ref<Summary>()
 const profileError = ref('')
 const term = ref<number | undefined>(all ? undefined : terms[Number(query.stime) - 1] ? Number(query.stime) : 1)
@@ -30,7 +36,11 @@ const { rows, page, total, limit, problem, loading, load, search } = useList<Gra
   if (teacher) return getRatings({ ...applied.value, ...paging })
   if (all) return getAllGrades({ ...applied.value, ...paging })
   if (detail && !stuid) throw new Error('缺少学生学号，请从学生列表查看成绩')
-  return getGrades(term.value!, detail ? stuid : undefined)
+  const id = applied.value.termId
+  return getGrades(term.value!, detail ? stuid : undefined).then(result => {
+    const data = id ? result.data.filter(row => row.termId === Number(id)) : result.data
+    return { ...result, data, count:data.length }
+  })
 })
 rememberFilters({ page, limit, scope, filters, applied, term })
 function scopeChanged(key: OrgKey, row?: OrgRow) {
@@ -58,7 +68,10 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
 
 <template>
   <div class="page-shell">
-    <PageTitle group="成绩管理" :title="title" :subtitle="detail ? '学号 ' + stuid : undefined" />
+    <PageTitle group="成绩管理" :title="title" :subtitle="detail ? '学号 ' + stuid : undefined">
+      <el-button v-if="all" type="primary" @click="$router.push('/home/approvals')">复核与发布</el-button>
+    </PageTitle>
+    <GradeHistory v-if="all" ref="history" />
     <LoadError :message="profileError" @retry="loadSummary" />
     <el-card v-if="summary?.student.length" shadow="never">
       <div class="actions">
@@ -69,13 +82,18 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
     </el-card>
     <el-card shadow="never">
       <el-form class="filters" label-position="top" @submit.prevent="submit()">
+        <el-form-item label="校历学期">
+          <el-select v-model="filters.termId" clearable placeholder="全部校历学期" @change="!paged && submit()">
+            <el-option v-for="item in calendars" :key="item.id" :value="String(item.id)" :label="item.name" />
+          </el-select>
+        </el-form-item>
         <template v-if="teacher">
           <el-form-item label="工号"><el-input v-model="filters.tid" clearable placeholder="输入工号" /></el-form-item>
           <el-form-item label="教师姓名"><el-input v-model="filters.tname" clearable placeholder="输入姓名" /></el-form-item>
         </template>
         <template v-else>
           <OrgPicker v-if="all" v-model="scope" :depth="4" independent @change="scopeChanged" />
-          <el-form-item label="学期">
+          <el-form-item label="修读学期">
             <el-select v-model="term" :clearable="all" placeholder="全部学期" @change="!all && submit()">
               <el-option v-for="(label, index) in terms" :key="label" :value="index + 1" :label="label" />
             </el-select>
@@ -91,6 +109,7 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
       <div class="table-head"><b>成绩记录</b><small class="muted">共 {{ total }} 条</small></div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
       <el-table v-else v-loading="loading" :data="rows" stripe empty-text="暂无匹配的成绩记录">
+        <el-table-column prop="termName" label="校历学期" min-width="154" />
         <template v-if="teacher">
           <el-table-column prop="tid" label="工号" min-width="120" />
           <el-table-column prop="tname" label="教师" min-width="120" />
@@ -112,6 +131,10 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
           <el-table-column label="学期" width="116"><template #default="{row}">{{ termName(row.stime) }}</template></el-table-column>
           <el-table-column prop="normalexam" label="平时成绩" width="98" />
           <el-table-column prop="testexam" label="考试成绩" width="98" />
+          <el-table-column v-if="all" label="复核状态" min-width="140"><template #default="{row}">
+            <el-tag>{{ publicationLabel(row as Grade) }}</el-tag>
+            <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button>
+          </template></el-table-column>
           <el-table-column label="综合成绩" width="108" fixed="right">
             <template #default="{row}">
               <el-tag v-if="row.sumexam != null" :type="row.sumexam >= 60 ? 'success' : 'danger'">{{ row.sumexam }}</el-tag>

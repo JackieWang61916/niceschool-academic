@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } 
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { pasteMatrix, weightedScore, writeGrades, type Grade, type GradeWrite } from '../api/grades'
+import type { Term } from '../api/workspace'
 import { termName } from '../format'
 import { session } from '../session'
 import { confirmAction, report } from './list'
@@ -12,14 +13,16 @@ interface Draft extends GradeWrite {
   failure?: string; saved?: boolean; dirty?: boolean; duplicate?: boolean
 }
 export function useGradeWorkbook(rows: Ref<Grade[]>, term: Ref<number>, weight: Ref<number | undefined>,
-                                 saving: Ref<boolean>, editing: Ref<Grade | undefined>, review: boolean) {
+                                 saving: Ref<boolean>, editing: Ref<Grade | undefined>, review: boolean,
+                                 calendar: Ref<Term | undefined>) {
   const drafts = reactive<Record<number, Draft>>({})
   const pending = computed(() => rows.value.filter(row => {
     const d = drafts[row.scid]
     return d && !d.saved && (d.normal || d.exam)
   }))
   const dirty = computed(() => Object.values(drafts).filter(d => d.dirty))
-  const locked = computed(() => rows.value.some(row => row.gradingOpen === false))
+  const locked = computed(() => !calendar.value?.grading || rows.value.some(row =>
+    row.gradingOpen === false || row.termId !== calendar.value?.id))
   const result = ref('')
   const notice = ref('')
   const syncing = ref(false)
@@ -49,7 +52,7 @@ export function useGradeWorkbook(rows: Ref<Grade[]>, term: Ref<number>, weight: 
 
   function changed(id: number) {
     const d = drafts[id]
-    if (!d || d.saved) return
+    if (!d || d.saved || locked.value) return
     d.failure = ''
     d.dirty = true
     result.value = ''
@@ -141,10 +144,23 @@ export function useGradeWorkbook(rows: Ref<Grade[]>, term: Ref<number>, weight: 
   }
   function nextCell(event: KeyboardEvent, key: Column) {
     if (event.isComposing) return
-    event.preventDefault()
     const current = event.target as HTMLInputElement
-    const inputs = [...(current.closest('table')?.querySelectorAll<HTMLInputElement>('.grade-' + key + ' input:enabled') || [])]
-    inputs[inputs.indexOf(current) + (event.shiftKey ? -1 : 1)]?.select()
+    const selector = event.key === 'Tab' ? '.grade-normal input:enabled, .grade-exam input:enabled'
+      : '.grade-' + key + ' input:enabled'
+    const inputs = [...(current.closest('table')?.querySelectorAll<HTMLInputElement>(selector) || [])]
+    const next = inputs[inputs.indexOf(current) + (event.shiftKey ? -1 : 1)]
+    // Allow Tab out of the first and last cell instead of trapping keyboard focus in the table.
+    if (!next && event.key === 'Tab') return
+    event.preventDefault()
+    next?.focus()
+    next?.select()
+  }
+  async function discard(d: Draft) {
+    if (d.saved || saving.value || locked.value || !await confirmAction('清空这一行未提交的平时、考试分数及草稿吗？')) return
+    d.normal = d.exam = ''
+    d.weight = weight.value
+    changed(d.scid)
+    await flush()
   }
   async function saveBatch() {
     if (saving.value || locked.value || !pending.value.length) return
@@ -174,5 +190,5 @@ export function useGradeWorkbook(rows: Ref<Grade[]>, term: Ref<number>, weight: 
     finally { saving.value = false }
   }
   return { drafts, pending, dirty, notice, result, syncing, locked, changed, setWeight,
-    combined, paste, nextCell, saveBatch, mayLeave, flush }
+    combined, paste, nextCell, saveBatch, mayLeave, flush, discard }
 }

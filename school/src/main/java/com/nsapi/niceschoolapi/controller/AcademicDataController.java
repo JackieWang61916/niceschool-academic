@@ -55,7 +55,7 @@ public class AcademicDataController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    public record Summary(List<Map> student, Integer credits) {}
+    public record Summary(List<Map> student, java.math.BigDecimal credits) {}
 
     @GetMapping("/grades/summary")
     @RequiresRoles(SchoolRoles.STUDENT)

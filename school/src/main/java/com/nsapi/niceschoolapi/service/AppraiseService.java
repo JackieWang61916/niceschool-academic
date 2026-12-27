@@ -10,6 +10,7 @@ public interface AppraiseService {
     List<EvaluateListDB> findAllTM();
     boolean alreadyEvaluated(String stuid, String tchid);
     boolean submit(String stuid, String tchid, Integer score);
+    boolean submit(String stuid, String tchid, Integer score, Integer termId);
     int deleteOneEv(Integer elid);
     int editOneEv(EvaluateListDB question);
     int addOneEv(EvaluateListDB question);

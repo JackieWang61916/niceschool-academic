@@ -21,5 +21,5 @@ public interface GradeMapper {
     List<TeacherDB> selTea(Integer tid);
 
     //  查询学分
-    Integer selCcredit(String stuid);
+    java.math.BigDecimal selCcredit(String stuid);
 }

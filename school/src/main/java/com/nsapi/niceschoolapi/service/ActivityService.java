@@ -21,18 +21,21 @@ public class ActivityService {
     public void notifyRole(String role, String title, String destination) {
         db.update("insert into user_notice(role_name,title,destination) values(?,?,?)", role,title,destination);
     }
+    private String shortTitle(String title) {
+        return title.codePointCount(0,title.length())<=200 ? title : title.substring(0,title.offsetByCodePoints(0,199))+"…";
+    }
     public void notifyLogin(String login, String title, String destination) {
         db.update("""
                 insert into user_notice(user_id,title,destination)
                 select id,?,? from sys_user where login_name=? and del_flag=false
-                """,title,destination,login);
+                """,shortTitle(title),destination,login);
     }
     public void notifyStudent(int sid, String title, String destination) {
         db.update("""
                 insert into user_notice(user_id,title,destination)
                 select u.id,?,? from student s join sys_user u on s.stuid=u.login_name
                 where s.sid=? and u.del_flag=false and s.is_del=0
-                """,title,destination,sid);
+                """,shortTitle(title),destination,sid);
     }
     public void scheduleChanged(int section) {
         db.update("""

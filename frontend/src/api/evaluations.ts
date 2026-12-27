@@ -29,8 +29,8 @@ export function surveyScore(questions: Question[], answers: Record<number, numbe
 export const targets = () => list<TeacherTarget>('/appraise/findalltch')
 export const alreadyRated = (tchid: string) => get<boolean>('/appraise/selonestate', { tchid })
 export const questions = (paging: Fields = {}) => list<Question>('/appraise/findalltm', paging)
-export const sendRating = (tchid: string, erexam: number) =>
-  postBoolean('/appraise/addoneappraise', { tchid, erexam }, '教评未提交，请刷新题目并核对评价状态。')
+export const sendRating = (tchid: string, erexam: number, termId?: number) =>
+  postBoolean('/appraise/addoneappraise', { tchid, erexam, termId }, '教评未提交，请刷新题目并核对评价状态。')
 export const saveQuestion = (elcontent: string, elid?: number) =>
   postBoolean(elid ? '/appraise/editoneev' : '/appraise/addoneev', { elid, elcontent }, '题目未能保存')
 export const removeQuestion = (elid: number) =>

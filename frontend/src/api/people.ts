@@ -44,7 +44,7 @@ export function identity(card: string) {
   return { birthday: match.slice(1, 4).join('-'), gender: +match[4] % 2 ? '男' : '女' }
 }
 
-export async function savePerson(teacher: boolean, row: Person, initialPassword?: string) {
+export async function savePerson(teacher: boolean, row: Person, initialPassword?: string, expectedTerm?: number) {
   const prefix = teacher ? 't' : 's'
   const payload = {
     pid: row.pid, birthday: row.birthday,
@@ -58,13 +58,16 @@ export async function savePerson(teacher: boolean, row: Person, initialPassword?
     return result.message
   }
   const result = await postForm<{ msg: string }>(teacher ? '/updateTeacher' : '/updateStudent', {
-    ...payload, [prefix + 'id']: row.id, [teacher ? 'tchstate' : 'stustate']: row.state,
+    ...payload, expectedTerm, [prefix + 'id']: row.id, [teacher ? 'tchstate' : 'stustate']: row.state,
   })
   if (result.msg !== '修改成功！') throw new Error(result.msg || '修改失败，请核对资料')
   return result.msg
 }
-export async function withdraw(stuid: string, drreason: string) {
-  const result = await postForm<{msg: string}>('/delStudent', { stuid, drreason })
+export const teacherImpact = (tid:number) =>
+  get<{termId:number;termName:string;sections:number;students:number;drafts:number}>('/api/enrollments/teacher-impact',{tid})
+
+export async function withdraw(stuid: string, drreason: string, expectedTerm?: number) {
+  const result = await postForm<{msg: string}>('/delStudent', { stuid, drreason, expectedTerm })
   if (result.msg !== '操作成功') throw new Error(result.msg || '退学未生效，请先核对名单')
 }
 

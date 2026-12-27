@@ -1,6 +1,7 @@
 import { get, list, postText, type Fields } from './http'
 
 export interface Course {
+  scid?: number
   cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
   cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
   tcid?: number; wid?: number; schid?: number; classname?: string; conflict?: string; room?: string; openToAll?: boolean
@@ -32,7 +33,7 @@ export function courseDraft(row?: Course): Draft {
 export const courseRows = (path: string, params: Fields) => list<Course>(path, params)
 export const selectedIds = () => get<number[]>('/api/courses/selected')
 export const enroll = (cid: number, tcid?: number) => postText('/course/selcourse', { cid, tcid }, '已选择')
-export const drop = (cid: number) => postText('/dropcou', { cid }, '退课成功')
+export const drop = (cid: number,scid?: number) => postText('/dropcou', { cid,scid }, '退课成功')
 export const courseTypes = async (student: boolean) => student
   ? (await list<CourseType>('/course/seltype')).data : await get<CourseType[]>('/selCoutu')
 export const saveCourse = (draft: Draft) =>
@@ -44,6 +45,6 @@ export const enrollments = (params: Fields) => list<Enrollment>('/selSc', params
 export interface TransferOption { cid: number; tcid: number; cname: string; slot: string; tname: string; room?: string }
 export const transferOptions = (sid: number) => get<TransferOption[]>('/api/enrollments/options', { sid })
 export const transfer = (row: Enrollment, target: TransferOption) =>
-  postText('/changesCou', { sid: row.sid, cid: row.cid, ccd: target.cid, tcid: target.tcid }, '换课成功')
+  postText('/changesCou', { scid:row.scid, sid: row.sid, cid: row.cid, ccd: target.cid, tcid: target.tcid }, '换课成功')
 export const dropEnrollment = (row: Enrollment) =>
-  postText('/dropCous', { sid: row.sid, cid: row.cid }, '退课成功')
+  postText('/dropCous', { scid:row.scid, sid: row.sid, cid: row.cid }, '退课成功')

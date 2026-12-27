@@ -111,6 +111,54 @@ CREATE TABLE IF NOT EXISTS notice_read (
 INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
 SELECT 'workflow-audit','操作记录',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-audit,'),94,'/academicAudit','',1
 FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='system' and p.del_flag=0;
+SET @new_workflow_menu = ROW_COUNT();
 INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
 SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-audit' AND m.href='/academicAudit'
-WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0;
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0 AND @new_workflow_menu=1;
+
+CREATE TABLE IF NOT EXISTS grade_correction (
+  seid int NOT NULL PRIMARY KEY, requested_by varchar(100) NOT NULL, reason varchar(500) NOT NULL,
+  new_stime int NOT NULL, new_normal decimal(9,2) NOT NULL, new_exam decimal(9,2) NOT NULL,
+  new_total decimal(9,2) NOT NULL, requested_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_correction_grade FOREIGN KEY (seid) REFERENCES stu_exam(seid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='stu_exam' AND column_name='publication'), 'DO 0', 'ALTER TABLE stu_exam ADD COLUMN publication varchar(16) NOT NULL DEFAULT ''PUBLISHED''');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='stu_exam' AND column_name='grade_version'), 'DO 0', 'ALTER TABLE stu_exam ADD COLUMN grade_version int NOT NULL DEFAULT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='stu_exam' AND column_name='review_note'), 'DO 0', 'ALTER TABLE stu_exam ADD COLUMN review_note varchar(500) NULL');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='evaluatelistinfo' AND column_name='term_id'), 'DO 0', 'ALTER TABLE evaluatelistinfo ADD COLUMN term_id int NOT NULL DEFAULT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='stu_exam' AND index_name='idx_publication'), 'DO 0', 'CREATE INDEX idx_publication ON stu_exam (publication,is_del,seid)');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='tch_exam' AND index_name='idx_survey_term'), 'DO 0', 'CREATE INDEX idx_survey_term ON tch_exam (term_id,tid,is_del)');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='evaluatelistinfo' AND index_name='idx_feedback_term'), 'DO 0', 'CREATE INDEX idx_feedback_term ON evaluatelistinfo (term_id,eid)');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='academic_term' AND column_name='revision'), 'DO 0', 'ALTER TABLE academic_term ADD COLUMN revision int NOT NULL DEFAULT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
+SELECT 'workflow-terms','学期管理',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-terms,'),102,'/academicCalendar','',1
+FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='org' and p.del_flag=0;
+SET @new_workflow_menu = ROW_COUNT();
+INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
+SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-terms' AND m.href='/academicCalendar'
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0 AND @new_workflow_menu=1;
+
+INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
+SELECT 'workflow-reviews','成绩复核',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-reviews,'),103,'/academicReview','',1
+FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='exams' and p.del_flag=0;
+SET @new_workflow_menu = ROW_COUNT();
+INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
+SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-reviews' AND m.href='/academicReview'
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0 AND @new_workflow_menu=1;

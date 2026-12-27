@@ -15,7 +15,7 @@
     <select id="findAllTch" resultType="SelEvRecardVO">
         select distinct t.tchid, t.tname, c.cname,
             exists (select 1 from evaluate_record er where er.stuid=s.stuid
-                    and er.tchid=t.tchid and er.is_del=0) rated
+                    and er.tchid=t.tchid and er.term_id=sc.term_id and er.is_del=0) rated
         <include refid="assignedTeachers"/>
         order by t.tchid, c.cname
     </select>
@@ -36,18 +36,19 @@
         select count(*) from evaluate_list
     </select>
     <select id="recordCount" resultType="Integer">
-        select count(*) from evaluate_record where stuid = #{stuid} and tchid = #{tchid} and is_del = 0
+        select count(*) from evaluate_record where stuid = #{stuid} and tchid = #{tchid} and is_del = 0 and term_id=(select term_id from academic_term where is_current=1)
     </select>
     <insert id="insertRecord">
-        insert into evaluate_record(stuid, tchid, erexam, is_del) values(#{stuid}, #{tchid}, #{score}, 0)
+        insert into evaluate_record(stuid, tchid, erexam, is_del, term_id) values(#{stuid}, #{tchid}, #{score}, 0,(select term_id from academic_term where is_current=1))
     </insert>
     <update id="updateTotal">
         update tch_exam set exam = coalesce(exam, 0) + #{score}, pcount = coalesce(pcount, 0) + 1
-        where tid = #{tid} and is_del = 0 and year(tetime) = year(#{date}) and semester = #{semester}
+        where tid = #{tid} and is_del = 0 and term_id=(select term_id from academic_term where is_current=1)
+          and (term_id&lt;&gt;1 or (year(tetime)=year(#{date}) and semester=#{semester}))
     </update>
     <insert id="insertTotal">
-        insert into tch_exam(tid, exam, pcount, tetime, semester, is_del)
-        values(#{tid}, #{score}, 1, #{date}, #{semester}, 0)
+        insert into tch_exam(tid, exam, pcount, tetime, semester, is_del, term_id)
+        values(#{tid}, #{score}, 1, #{date}, #{semester}, 0, (select term_id from academic_term where is_current=1))
     </insert>
     <update id="editOneEv" parameterType="EvaluateListDB">
         update evaluate_list set elcontent = #{elcontent} where elid = #{elid}

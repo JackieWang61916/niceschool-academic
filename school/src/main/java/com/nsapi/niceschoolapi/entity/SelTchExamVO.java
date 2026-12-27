@@ -2,6 +2,10 @@ package com.nsapi.niceschoolapi.entity;
 
 
 public class SelTchExamVO {
+    private Integer termId;
+    public Integer getTermId() { return termId; }
+    public void setTermId(Integer termId) { this.termId=termId; }
+
     private String tname;
     private String tid;
 

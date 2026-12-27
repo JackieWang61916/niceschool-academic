@@ -15,16 +15,19 @@
         select * from classinfo where gid=#{gid}
     </select>
     <!-- Shared by grade reads and writes. sc and s are the enrollment and student. -->
-    <sql id="teachesEnrollment">
+    <sql id="teachesSection">
         exists (
             select 1 from teacher t
             join tch_course tc on tc.tid = t.tid and tc.is_del = 0
             join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.is_del = 0
             where t.tchid = #{teacherLogin} and t.is_del = 0 and t.tchstate = 0
-              and tc.cid=sc.cid and tc.tcid=sc.tcid and tc.term_id=sc.term_id and sc.term_id=(select term_id from academic_term where is_current=1)
+              and tc.cid=sc.cid and tc.tcid=sc.tcid and tc.term_id=sc.term_id
         )
     </sql>
-    <select id="selScs" resultType="StuExamVO">
+    <sql id="teachesEnrollment">
+        sc.term_id=(select term_id from academic_term where is_current=1) and <include refid="com.nsapi.niceschoolapi.mapper.StuExamMapper.teachesSection"/>
+    </sql>
+    <select id="selScs" flushCache="true" useCache="false" resultType="StuExamVO">
         select ci.classname, ci.classid, s.stuid, s.sname, c.cid, c.cname, s.sid, sc.scid, sc.tcid, sc.term_id,
                calendar.grading_open
         <if test="stime != null">
@@ -64,14 +67,15 @@
             <if test="seid != null">and seid != #{seid}</if>)
     </select>
     <insert id="add">
-        insert into stu_exam (sid, scid, normalexam, testexam, sumexam, stime, studynature, is_del)
-        select sc.sid, sc.scid, #{normalexam}, #{testexam}, #{sumexam}, #{stime}, 0, 0
+        insert into stu_exam (sid, scid, normalexam, testexam, sumexam, stime, studynature, is_del,publication)
+        select sc.sid, sc.scid, #{normalexam}, #{testexam}, #{sumexam}, #{stime}, 0, 0,'SUBMITTED'
         from stu_course sc join student s on s.sid = sc.sid
         where sc.scid = #{scid} and sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
     </insert>
     <update id="updateExam">
-        update stu_exam set normalexam = #{normalexam}, testexam = #{testexam}, sumexam = #{sumexam}, stime = #{stime}
-        where seid = #{seid} and scid = #{scid} and is_del = 0
+        update stu_exam set normalexam = #{normalexam}, testexam = #{testexam}, sumexam = #{sumexam}, stime = #{stime},
+            publication='SUBMITTED',grade_version=grade_version+1,review_note=null
+        where publication in ('SUBMITTED','RETURNED') and seid = #{seid} and scid = #{scid} and is_del = 0
           and exists (
               select 1 from stu_course sc join student s on s.sid = sc.sid
               where sc.scid = stu_exam.scid and sc.sid = stu_exam.sid and sc.is_del = 0 and s.is_del = 0 and s.stustate = 0

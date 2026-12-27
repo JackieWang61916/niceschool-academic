@@ -10,24 +10,24 @@
 
     <select id="studentCourseIds" resultType="int">
         select distinct sc.cid from stu_course sc join student s on s.sid = sc.sid
-        where s.stuid = #{stuid} and sc.is_del = 0 order by sc.cid
+        where s.stuid = #{stuid} and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1) order by sc.cid
     </select>
     <update id="lockTeacherAccount">
         update sys_user set locked = 1 where login_name = (select tchid from teacher where tid = #{tid})
     </update>
     <!-- 删除学生选课信息 -->
     <update id="deleteStuCourse" parameterType="String">
-      update stu_course set is_del=1 where sid=(select sid from student where stuid = #{stuid})
+      update stu_course set is_del=1 where term_id=(select term_id from academic_term where is_current=1) and sid=(select sid from student where stuid = #{stuid})
     </update>
 
     <!-- 删除学生成绩表信息 -->
     <update id="deleteStuExam" parameterType="String">
-      update stu_exam set is_del=1 where sid=(select sid from student where stuid = #{stuid})
+      update stu_exam set is_del=1 where scid in (select scid from stu_course where term_id=(select term_id from academic_term where is_current=1)) and sid=(select sid from student where stuid = #{stuid})
     </update>
 
     <!-- 删除教评记录表信息 -->
     <update id="deleteEvaluateRecord" parameterType="String">
-      update evaluate_record set is_del=1 where stuid = #{stuid}
+      update evaluate_record set is_del=1 where term_id=(select term_id from academic_term where is_current=1) and stuid = #{stuid}
     </update>
 
     <!-- 班级表人数-1 -->
@@ -56,19 +56,19 @@
     </update>
     <!-- 删除教师授课信息 -->
     <update id="deleteTchCourse" parameterType="int">
-      update tch_course set is_del=1 where tid=#{tid}
+      update tch_course set is_del=1 where term_id=(select term_id from academic_term where is_current=1) and tid=#{tid}
     </update>
     <!-- 删除教师班级信息 -->
     <update id="deleteTchClass" parameterType="int">
-      update tch_class set is_del=1 where tid=#{tid}
+      update tch_class set is_del=1 where tcid in (select tcid from tch_course where term_id=(select term_id from academic_term where is_current=1)) and tid=#{tid}
     </update>
     <!-- 删除教师成绩信息 -->
     <update id="deleteTchExam" parameterType="int">
-      update tch_exam set is_del=1 where tid=#{tid}
+      update tch_exam set is_del=1 where term_id=(select term_id from academic_term where is_current=1) and tid=#{tid}
     </update>
     <!-- 删除教评记录信息 -->
     <update id="deleteTeaRecord" parameterType="int">
-      update evaluate_record set is_del=1 where tchid=(select tchid from teacher where tid = #{tid})
+      update evaluate_record set is_del=1 where term_id=(select term_id from academic_term where is_current=1) and tchid=(select tchid from teacher where tid = #{tid})
     </update>
 
     <!-- 改用户登录状态改为（1）锁定状态 -->

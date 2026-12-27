@@ -37,8 +37,11 @@ public class SubjectiveEvaluationTest {
     @Before
     public void prepare() {
         db.execute("drop table if exists evaluatelistinfo");
+        db.execute("create table if not exists academic_term(term_id int primary key,name varchar(70),is_current int,"
+                + "starts_on date,ends_on date,enrollment_open int,grading_open int,survey_open int)");
+        db.update("merge into academic_term key(term_id) values(1,'Current',1,null,null,1,1,1)");
         db.execute("create table evaluatelistinfo(eid int auto_increment primary key, etitle varchar(200) not null,"
-                + " econtent text not null, eauthor varchar(100) not null, etime timestamp default current_timestamp)");
+                + " term_id int default 1, econtent text not null, eauthor varchar(100) not null, etime timestamp default current_timestamp)");
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new AuthorizationErrorHandler()).build();
         actor = mock(Subject.class);
         when(actor.getPrincipal()).thenReturn(new ShiroUser("user-id", "S101", "Student", null));

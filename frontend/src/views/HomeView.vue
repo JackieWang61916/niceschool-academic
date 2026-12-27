@@ -7,6 +7,7 @@ import LoadError from '../components/LoadError.vue'
 import { can, session } from '../session'
 import { links, navigation } from '../router/pages'
 import { dashboard, timeLabel, type Desk } from '../api/workspace'
+import { termPeriod } from '../api/calendar'
 import { termName } from '../format'
 
 const today = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full', timeZone: 'Asia/Shanghai' }).format(new Date())
@@ -70,7 +71,7 @@ watch(role,load,{ immediate: true })
       <div>
         <span class="date"><el-icon><Calendar /></el-icon>{{ today }}</span>
         <h1>{{ account?.nickName || account?.loginName }}，欢迎回来</h1>
-        <p>{{ role || '个人' }}工作台 <span v-if="desk"> · {{ desk.term.name }}</span></p>
+        <p>{{ role || '个人' }}工作台 <span v-if="desk"> · {{ desk.term.name }} · {{ termPeriod(desk.term) }}</span></p>
       </div>
       <el-radio-group v-if="roles.length > 1" v-model="role" aria-label="切换工作台">
         <el-radio-button v-for="name in roles" :key="name" :value="name">{{ name }}</el-radio-button>
@@ -126,6 +127,8 @@ watch(role,load,{ immediate: true })
         <template v-else>
           <section class="card panel">
             <h2>教务待办<el-button text :icon="Refresh" @click="load">刷新</el-button></h2>
+            <router-link class="line" to="/home/approvals"><b>待复核成绩与更正</b><span>{{ desk.pendingReviews || 0 }} 条 · 去复核</span></router-link>
+            <router-link class="line" to="/home/terms"><b>校历与业务开关</b><span>{{ desk.term.name }} · 管理学期</span></router-link>
             <router-link class="line" to="/home/enrollments?pending=1">
               <b>选课待匹配教学班</b><span>{{ desk.stats.unassigned }} 条 · 查看名单</span>
             </router-link>

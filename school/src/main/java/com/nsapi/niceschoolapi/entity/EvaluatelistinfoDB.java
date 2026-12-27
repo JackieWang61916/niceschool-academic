@@ -10,6 +10,14 @@ import java.util.Date;
  */
 
 public class EvaluatelistinfoDB implements Serializable {
+    private Integer termId;
+    public Integer getTermId() { return termId; }
+    public void setTermId(Integer termId) { this.termId=termId; }
+
+    private String termName;
+    public String getTermName() { return termName; }
+    public void setTermName(String termName) { this.termName=termName; }
+
 
   private Integer eid; //教评编号
   private String etitle; //教评标题

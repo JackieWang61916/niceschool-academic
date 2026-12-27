@@ -1,4 +1,4 @@
-import { inject, onBeforeUnmount, onMounted, ref, type InjectionKey } from 'vue'
+import { inject, onBeforeUnmount, onMounted, ref, watch, type Ref, type InjectionKey } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { session } from '../session'
 import { confirmAction } from './list'
@@ -46,4 +46,11 @@ export function useUnsaved(value: () => unknown, busy: () => boolean = () => fal
   onBeforeRouteLeave(check)
   onBeforeRouteUpdate(check)
   return { accept, dirty, check }
+}
+
+// Take the snapshot after the caller fills the form, before the first input.
+export function useDialogDraft(open: Ref<boolean>, value: () => unknown, saving: Ref<boolean>) {
+  const { accept, check } = useUnsaved(() => open.value ? value() : null, () => saving.value)
+  watch(open, accept, { flush:'sync', immediate:true })
+  return async () => { if (await check()) open.value = false }
 }

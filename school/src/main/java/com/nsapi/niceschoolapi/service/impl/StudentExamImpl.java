@@ -79,6 +79,10 @@ private StuExamMapper stuExamMapper;
             throw new UnauthorizedException();
         }
         exam.setScid(scid);
+        if (revising && "PUBLISHED".equals(db.queryForObject(
+                "select publication from stu_exam where seid=?",String.class,exam.getSeid()))) {
+            return "已发布成绩须提交更正申请";
+        }
         if (stuExamMapper.hasTermExam(exam)) {
             return "请不要重复导入成绩";
         }
@@ -94,6 +98,6 @@ private StuExamMapper stuExamMapper;
     }
 
     private boolean validScore(Double value) {
-        return value != null && value >= 0 && value <= 100;
+        return value != null && value >= 0 && value <= 100 && java.math.BigDecimal.valueOf(value).stripTrailingZeros().scale()<=2;
     }
 }

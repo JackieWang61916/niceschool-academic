@@ -35,14 +35,28 @@ public class EnrollmentOptionsController {
                 """, terms.current().id(), sid);
     }
 
+    @GetMapping("/teacher-impact")
+    @org.apache.shiro.authz.annotation.RequiresPermissions("sys:user:lock")
+    public Map<String,Object> teacherImpact(@RequestParam int tid) {
+        return db.queryForMap("""
+                select a.term_id as termId,a.name as termName,
+                    (select count(*) from tch_course tc where tc.tid=t.tid and tc.term_id=a.term_id and tc.is_del=0) sections,
+                    (select count(distinct sc.sid) from stu_course sc join tch_course tc on sc.tcid=tc.tcid
+                       where tc.tid=t.tid and sc.term_id=a.term_id and sc.is_del=0 and tc.is_del=0) students,
+                    (select count(*) from grade_draft d where d.tid=t.tid and d.term_id=a.term_id
+                       and (d.normal_text<>'' or d.exam_text<>'')) drafts
+                from teacher t join academic_term a on a.is_current=1 where t.tid=? and t.is_del=0
+                """,tid);
+    }
+
     @GetMapping("/impact")
     public Map<String, Object> impact(@RequestParam String stuid) {
         return db.queryForMap("""
-                select s.stuid,s.sname,ci.classname,
-                (select count(*) from stu_course sc where sc.sid=s.sid and sc.is_del=0) courses,
-                (select count(*) from stu_exam e where e.sid=s.sid and e.is_del=0) grades,
-                (select count(*) from evaluate_record er where er.stuid=s.stuid and er.is_del=0) evaluations
-                from student s join classinfo ci on ci.classid=s.classid where s.stuid=? and s.is_del=0
+                select s.stuid,s.sname,ci.classname,a.term_id as termId,a.name as termName,
+                (select count(*) from stu_course sc where sc.sid=s.sid and sc.is_del=0 and sc.term_id=a.term_id) courses,
+                (select count(*) from stu_exam e join stu_course sc on e.scid=sc.scid where e.sid=s.sid and e.is_del=0 and sc.term_id=a.term_id) grades,
+                (select count(*) from evaluate_record er where er.stuid=s.stuid and er.is_del=0 and er.term_id=a.term_id) evaluations
+                from student s join classinfo ci on ci.classid=s.classid join academic_term a on a.is_current=1 where s.stuid=? and s.is_del=0
                 """, stuid);
     }
 }

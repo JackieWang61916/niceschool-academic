@@ -70,8 +70,9 @@ public class WorkspaceController {
         out.put("recent", db.queryForList("""
                 select c.cname,e.sumexam,e.stime from stu_exam e join student s on s.sid=e.sid
                 join stu_course sc on sc.scid=e.scid and sc.sid=e.sid join course c on c.cid=sc.cid
-                where s.stuid=? and s.is_del=0 and sc.is_del=0 and e.is_del=0 order by e.seid desc limit 5
-                """,login));
+                where s.stuid=? and s.is_del=0 and sc.is_del=0 and e.is_del=0 and e.publication='PUBLISHED'
+                  and sc.term_id=? order by e.seid desc limit 5
+                """,login,term));
     }
 
     private void teacher(Map<String,Object> out, int term, String login) {
@@ -102,6 +103,10 @@ public class WorkspaceController {
     }
 
     private void admin(Map<String,Object> out, int term) {
+        out.put("pendingReviews",db.queryForObject("""
+                select count(*) from stu_exam e left join grade_correction g on g.seid=e.seid
+                where e.is_del=0 and (e.publication='SUBMITTED' or g.seid is not null)
+                """,Long.class));
         out.put("activity",activity.recent());
         out.put("stats", db.queryForMap("""
                 select (select count(*) from student where is_del=0) students,

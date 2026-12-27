@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { currentTerm } from '../api/calendar'
+import type { Term } from '../api/workspace'
 import { useRoute } from 'vue-router'
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -40,6 +42,7 @@ const path = ref<OrgPath>({})
 const courses = ref<CourseOption[]>([])
 const weeks = ref<WeekOption[]>([])
 const times = ref<ScheduleOption[]>([])
+const term = ref<Term>()
 const cid = ref<number>()
 const wid = ref<number>()
 const schid = ref<number>()
@@ -62,7 +65,7 @@ function choose(teacher: TeacherOption) {
 }
 async function loadTime() {
   optionError.value = ''
-  try { [weeks.value, times.value] = await Promise.all([getWeeks(), getSchedules()]) }
+  try { [weeks.value, times.value, term.value] = await Promise.all([getWeeks(), getSchedules(), currentTerm()]) }
   catch { optionError.value = '星期或节次加载失败' }
 }
 onMounted(async () => {
@@ -98,12 +101,12 @@ async function save() {
   const { did, mid, gid, classid } = path.value
   if (saving.value) return
   if (reason.value) return ElMessage.warning(reason.value)
-  if (!selected.value || !did || !mid || !gid || !classid || !cid.value || !wid.value || !schid.value) {
+  if (!term.value || !selected.value || !did || !mid || !gid || !classid || !cid.value || !wid.value || !schid.value) {
     return ElMessage.warning('请先选择教师并填完排课信息')
   }
   saving.value = true
   try {
-    await assignTeaching({ openToAll: openToAll.value, room: room.value, tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
+    await assignTeaching({ termId:term.value.id,openToAll: openToAll.value, room: room.value, tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
     pendingCourse.value = undefined
     ElMessage.success('排课已保存')
     cid.value = wid.value = schid.value = undefined
@@ -131,6 +134,7 @@ async function remove(row: TeachingAssignment) {
     <el-alert v-if="pendingCourse" :title="'待排课程编号 ' + pendingCourse + '，选择所属学院后将自动选中。'" @close="pendingCourse=undefined" />
     <el-card shadow="never">
       <div class="actions">
+        <el-tag v-if="term">{{ term.name }}</el-tag>
         <b>授课教师</b>
         <span v-if="selected">{{ selected.tname }} · {{ selected.tchid }}</span>
         <el-button type="primary" :icon="Search" :disabled="saving" @click="picker = true; queryTeacher(true)">{{ selected ? '更换教师' : '选择教师' }}</el-button>
@@ -169,7 +173,7 @@ async function remove(row: TeachingAssignment) {
           <el-checkbox v-model="openToAll">允许跨班选课</el-checkbox>
           <el-alert v-if="reason" class="wide" :title="reason" type="error" :closable="false" />
           <div class="actions wide">
-            <el-button native-type="submit" type="primary" :disabled="!selected || !!reason" :loading="saving" :icon="Calendar">保存排课</el-button>
+            <el-button native-type="submit" type="primary" :disabled="!term || !selected || !!reason" :loading="saving" :icon="Calendar">保存排课</el-button>
             <el-button @click="reset">清空</el-button>
           </div>
         </el-form>

@@ -13,19 +13,22 @@
     </select>
     <!-- 查询学生成绩信息 -->
     <sql id="studentGrades">
-        select se.*, c.cid, c.cname, c.ccredit, c.cperiod, concat(ct.ctname, '/', c.studytype) type
+        select se.seid,se.sid,se.scid,se.normalexam,se.testexam,se.sumexam,se.stime,se.studynature,se.is_del,
+               sc.term_id as termId, a.name as termName, c.cid, c.cname, c.ccredit, c.cperiod, concat(ct.ctname, '/', c.studytype) type
         from stu_exam se
         join student s on se.sid = s.sid
         join stu_course sc on se.scid = sc.scid and sc.sid = s.sid
+        join academic_term a on a.term_id=sc.term_id
         join course c on sc.cid = c.cid
         join course_type ct on c.ctid = ct.ctid
         where s.stuid = #{stuid} and s.is_del = 0 and se.is_del = 0 and sc.is_del = 0
         <if test="stime != null">and se.stime = #{stime}</if>
     </sql>
-    <select id="selGrade" resultType="map">
-        <include refid="studentGrades"/>
+    <select id="selGrade" flushCache="true" useCache="false" resultType="map">
+        <include refid="studentGrades"/> and se.publication='PUBLISHED'
+        order by a.starts_on desc,se.seid desc
     </select>
-    <select id="selTeachingGrades" resultType="map">
+    <select id="selTeachingGrades" flushCache="true" useCache="false" resultType="map">
         <include refid="studentGrades"/>
         and <include refid="com.nsapi.niceschoolapi.mapper.StuExamMapper.teachesEnrollment"/>
     </select>
@@ -36,10 +39,10 @@
     </select>
 
     <!-- 查询学分 -->
-    <select id="selCcredit" resultType="int">
+    <select id="selCcredit" flushCache="true" useCache="false" resultType="java.math.BigDecimal">
         select sum(c.ccredit) ccredit from stu_exam e
         left join stu_course cou on e.scid = cou.scid
         left join student s on e.sid = s.sid
-        left join course c on cou.cid = c.cid where s.stuid = #{stuid} and s.is_del = 0 and cou.sid = s.sid and e.is_del = 0 and cou.is_del = 0 GROUP BY e.sid
+        left join course c on cou.cid = c.cid where s.stuid = #{stuid} and s.is_del = 0 and cou.sid = s.sid and e.is_del = 0 and cou.is_del = 0 and e.publication='PUBLISHED' GROUP BY e.sid
     </select>
 </mapper>

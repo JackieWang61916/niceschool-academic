@@ -25,8 +25,12 @@ public class EvaluatelistServiceImpl implements EvaluatelistService {
         return evaluatelistMapper.deleteEvaluatelists(eId);
     }
 
+    @Resource private com.nsapi.niceschoolapi.service.TermService terms;
     @Override
     public int addEvaluatelists(EvaluatelistinfoDB evaluatelistinfoDB) {
+        var term = terms.forWork();
+        Integer expected = evaluatelistinfoDB.getTermId();
+        if (!term.survey() || (expected!=null && expected!=term.id())) return 0;
         return evaluatelistMapper.addEvaluatelists(evaluatelistinfoDB);
     }
 

@@ -40,20 +40,26 @@ public class CourseEnrollmentService {
         return "已选择";
     }
 
-    public String dropOwnCourse(String login, Integer cid) {
+    public String dropOwnCourse(String login, Integer cid) { return dropOwnCourse(login,cid,null); }
+
+    public String dropOwnCourse(String login, Integer cid, Integer expectedScid) {
         if (!terms.forWork().enrollment()) return "当前学期未开放选退课";
-        return dropLockedStudent(courses.studentId(login), cid);
+        return dropLockedStudent(courses.studentId(login), cid, expectedScid);
     }
 
-    public String dropCourse(Integer sid, Integer cid) {
+    public String dropCourse(Integer sid, Integer cid) { return dropCourse(sid,cid,null); }
+
+    public String dropCourse(Integer sid, Integer cid, Integer expectedScid) {
         terms.forWork();
-        return dropLockedStudent(courses.lockStudentId(sid), cid);
+        return dropLockedStudent(courses.lockStudentId(sid), cid, expectedScid);
     }
 
-    private String dropLockedStudent(Integer sid, Integer cid) {
+    private String dropLockedStudent(Integer sid, Integer cid, Integer expectedScid) {
         if (sid == null || cid == null || courses.lockCourse(cid) == null) return "退课失败";
         Integer scid = ungradedEnrollment(sid, cid);
         if (scid == null) return "没有可退的选课记录";
+        if (expectedScid!=null && !expectedScid.equals(scid)) return "原选课记录已变化，请刷新";
+        if (courses.hasDraft(scid)) return "教师已录入成绩草稿，请联系教师核对后再退选";
         requireOne(courses.removeCourse(scid));
         courses.refreshSeatCount(cid);
         activity.notifyStudent(sid, "已退选课程，课程编号 " + cid, "/home/timetable");
@@ -65,6 +71,10 @@ public class CourseEnrollmentService {
     }
 
     public String transfer(Integer sid, Integer oldCid, Integer newCid, Integer tcid) {
+        return transfer(sid,oldCid,newCid,tcid,null);
+    }
+
+    public String transfer(Integer sid, Integer oldCid, Integer newCid, Integer tcid, Integer expectedScid) {
         var term = terms.forWork();
         if (oldCid == null || newCid == null || (oldCid.equals(newCid) && tcid == null)) return "请选择不同的课程";
         if (sid == null || courses.lockStudentId(sid) == null) return "学生不存在";
@@ -75,6 +85,8 @@ public class CourseEnrollmentService {
         if (scid == null || (!oldCid.equals(newCid) && !courses.lockEnrollments(sid, newCid).isEmpty())) {
             return "原课程无法调换或目标课程已选";
         }
+        if (expectedScid!=null && !expectedScid.equals(scid)) return "原选课记录已变化，请刷新";
+        if (courses.hasDraft(scid)) return "教师已录入成绩草稿，请先核对成绩再换课";
         if (!oldCid.equals(newCid) && !courses.canEnroll(newCid, true)) return "目标课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, newCid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";

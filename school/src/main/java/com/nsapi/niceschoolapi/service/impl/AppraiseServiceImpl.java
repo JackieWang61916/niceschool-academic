@@ -4,6 +4,7 @@ import com.nsapi.niceschoolapi.entity.EvaluateListDB;
 import com.nsapi.niceschoolapi.entity.SelEvRecardVO;
 import com.nsapi.niceschoolapi.mapper.AppraiseMapper;
 import com.nsapi.niceschoolapi.service.AppraiseService;
+import com.nsapi.niceschoolapi.service.TermService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -17,7 +18,10 @@ import java.util.List;
 public class AppraiseServiceImpl implements AppraiseService {
     private final AppraiseMapper mapper;
 
-    public AppraiseServiceImpl(AppraiseMapper mapper) {
+    private final TermService terms;
+
+    public AppraiseServiceImpl(AppraiseMapper mapper, TermService terms) {
+        this.terms = terms;
         this.mapper = mapper;
     }
 
@@ -39,9 +43,17 @@ public class AppraiseServiceImpl implements AppraiseService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean submit(String stuid, String tchid, Integer score) {
+        return submit(stuid,tchid,score,null);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public boolean submit(String stuid, String tchid, Integer score, Integer termId) {
         if (StringUtils.isBlank(stuid) || StringUtils.isBlank(tchid) || score == null || score % 2 != 0) {
             return false;
         }
+        var term = terms.forWork();
+        if (!term.survey() || (termId!=null && term.id()!=termId)) return false;
         Integer tid = mapper.eligibleTeacherId(stuid, tchid);
         if (tid == null || mapper.lockTeacher(tid, tchid) == null || alreadyEvaluated(stuid, tchid)) {
             return false;
@@ -54,7 +66,7 @@ public class AppraiseServiceImpl implements AppraiseService {
             throw new IllegalStateException("教评记录未能保存");
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
         Date date = Date.valueOf(today);
         int month = today.getMonthValue();
         // The existing school calendar uses semester 0 during July and August.

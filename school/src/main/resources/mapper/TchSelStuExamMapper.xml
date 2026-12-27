@@ -17,16 +17,24 @@
         join course c on c.cid=tc.cid
         where t.tchid=#{login} and t.is_del=0 and t.tchstate=0 order by c.cid
     </select>
-    <select id="tchSelStuExam" resultType="map">
+    <select id="tchSelStuExam" flushCache="true" useCache="false" resultType="map">
         select e.seid, s.sid, s.stuid, s.sname, c.cid, c.cname, c.ccredit, ct.ctname, c.studytype,
-               e.normalexam, e.testexam, e.sumexam, e.stime, e.scid
+               e.normalexam, e.testexam, e.sumexam, e.stime, e.scid,e.publication,e.grade_version as gradeVersion,e.review_note as reviewNote,
+               sc.tcid,sc.term_id as termId, a.name as termName,a.is_current as isCurrent,
+               case when corr.seid is not null then 1 else 0 end as correcting
         from stu_exam e
         join stu_course sc on sc.scid = e.scid and sc.sid = e.sid
+        join academic_term a on a.term_id=sc.term_id
+        left join grade_correction corr on corr.seid=e.seid
         join student s on s.sid = sc.sid
         join course c on c.cid = sc.cid
         join course_type ct on ct.ctid = c.ctid
-        where e.is_del = 0 and s.is_del = 0 and sc.is_del = 0
-          and <include refid="com.nsapi.niceschoolapi.mapper.StuExamMapper.teachesEnrollment"/>
+        where e.is_del = 0 and (s.is_del = 0 or a.is_current is null) and sc.is_del = 0
+          and <include refid="com.nsapi.niceschoolapi.mapper.StuExamMapper.teachesSection"/>
+        <choose>
+            <when test="termId != null">and sc.term_id=#{termId}</when>
+            <otherwise>and a.is_current=1</otherwise>
+        </choose>
         <if test="gname != null and gname != ''">
             and concat(year(s.entertime), '级') = #{gname}
         </if>

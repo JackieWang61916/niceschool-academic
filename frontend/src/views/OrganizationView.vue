@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,6 +28,7 @@ const id = ref<number>()
 const name = ref('')
 const belonging = ref<OrgPath>({})
 const pickerVersion = ref(0)
+const cancelDialog = useDialogDraft(dialog,() => [name.value,belonging.value],saving)
 
 function filter(clear = false) {
   if (clear) {
@@ -96,7 +98,7 @@ async function save() {
       </el-table>
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
-    <el-dialog v-model="dialog" :title="(id ? '编辑' : '新增') + level.title" width="480px" destroy-on-close
+    <el-dialog :before-close="cancelDialog" v-model="dialog" :title="(id ? '编辑' : '新增') + level.title" width="480px" destroy-on-close
                :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
       <el-form label-position="top" :disabled="saving" @submit.prevent="save">
         <OrgPicker v-model="belonging" :depth="depth" required />
@@ -105,7 +107,7 @@ async function save() {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialog = false" :disabled="saving">取消</el-button>
+        <el-button @click="cancelDialog" :disabled="saving">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>

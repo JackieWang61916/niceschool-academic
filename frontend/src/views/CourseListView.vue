@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -44,13 +45,18 @@ const issue = ref('')
 const dialog = ref(false)
 const draft = ref<Draft>({})
 const occupied = ref(0)
+const cancelDialog = useDialogDraft(dialog,() => draft.value,busy)
 const { rows, page, total, limit, loading, problem, load, search } =
   useList(paging => courseRows(url, { ...paging, ...applied.value, includeClosed: enrolling || undefined }))
 rememberFilters({ page, limit, filters, applied, hidden })
-const state = (row: Course) => courseState(row, selected.value, !admin)
+function state(row: Course) {
+  const assigned = enrolling && desk.value?.slots?.find(slot => slot.cid === row.cid)
+  if (assigned && assigned.tcid !== row.tcid) return '已选其他班'
+  return courseState(row, selected.value, !admin)
+}
 const stateType = (value: string) => {
   if (value === '已满' || value === '时间冲突') return 'warning'
-  if (value === '已删除' || value === '停开') return 'info'
+  if (value === '已删除' || value === '停开' || value === '已选其他班') return 'info'
   return value === '已选' ? 'primary' : 'success'
 }
 
@@ -105,7 +111,7 @@ async function act(row: Course) {
   busy.value = true
   try {
     if (admin) await changeAvailability(row)
-    else if (dropping) await drop(row.cid)
+    else if (dropping) await drop(row.cid,row.scid)
     else await enroll(row.cid, row.tcid)
     ElMessage.success('《' + row.cname + '》' + action + '成功')
   } catch (err) { report(err) }
@@ -173,7 +179,7 @@ async function act(row: Course) {
                          :percentage="row.cmaxcount ? Math.min(100, Math.round(row.cselcount * 100 / row.cmaxcount)) : 0" />
           </template>
         </el-table-column>
-        <el-table-column v-if="!dropping && !hidden.includes('state')" prop="cstate" sortable label="状态" width="106">
+        <el-table-column v-if="!dropping && !hidden.includes('state')" prop="cstate" sortable label="状态" width="126">
           <template #default="{ row }">
             <el-tag :type="stateType(state(row as Course))">{{ state(row as Course) }}</el-tag>
           </template>
@@ -203,7 +209,7 @@ async function act(row: Course) {
       </span>
       <WeekGrid v-if="expanded" compact :items="desk?.slots || []" :today="desk?.today" :preview="preview" />
     </aside>
-    <el-dialog v-model="dialog" :title="draft.cid ? '编辑课程' : '新增课程'" width="620px" :close-on-click-modal="false"
+    <el-dialog :before-close="cancelDialog" v-model="dialog" :title="draft.cid ? '编辑课程' : '新增课程'" width="620px" :close-on-click-modal="false"
                :show-close="!busy" :close-on-press-escape="!busy">
       <el-form label-position="top" class="fields" :disabled="busy" @submit.prevent="save">
         <el-form-item class="wide" label="课程名称" required><el-input v-model.trim="draft.cname" maxlength="200" /></el-form-item>
@@ -228,7 +234,7 @@ async function act(row: Course) {
         <el-form-item label="最大人数" required><el-input-number v-model="draft.cmaxcount" :min="0" :max="2147483647" :precision="0" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="busy" @click="dialog = false">取消</el-button>
+        <el-button :disabled="busy" @click="cancelDialog">取消</el-button>
         <el-button type="primary" :loading="busy" @click="save">保存</el-button>
       </template>
     </el-dialog>

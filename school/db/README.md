@@ -1,36 +1,39 @@
 # MySQL 8 数据库升级与核查
 
-新建空库可导入主项目的 `school/school.sql`，其中已包含业务表、基础字典、菜单、角色及索引。该文件仅适合新建的空数据库。已有数据的数据库请使用本目录的 `upgrade-access-indexes.sql`。
+新建空库只需导入 [school.sql](../school.sql)，包含 35 张表、基础字典、菜单、角色和索引。不要把全量初始化脚本用于已有数据库。
 
 ## 已有库升级
 
-从项目根目录（含 `school/` 的目录）打开 MySQL 客户端并选择目标库。示例中的用户名和库名按实际环境替换。
+以下流程针对首版 Vue 项目 `4b13f91` 的数据库。保留原应用、独立数据库备份和上传目录，在副本上先演练。DDL 会隐式提交，请勿依赖整份 SQL 的事务回滚。正式切换前先暂停旧应用写入，避免在两份库中同时修改业务数据。
+
+从项目根目录启动 MySQL 客户端，连接待升级的副本并核对库名。升级账号需要建表、建索引、修改表结构和读写数据的权限。
 
 ```powershell
-mysql --host=127.0.0.1 --port=3306 --user=operator --password --database=niceschool_vue --default-character-set=utf8mb4
+mysql --host=127.0.0.1 --port=3306 --user=operator --password --database=school_copy --default-character-set=utf8mb4
 ```
 
 ```sql
 SELECT DATABASE(), VERSION();
+SELECT COUNT(*), SUM(normalexam), SUM(testexam), SUM(sumexam) FROM stu_exam;
+SOURCE school/db/upgrade-workflows.sql
 SOURCE school/db/check-integrity.sql
 SOURCE school/db/explain-access.sql
-SOURCE school/db/upgrade-access-indexes.sql
-SOURCE school/db/explain-access.sql
+SELECT COUNT(*), SUM(normalexam), SUM(testexam), SUM(sumexam) FROM stu_exam;
 ```
 
-升级账号需要能对目标表执行 `ALTER TABLE ... ADD INDEX`，并具有该库的 `CREATE TEMPORARY TABLES` 权限。脚本先列出各表待执行的 `ALTER TABLE`，再按表建立普通索引。MySQL 在线建索引仍需在开始和结束时取得元数据锁，大库可安排在低峰时段运行。若中途退出，重新执行即可补齐其余索引。已有可见 B-tree 索引具有相同完整列前缀时会跳过。如果预定索引名已被其他定义占用，请先核对报错表的 `SHOW INDEX`。重跑时，空的 DDL 列表表示所有索引均已覆盖。
+[工作流脚本](upgrade-workflows.sql)为原选课和授课关系指定默认学期，只自动匹配班级和课程能唯一确定的有效教学班。旧成绩默认为已发布，原修读学期、分数和教评统计保留。默认学期暂不限定起止日期，三项业务开关保持开启。请在开放使用前核对校历和教务开关。原系统没有可信的校历编号，脚本不推测历史记录具体属于哪一年。
 
-## 执行计划对照
-
-在升级前后的两个数据库副本分别运行 `explain-access.sql`。脚本只输出查询计划，示例参数可替换为各自测试库内的数据。重点核对选课余量、重复选课检查、学期成绩、教师授课与学生教评查询所用索引及估算扫描行数。空库上的执行计划不能代表实际业务负载。
+重复运行会跳过已有表、字段和同名索引。管理员菜单只在新建相应菜单时授权。若使用定制菜单或角色，请检查“学期管理”“成绩复核”“操作记录”是否存在及其所属分组。仅缺旧版访问索引时，可另行运行 [upgrade-access-indexes.sql](upgrade-access-indexes.sql)，该脚本需要创建临时表的权限。
 
 ## 历史数据核查
 
-`check-integrity.sql` 在只读事务中列出待核对的记录。主项目种子数据中有 4 门课的缓存人数与有效选课明细不一致，有 10 条有效选课缺少该班级的有效授课安排。重复有效选课、同一选课同学期重复成绩、重复有效教评、成绩归属异常和有效账号间的登录标识冲突均返回空集。
+[只读检查](check-integrity.sql)返回的是待核对记录。复核当前学期数量、教学班归属、重复选课、重复成绩、重复教评、未匹配授课、草稿关联、教室与学生冲突等。未排课的必修课可以暂时没有教学班，排课后再检查。在管理端核对学生选课关系，避免根据姓名或同名课程猜测匹配。执行计划示例请按副本数据调整参数。
 
-修复人数时，先暂停教务系统和其他客户端的业务写入，再运行 `check-integrity.sql`。核对第一组结果的课程编号、缓存人数与有效人数后，在已确认的库执行 `SOURCE school/db/repair-course-counts.sql`。脚本只更新两项人数不一致的有效课程，返回变更行数。复查第一组结果后即可恢复写入。若有效人数超过容量，仍会列在核查结果中。
+当课程缓存人数与实际明细不符时，先确认目标库且暂停写入，再按需执行 `SOURCE school/db/repair-course-counts.sql`。该脚本只重算当前学期有效课程的缓存人数，不扩大容量。处理完后复跑检查，并对照升级前后成绩数量与合计。
 
-缺少授课安排时，按返回的 `scid`、`classid` 和 `cid` 核实教师及其排课。这些关系需结合真实教务记录处理。
+## 切换与回退
+
+新版应用指向已验证的库副本，使用只具备业务读写权限的账号。核对三类角色的登录、课表、成绩和教评。若要回退，先停止新应用写入，核对切换后的新增记录，再将原应用指向其原数据库与上传目录。不要在新表上反向执行未经验证的删列脚本。
 
 ## MySQL 工作流测试
 
@@ -54,3 +57,13 @@ mvn -f school/pom.xml '-Dtest=MySqlWorkflowIT' test
 ```
 
 测试只连接 `127.0.0.1` 上的 `niceschool_vue_it`，账号表必须为空。不要将测试账号授予生产库权限。
+
+## 并发选课验证
+
+在同一专用测试库和环境变量下，单独运行以下命令。该测试要求账号、人员、机构、课程和选课表均为空，禁止与工作流测试并行。
+
+```powershell
+mvn -f school/pom.xml '-Dtest=MySqlSeatRaceIT' test
+```
+
+测试在 8 个数据库连接下启动 64 个客户端线程，共三轮。第一轮不同学生争抢 7 个名额，第二轮同一人重复退课，第三轮重复选回。每轮校验实际记录数、不同学生数和缓存人数。为验证真实提交与锁竞争，测试会在空库内提交临时数据，结束时按专用标识清理。进程意外中断后请在新的空测试库重跑。该验证用于检查一致性，不代表生产环境可承诺的吞吐量。

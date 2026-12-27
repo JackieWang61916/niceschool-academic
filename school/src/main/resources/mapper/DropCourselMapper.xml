@@ -4,7 +4,7 @@
 
 <mapper namespace="com.nsapi.niceschoolapi.mapper.DropCourseMapper">
     <select id="seledCourse" resultType="com.nsapi.niceschoolapi.entity.Course">
-        select distinct c.cid, c.cname, c.ccredit, c.cperiod, c.studytype, c.cmaxcount, o.ctname, d.dname,
+        select distinct sc.scid, c.cid, c.cname, c.ccredit, c.cperiod, c.studytype, c.cmaxcount, o.ctname, d.dname,
                (select count(*) from stu_course active where active.cid = c.cid and active.is_del = 0 and active.term_id=(select term_id from academic_term where is_current=1)) as cselcount
         from stu_course sc
         join student s on s.sid = sc.sid

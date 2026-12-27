@@ -21,6 +21,9 @@ const responses: Record<string, unknown> = {
   '/api/planner/rooms': [],
   '/api/planner/occupied': [],
   '/api/schedule': [],
+  '/api/terms': [],
+  '/api/terms/options': [{id:1,name:'当前学期',current:true}],
+  '/api/terms/current': {id:1,name:'当前学期',survey:true,grading:true,enrollment:true},
   '/api/notifications/count': 0,
   '/api/notifications': { code:0, unread:0, count:0, data:[] },
   '/api/lookup': [],
@@ -174,6 +177,11 @@ it('从教师工作台打开草稿，按列粘贴，自动保存，批量提交�
   await wait(() => !!main().querySelector('.grade-normal input'))
   const inputs = main().querySelectorAll<HTMLInputElement>('.grade-normal input')
   expect(inputs[0].value).toBe('60')
+  inputs[0].focus()
+  inputs[0].dispatchEvent(new KeyboardEvent('keydown',{ key:'Enter',bubbles:true }))
+  expect(document.activeElement).toBe(inputs[1])
+  inputs[1].dispatchEvent(new KeyboardEvent('keydown',{ key:'Tab',bubbles:true }))
+  expect(document.activeElement).toBe(main().querySelectorAll('.grade-exam input')[1])
   const paste = new Event('paste',{ bubbles:true, cancelable:true })
   Object.defineProperty(paste,'clipboardData',{ value:{ getData: () => '82.25\t91\r\n80\t60\n' } })
   inputs[0].dispatchEvent(paste)
@@ -208,5 +216,76 @@ it('Ctrl K 打开快捷搜索，学生看不到管理菜单也不会触发人员
   input.dispatchEvent(new KeyboardEvent('keydown',{ key:'Enter',bubbles:true }))
   await wait(() => router.currentRoute.value.path === '/home/enroll')
   expect(requests.mock.calls.some(([url]) => url.startsWith('/api/lookup'))).toBe(false)
+  await go('/home')
+},12000)
+
+it('新建学期不会自动切换，复核退回必须先填写原因', async () => {
+  session.value = { ...client, account:{...account,roles:[{id:'a',name:'管理员'}]} }
+  responses['/api/terms'] = [{ id:1, revision:1, name:'第一学期', isCurrent:1, grading:true, enrollment:true, survey:true }]
+  await go('/home/terms')
+  await wait(() => !!button(main(),'新增学期'))
+  button(main(),'新增学期').click()
+  await wait(() => !!button(document,'保存设置'))
+  expect(document.querySelectorAll('.el-dialog input[type=checkbox]:checked').length).toBe(0)
+  button(document,'取消').click()
+  await nextTick()
+  responses['/api/grades/queue'] = { code:0,count:1,data:[{
+    seid:2, gradeVersion:4, reason:'更正录入错误', sname:'甲', stuid:'123', cname:'算法', stime:1,
+    normalexam:80, testexam:90, sumexam:85, newStime:1, newNormal:86, newExam:90, newTotal:88,
+  }] }
+  await go('/home/approvals')
+  await wait(() => !!button(main(),'退回'))
+  button(main(),'退回').click()
+  await wait(() => !!button(document,'确认退回'))
+  expect(button(document,'确认退回').disabled).toBe(true)
+  const note = document.querySelector<HTMLTextAreaElement>('textarea[placeholder*="退回原因"]')!
+  note.value = '请核对'
+  note.dispatchEvent(new Event('input',{ bubbles:true }))
+  await wait(() => !button(document,'确认退回').disabled)
+  responses['/api/grades/review'] = {success:true}
+  button(document,'确认退回').click()
+  await wait(() => requests.mock.calls.some(([u]) => u==='/api/grades/review'))
+  await go('/home')
+},15000)
+
+it('教评时间关闭时不能打开评价表单', async () => {
+  session.value = client
+  responses['/api/terms/current'] = { id:2,name:'暑期',survey:false }
+  await go('/home/evaluations')
+  await wait(() => main().textContent?.includes('暑期 · 教评未开放') === true)
+  expect(button(main(),'填写评价').disabled).toBe(true)
+  await go('/home')
+},12000)
+
+it('关闭改过的课程弹窗时可以返回继续编辑', async () => {
+  session.value = { ...client, account:{...account,roles:[{id:'a',name:'管理员'}]} }
+  await go('/home/courses')
+  button(main(),'新增课程').click()
+  await wait(() => !!document.querySelector('.el-dialog .el-input input'))
+  const dialog = document.querySelector('.el-dialog')!
+  const input = dialog.querySelector<HTMLInputElement>('.el-input input')!
+  input.value = '待保存的课程'
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  await nextTick()
+  button(dialog,'取消').click()
+  await wait(() => !!document.querySelector('.el-message-box'))
+  button(document.querySelector('.el-message-box')!,'取消').click()
+  await wait(() => !document.querySelector('.el-message-box'))
+  expect(input.value).toBe('待保存的课程')
+  input.value = ''
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  await nextTick()
+  button(dialog,'取消').click()
+  await go('/home')
+},15000)
+
+it('学期日期范围关闭时，原始开关为开也不能编辑成绩', async () => {
+  session.value = { ...client, account:{...account,roles:[{id:'t',name:'教师'}]} }
+  responses['/api/terms/current'] = {id:1,name:'已结束的学期',grading:false}
+  responses['/selScs'] = {count:1,data:[{scid:8,tcid:1,termId:1,gradingOpen:true,sname:'丙',cname:'数学'}]}
+  await go('/home/grade-entry')
+  await wait(() => !!main().querySelector('.grade-normal input') && main().textContent!.includes('只读'))
+  expect(main().querySelector<HTMLInputElement>('.grade-normal input')!.disabled).toBe(true)
+  expect(button(main(),'提交本页成绩').disabled).toBe(true)
   await go('/home')
 },12000)

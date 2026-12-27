@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUnsaved } from '../composables/unsaved'
+import { clearRecents } from '../composables/shortcuts'
 import { clearWorkspace } from '../composables/workspace'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,7 +13,8 @@ import PageTitle from '../components/PageTitle.vue'
 
 const router = useRouter()
 const password = useRoute().path === '/home/password'
-const account = session.value!.account
+const owner = session.value!
+const account = owner.account
 const profile = reactive<Profile>({
   nickName: account.nickName ?? '', tel: account.tel ?? '', email: account.email ?? '',
   remarks: account.remarks ?? '', icon: account.icon,
@@ -20,6 +23,9 @@ const oldPwd = ref('')
 const newPwd = ref('')
 const confirmPwd = ref('')
 const busy = ref(false)
+const { accept } = useUnsaved(() => password
+  ? !!(oldPwd.value || newPwd.value || confirmPwd.value) : profile, () => busy.value)
+accept()
 async function upload(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -41,6 +47,7 @@ async function save() {
     if (password) {
       await changePassword(oldPwd.value, newPwd.value, confirmPwd.value)
       oldPwd.value = newPwd.value = confirmPwd.value = ''
+      clearRecents(owner)
       clearWorkspace()
       resetSession()
       ElMessage.success('密码已修改，请重新登录')
@@ -48,6 +55,7 @@ async function save() {
     } else {
       await saveProfile(profile)
       await refreshSession()
+      accept()
       ElMessage.success('个人资料已保存')
     }
   } catch (err) { report(err) }

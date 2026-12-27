@@ -44,14 +44,17 @@ public class AppraiseServiceTest {
         db.update("insert into tch_course values(9,8,7,0)");
         db.update("insert into tch_class values(7,50,9,0)");
         db.update("insert into stu_course values(1,8,0),(2,8,0),(3,8,0)");
-        db.execute("create table academic_term(term_id int primary key,is_current int)");
-        db.update("insert into academic_term values(1,1)");
+        db.execute("create table academic_term(term_id int primary key,is_current int,name varchar(70),starts_on date,ends_on date,"
+                + "enrollment_open int default 1,grading_open int default 1,survey_open int default 1)");
+        db.update("insert into academic_term(term_id,is_current) values(1,1)");
         db.execute("alter table stu_course add term_id int default 1");
         db.execute("alter table stu_course add tcid int");
         db.execute("alter table tch_course add term_id int default 1");
         db.update("update stu_course set tcid=9 where sid in (1,3)");
         db.update("insert into evaluate_list values(1),(2)");
         db.update("insert into tch_exam values(7,30,3,'2000-01-01',1,0)");
+        db.execute("alter table tch_exam add term_id int default 1");
+        db.execute("alter table evaluate_record add term_id int default 1");
     }
 
     @Test
@@ -68,6 +71,22 @@ public class AppraiseServiceTest {
         assertEquals(2, db.queryForObject("select count(*) from evaluate_record", Integer.class).intValue());
         assertEquals(26, db.queryForObject("select exam from tch_exam where pcount=2", Integer.class).intValue());
         assertEquals(30, db.queryForObject("select exam from tch_exam where pcount=3", Integer.class).intValue());
+    }
+
+    @Test
+    public void nextTermReopensEvaluationWithoutTouchingEarlierRecords() {
+        assertTrue(service.submit("S1","T7",12));
+        db.update("update academic_term set is_current=null");
+        db.update("insert into academic_term(term_id,is_current,survey_open) values (2,1,0)");
+        db.update("update stu_course set term_id=2");
+        db.update("update tch_course set term_id=2");
+        assertFalse(service.alreadyEvaluated("S1","T7"));
+        assertFalse(service.submit("S1","T7",16));
+        db.update("update academic_term set survey_open=1");
+        assertTrue(service.submit("S1","T7",16));
+        assertFalse(service.submit("S1","T7",16));
+        assertEquals(12,db.queryForObject("select erexam from evaluate_record where term_id=1",Integer.class).intValue());
+        assertEquals(16,db.queryForObject("select exam from tch_exam where term_id=2",Integer.class).intValue());
     }
 
     @Test

@@ -60,6 +60,8 @@ public class TchCourseServiceImpl implements TchCourseService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean assign(TchCourseVO assignment) {
         var term = terms.forChange();
+        com.nsapi.niceschoolapi.common.exception.WorkflowException.require(
+                assignment.getTermId()==null || assignment.getTermId()==term.id(),"学期已切换，请刷新后重新排课");
         assignment.setTermId(term.id());
         if (assignment.getRoom() != null) {
             String room = assignment.getRoom().strip();

@@ -122,3 +122,15 @@ CREATE TABLE notice_read (
   PRIMARY KEY (user_id, notice_id),
   CONSTRAINT fk_notice_read FOREIGN KEY (notice_id) REFERENCES user_notice(notice_id) ON DELETE CASCADE
 );
+alter table stu_exam add publication varchar(16) not null default 'PUBLISHED';
+alter table stu_exam add grade_version int not null default 1;
+alter table stu_exam add review_note varchar(500);
+alter table tch_exam add term_id int default 1;
+alter table evaluate_record add term_id int default 1;
+alter table academic_term add revision int default 1;
+CREATE TABLE grade_correction (
+  seid int NOT NULL PRIMARY KEY, requested_by varchar(100) NOT NULL, reason varchar(500) NOT NULL,
+  new_stime int NOT NULL, new_normal decimal(9,2) NOT NULL, new_exam decimal(9,2) NOT NULL,
+  new_total decimal(9,2) NOT NULL, requested_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_correction_grade FOREIGN KEY (seid) REFERENCES stu_exam(seid)
+);

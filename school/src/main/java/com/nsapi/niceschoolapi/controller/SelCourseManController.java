@@ -88,14 +88,14 @@ public class SelCourseManController {
     @SysLog("代办退课")
     @PostMapping("dropCous")
     @ResponseBody
-    public String dropCous(Integer sid, Integer cid) {
-        return enrollment.dropCourse(sid, cid);
+    public String dropCous(Integer sid, Integer cid, Integer scid) {
+        return enrollment.dropCourse(sid, cid, scid);
     }
 
     @SysLog("换课")
     @PostMapping("changesCou")
     @ResponseBody
-    public String changesCou(Integer ccd, Integer sid, Integer cid, Integer tcid) {
-        return enrollment.transfer(sid, cid, ccd, tcid);
+    public String changesCou(Integer ccd, Integer sid, Integer cid, Integer tcid, Integer scid) {
+        return enrollment.transfer(sid, cid, ccd, tcid, scid);
     }
 }

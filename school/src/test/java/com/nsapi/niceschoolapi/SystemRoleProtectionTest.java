@@ -50,7 +50,9 @@ public class SystemRoleProtectionTest {
         db.execute("create table if not exists sys_role_menu(role_id varchar, menu_id varchar)");
         db.execute("create table if not exists sys_user_role(role_id varchar, user_id varchar)");
         db.execute("create table if not exists sys_menu(id varchar, name varchar, permission varchar, icon varchar,"
-                + " href varchar, bg_color varchar, sort int, del_flag boolean)");
+                + " href varchar, bg_color varchar, sort int, parent_id varchar, del_flag boolean)");
+        db.update("delete from sys_menu");
+        db.update("insert into sys_menu(id,del_flag) values ('replacement-menu',false)");
         db.update("delete from sys_role_menu");
         db.update("delete from sys_user_role");
         db.update("delete from sys_role");
@@ -139,6 +141,17 @@ public class SystemRoleProtectionTest {
             assertEquals(name, db.queryForObject("select name from sys_role where id=? and del_flag=false", String.class, name));
             assertEquals("replacement-menu", db.queryForObject("select menu_id from sys_role_menu where role_id=?", String.class, name));
         }
+    }
+
+    @Test
+    public void incompleteMenuTreeIsRejectedWithoutRemovingExistingGrants() {
+        db.update("insert into sys_menu(id,parent_id,del_flag) values ('edit','replacement-menu',false)");
+        Role form = role("custom", "custom");
+        Menu action = new Menu();
+        action.setId("edit");
+        form.setMenuSet(Collections.singleton(action));
+        assertThrows(com.nsapi.niceschoolapi.common.exception.WorkflowException.class, () -> controller.edit(form));
+        assertEquals("original", db.queryForObject("select menu_id from sys_role_menu where role_id='custom'",String.class));
     }
 
     @Test

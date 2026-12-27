@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useUnsaved } from '../composables/unsaved'
+import { currentTerm } from '../api/calendar'
+import type { Term } from '../api/workspace'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
@@ -9,7 +11,12 @@ import { confirmAction, report, useList } from '../composables/list'
 import LoadError from '../components/LoadError.vue'
 import PageTitle from '../components/PageTitle.vue'
 
-const { rows, loading, problem, load } = useList(targets)
+const term = ref<Term>()
+const { rows, loading, problem, load } = useList(async () => {
+  const [period, data] = await Promise.all([currentTerm(),targets()])
+  term.value = period
+  return data
+})
 const teachers = computed(() => byTeacher(rows.value))
 const active = ref<TeacherTarget>()
 const items = ref<Question[]>([])
@@ -45,7 +52,7 @@ async function submit() {
   busy.value = true
   try {
     if (!await confirmAction('本次合计 ' + score + ' 分，提交后不能重复评价。', '确认评价 ' + teacher.tname)) return
-    await sendRating(teacher.tchid, score)
+    await sendRating(teacher.tchid, score, term.value?.id)
     active.value = undefined
     accept()
     ElMessage.success('评价已提交')
@@ -57,9 +64,10 @@ async function submit() {
 
 <template>
   <div class="page-shell">
-    <PageTitle group="教评管理" title="教学评价" subtitle="同一位教师的多门课程合并评价，每位教师只需提交一次。">
+    <PageTitle group="教评管理" title="教学评价" subtitle="同一位教师的多门课程合并评价，每位教师每学期只需提交一次。">
       <el-button :icon="Refresh" :disabled="busy || loading" @click="load()">刷新</el-button>
     </PageTitle>
+    <el-alert v-if="term" :type="term.survey ? 'info' : 'warning'" :closable="false" :title="term.name + (term.survey ? ' · 教评开放' : ' · 教评未开放')" />
     <el-card shadow="never">
       <LoadError :message="problem" @retry="load()" />
       <el-table v-if="!problem" :data="teachers" v-loading="loading" stripe empty-text="尚无与本人选课和班级匹配的授课教师">
@@ -70,7 +78,7 @@ async function submit() {
           <template #default="{row}"><el-tag :type="row.rated ? 'success' : 'warning'">{{ row.rated ? '已评价' : '待评价' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="112" fixed="right">
-          <template #default="{row}"><el-button link type="primary" :disabled="busy || row.rated" @click="evaluate(row as TeacherTarget)">填写评价</el-button></template>
+          <template #default="{row}"><el-button link type="primary" :disabled="busy || !term?.survey || row.rated" @click="evaluate(row as TeacherTarget)">填写评价</el-button></template>
         </el-table-column>
       </el-table>
     </el-card>

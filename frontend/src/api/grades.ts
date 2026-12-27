@@ -1,6 +1,8 @@
 import { get, list, postJson, postText, type Fields } from './http'
 
 export interface Grade {
+  termName?: string; publication?: string; gradeVersion: number; reviewNote?: string; correcting?: boolean
+  isCurrent?: boolean
   tcid: number
   termId: number
   gradingOpen?: boolean
@@ -89,4 +91,17 @@ export function pasteMatrix(text: string, columns: number, writable: boolean[]) 
   if (matrix.some((_, i) => !writable[i])) throw new Error('选区包含已提交的成绩，请调整粘贴范围')
   if (matrix.some(row => row.some(value => value.length > 32))) throw new Error('单元格内容超过 32 个字符')
   return matrix
+}
+
+export interface QueueItem extends Grade {
+  tname: string; reason?: string; newStime?: number; newNormal?: number; newExam?: number; newTotal?: number
+}
+export const reviewQueue = (params: Fields) => list<QueueItem>('/api/grades/queue',params)
+export const reviewGrades = (selection: QueueItem[], approve: boolean, reason: string) =>
+  postJson('/api/grades/review', { rows:selection.map(row => ({ seid:row.seid,version:row.gradeVersion })), approve, reason })
+export const reviseGrade = (row: Grade, stime: number, normal: string, exam: string, weight: number | undefined, reason: string) =>
+  postJson('/api/grades/revise', { seid:row.seid, version:row.gradeVersion, stime, normal:normal.trim(), exam:exam.trim(), weight, reason })
+export function publicationLabel(row: Grade) {
+  if (row.correcting) return '更正待审'
+  return row.publication==='PUBLISHED' ? '已发布' : row.publication==='RETURNED' ? '已退回' : '待复核'
 }

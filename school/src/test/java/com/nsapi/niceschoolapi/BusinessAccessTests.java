@@ -135,6 +135,8 @@ public class BusinessAccessTests {
         assertEquals(10, count("select sid from stu_exam where scid=50 and stime=2"));
         assertEquals("请不要重复导入成绩", exams.record("T001", exam));
         exam.setSeid(60);
+        assertEquals("已发布成绩须提交更正申请", exams.revise("T001", exam));
+        db.update("update stu_exam set publication='SUBMITTED' where seid=60");
         exam.setStime(3);
         exam.setScid(51);
         assertEquals("修改成功", exams.revise("T001", exam));

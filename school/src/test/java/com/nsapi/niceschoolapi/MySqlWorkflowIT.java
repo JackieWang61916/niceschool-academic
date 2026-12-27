@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.HttpCookie;
 import java.util.UUID;
+import java.util.Map;
+import java.util.List;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.doReturn;
@@ -79,6 +81,10 @@ public class MySqlWorkflowIT {
         return builder;
     }
 
+    private MockHttpServletRequestBuilder body(Cookie actor, String url, Object data) throws Exception {
+        return form(actor,url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(data));
+    }
+
     private JsonNode read(MockHttpServletRequestBuilder builder) throws Exception {
         var result = web.perform(builder).andExpect(status().isOk()).andReturn().getResponse();
         return json.readTree(result.getContentAsByteArray());
@@ -121,7 +127,7 @@ public class MySqlWorkflowIT {
         assertEquals("教师", read(get("/api/session").cookie(teacher)).at("/account/roles/0/name").asText());
         assertEquals(studentLogin, read(get("/selStudent").cookie(admin).param("did", did)).at("/data/0/stuid").asText());
 
-        written(admin, "/addcou", "添加成功", "cname", "数据库基础", "ccredit", "2", "cperiod", "32", "cstate", "0",
+        written(admin, "/addcou", "添加成功", "cname", "数据库基础", "ccredit", "2.5", "cperiod", "32", "cstate", "0",
                 "studytype", "选修", "cmaxcount", "10", "ctid", "1", "did", did);
         String cid = firstId("course", "cid");
         String[] slot = {"cid", cid, "tid", tid, "gid", gid, "classid", classId, "wid", "1", "schid", "1"};
@@ -179,6 +185,7 @@ public class MySqlWorkflowIT {
         String draftBatch = "{\"stime\":2,\"termId\":1,\"rows\":["+draftRow+"]}";
         assertEquals("draft",read(form(teacher,"/api/grades/drafts").contentType(MediaType.APPLICATION_JSON)
                 .content(draftBatch)).at("/0/status").asText());
+        written(student,"/dropcou","教师已录入成绩草稿，请联系教师核对后再退选","cid",cid,"scid",scid);
         assertEquals(1, read(get("/api/workspace").param("role","教师").cookie(teacher)).at("/drafts/0/total").asInt());
         assertEquals("82.25",read(get("/selScs").cookie(teacher).param("stime","2")).at("/data/0/normalText").asText());
         assertEquals("failed",read(form(teacher,"/api/grades/drafts").contentType(MediaType.APPLICATION_JSON)
@@ -190,7 +197,27 @@ public class MySqlWorkflowIT {
         String seid = firstId("stu_exam", "seid");
         written(teacher, "/saveupdate", "修改成功", "scid", scid, "seid", seid, "stime", "8",
                 "normalexam", "90", "testexam", "90", "sumexam", "90");
+        assertTrue(read(get("/selGrade?stime=8").cookie(student)).get("data").isEmpty());
+        assertTrue(read(get("/api/workspace").cookie(student).param("role","学生")).get("recent").isEmpty());
+        assertEquals(0,read(get("/api/grades/summary").cookie(student)).path("credits").asInt());
+        int id = Integer.parseInt(seid);
+        assertEquals(2, read(get("/api/grades/queue").cookie(admin)).at("/data/0/gradeVersion").asInt());
+        var publish = Map.of("approve",true,"rows",List.of(Map.of("seid",id,"version",2)));
+        web.perform(body(teacher,"/api/grades/review",publish)).andExpect(status().isForbidden());
+        assertTrue(read(body(admin,"/api/grades/review",publish)).path("success").asBoolean());
+        web.perform(body(admin,"/api/grades/review",publish)).andExpect(status().isConflict());
+        assertEquals("PUBLISHED",db.queryForObject("select publication from stu_exam where seid=?",String.class,id));
         assertEquals(90, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").intValue());
+        assertEquals(2.5,read(get("/api/grades/summary").cookie(student)).path("credits").asDouble(),0.0);
+        written(teacher,"/saveupdate","已发布成绩须提交更正申请","seid",seid,"stime","8","normalexam","40","testexam","40","sumexam","40");
+        var correction = Map.of("seid",id,"version",3,"stime",8,"normal","90","exam","100","weight",40,"reason","更正录入错误");
+        assertTrue(read(body(teacher,"/api/grades/revise",correction)).path("success").asBoolean());
+        assertEquals(90, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").intValue());
+        assertEquals(96,read(get("/api/grades/queue?kind=correction").cookie(admin)).at("/data/0/newTotal").asInt());
+        assertTrue(read(body(admin,"/api/grades/review",Map.of("approve",true,
+                "rows",List.of(Map.of("seid",id,"version",4))))).get("success").asBoolean());
+        assertEquals(96,read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").asInt());
+        assertEquals(2.5,read(get("/api/grades/summary").cookie(student)).path("credits").asDouble(),0.0);
         assertEquals(1, read(get("/selAllExam?stime=8").cookie(admin)).get("count").asInt());
         String revised = draftRow.replace("\"revision\":0", "\"revision\":1");
         var results = read(form(teacher,"/api/grades/batch").contentType(MediaType.APPLICATION_JSON).content(
@@ -200,10 +227,50 @@ public class MySqlWorkflowIT {
         assertEquals("duplicate",results.at("/2/status").asText());
         assertEquals("88.38",db.queryForObject("select sumexam from stu_exam where stime=2",String.class));
         assertEquals(0,count("grade_draft"));
-        assertEquals(2,read(get("/api/grades/history").cookie(teacher).param("seid",seid)).size());
+        assertEquals(5,read(get("/api/grades/history").cookie(teacher).param("seid",seid)).size());
         assertEquals(0, read(get("/seld").cookie(student)).get("count").asInt());
+        assertEquals(1, read(get("/api/enrollments/teacher-impact").cookie(admin).param("tid",tid)).get("students").asInt());
+        assertEquals(1, read(get("/api/enrollments/impact").cookie(admin).param("stuid",studentLogin)).get("termId").asInt());
+        verifyTermSwitch(teacher, student, teacherLogin, slot, cid, draftBatch);
+        web.perform(form(admin,"/delStudent","stuid",studentLogin,"drreason","测试","expectedTerm","1")).andExpect(status().isConflict());
         assertEquals("操作成功", read(form(admin, "/delStudent", "stuid", studentLogin, "drreason", "测试")).get("msg").asText());
         assertEquals(1, read(get("/selDropout").cookie(admin)).path("count").intValue());
+        assertEquals(96,db.queryForObject("select sumexam from stu_exam where stime=8 and is_del=0",Integer.class).intValue());
+    }
+
+    private void verifyTermSwitch(Cookie teacher, Cookie student, String login, String[] slot, String cid, String stale)
+            throws Exception {
+        String save = "/api/terms/save";
+        var inactive = Map.of("name","下一学期","start","2001-01-01","end","2099-12-31",
+                "enrollment",false,"grading",false,"survey",false);
+        web.perform(body(teacher,save,inactive)).andExpect(status().isForbidden());
+        assertTrue(read(body(admin,save,inactive)).get("success").asBoolean());
+        int term = read(get("/api/terms").cookie(admin)).at("/1/id").asInt();
+        assertTrue(term>1);
+        var activate = Map.of("id",term,"revision",1,"currentId",1,"currentRevision",1);
+        assertTrue(read(body(admin,"/api/terms/activate",activate)).get("success").asBoolean());
+        assertEquals(term,read(get("/api/terms/current").cookie(student)).get("id").asInt());
+        assertEquals(0,db.queryForObject("select cselcount from course",Integer.class).intValue());
+        assertTrue(read(get("/api/courses/selected").cookie(student)).isEmpty());
+        assertEquals(96, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").asInt());
+        assertEquals(0, read(get("/tchSelStuExam").cookie(teacher)).get("count").asInt());
+        assertEquals(2, read(get("/tchSelStuExam?termId=1").cookie(teacher)).get("count").asInt());
+        written(admin,"/tchcoursemanage/addonetchcourse","true",slot);
+        written(student,"/course/selcourse","当前学期未开放选退课","cid",cid);
+        assertEquals("failed",read(form(teacher,"/api/grades/drafts").contentType(MediaType.APPLICATION_JSON)
+                .content(stale)).at("/0/status").asText());
+        var enabled = Map.of("id",term,"revision",2,"name","下一学期","start","2001-01-01","end","2099-12-31",
+                "enrollment",true,"grading",true,"survey",true);
+        assertTrue(read(body(admin,save,enabled)).get("success").asBoolean());
+        web.perform(body(admin,save,enabled)).andExpect(status().isConflict());
+        written(student,"/course/selcourse","已选择","cid",cid);
+        written(student,"/appraise/addoneappraise","false","tchid",login,"erexam","10","termId","1");
+        written(student,"/dropcou","原选课记录已变化，请刷新","cid",cid,"scid","0");
+        written(student,"/appraise/addoneappraise","true","tchid",login,"erexam","10");
+        written(student,"/appraise/addoneappraise","false","tchid",login,"erexam","10");
+        assertEquals(2,count("evaluate_record"));
+        assertEquals(2,count("tch_exam"));
+        assertEquals(1,read(get("/selTchExam").param("termId",String.valueOf(term)).cookie(teacher)).get("count").asInt());
     }
 
     @Test

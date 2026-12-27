@@ -34,7 +34,7 @@
                          on other.tcid=mine.tcid and other.term_id=mine.term_id and other.is_del=0
                          where mine.sid=s.sid and mine.is_del=0 and mine.term_id=c.term_id and
                          (mine.cid=a.cid or (other.wid=c.wid and other.schid=c.schid)))
-         and exists (select 1 from academic_term where is_current=1 and enrollment_open=1)
+         and exists (select 1 from academic_term where is_current=1 and enrollment_open=1 and (starts_on is null or starts_on&lt;=current_date) and (ends_on is null or ends_on&gt;=current_date))
        </if>
        <if test="cname != null and cname != ''">and a.cname like concat('%', #{cname}, '%')</if>
        <if test="ctname != null and ctname != ''">
@@ -61,6 +61,9 @@
    </select>
    <select id="lockEnrollments" flushCache="true" useCache="false" resultType="int">
        select scid from stu_course where sid = #{sid} and cid = #{cid} and is_del = 0 and term_id=(select term_id from academic_term where is_current=1) for update
+   </select>
+   <select id="hasDraft" resultType="boolean" flushCache="true" useCache="false">
+       select exists (select 1 from grade_draft where scid=#{scid} and (normal_text&lt;&gt;'' or exam_text&lt;&gt;''))
    </select>
    <select id="hasExam" resultType="boolean">
        select exists (select 1 from stu_exam where scid = #{scid})

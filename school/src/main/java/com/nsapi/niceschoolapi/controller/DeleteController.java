@@ -29,13 +29,13 @@ public class DeleteController {
     @SysLog("办理退学")
     @PostMapping("delStudent")
     @ResponseBody
-    public LayuiResult<Map> delStudent(String stuid,String drreason){
+    public LayuiResult<Map> delStudent(String stuid,String drreason,Integer expectedTerm){
         LayuiResult<Map> result = new LayuiResult<>();
         if (drreason == null || drreason.isBlank()) {
             result.setMsg("请输入退学原因");
             return result;
         }
-        boolean withdrawn = deleteService.withdrawStudent(stuid, drreason);
+        boolean withdrawn = deleteService.withdrawStudent(stuid, drreason, expectedTerm);
         result.setMsg(withdrawn ? "操作成功" : "没有可退学的学生记录");
         return result;
     }

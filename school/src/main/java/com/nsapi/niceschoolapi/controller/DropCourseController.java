@@ -39,7 +39,7 @@ public class DropCourseController {
     @SysLog("退课")
     @PostMapping("dropcou")
     @ResponseBody
-    public String dropcou(Integer cid) {
-        return enrollment.dropOwnCourse(MySysUser.loginName(), cid);
+    public String dropcou(Integer cid, Integer scid) {
+        return enrollment.dropOwnCourse(MySysUser.loginName(), cid, scid);
     }
 }

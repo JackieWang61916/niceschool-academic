@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -15,6 +16,7 @@ const visible = ref(false)
 const id = ref<number>()
 const text = ref('')
 const busy = ref(false)
+const cancelDialog = useDialogDraft(visible,() => text.value,busy)
 function open(row?: Question) {
   id.value = row?.elid
   text.value = row?.elcontent ?? ''
@@ -63,10 +65,10 @@ async function remove(elid: number) {
       </el-table>
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
-    <el-dialog v-model="visible" :title="id ? '编辑题目' : '新增题目'" width="530px" :close-on-click-modal="false">
+    <el-dialog :before-close="cancelDialog" v-model="visible" :title="id ? '编辑题目' : '新增题目'" width="530px" :close-on-click-modal="false">
       <el-input v-model="text" type="textarea" :rows="5" maxlength="500" show-word-limit aria-label="题目内容" />
       <template #footer>
-        <el-button :disabled="busy" @click="visible = false">取消</el-button>
+        <el-button :disabled="busy" @click="cancelDialog">取消</el-button>
         <el-button type="primary" :loading="busy" :disabled="!text.trim()" @click="save">保存</el-button>
       </template>
     </el-dialog>

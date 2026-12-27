@@ -3,16 +3,15 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.nsapi.niceschoolapi.mapper.EvaluatelistMapper">
     <select id="findAllEvaluatelists" resultType="EvaluatelistinfoDB">
-        select * from evaluatelistinfo
+        select f.*,a.name as term_name from evaluatelistinfo f join academic_term a on a.term_id=f.term_id
         <where>
-            <if test="eid != null">
-                eid =#{eid}
-            </if>
+            <if test="eid != null">and f.eid=#{eid}</if>
+            <if test="termId != null">and f.term_id=#{termId}</if>
         </where>
         order by eid DESC
     </select>
     <insert id="addEvaluatelists" parameterType="EvaluatelistinfoDB">
-        insert into evaluatelistinfo(etitle,econtent,eauthor) values(#{etitle},#{econtent},#{eauthor})
+        insert into evaluatelistinfo(etitle,econtent,eauthor,term_id) values(#{etitle},#{econtent},#{eauthor},(select term_id from academic_term where is_current=1))
     </insert>
     <update id="editEvaluatelists" parameterType="EvaluatelistinfoDB">
         update evaluatelistinfo set etitle=#{etitle},econtent=#{econtent},eauthor=#{eauthor} where eid=#{eid}

@@ -5,6 +5,7 @@ import com.nsapi.niceschoolapi.common.config.MySysUser;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import com.nsapi.niceschoolapi.common.exception.WorkflowException;
 import com.nsapi.niceschoolapi.service.GradeJournal;
+import com.nsapi.niceschoolapi.service.ActivityService;
 import com.nsapi.niceschoolapi.service.GradeWorkbook;
 import com.nsapi.niceschoolapi.service.GradeWorkbook.*;
 import org.apache.shiro.SecurityUtils;
@@ -22,7 +23,9 @@ public class GradeWorkbookController {
     private static final Logger log = LoggerFactory.getLogger(GradeWorkbookController.class);
     private final GradeWorkbook workbook;
     private final GradeJournal journal;
-    public GradeWorkbookController(GradeWorkbook workbook, GradeJournal journal) {
+    private final ActivityService activity;
+    public GradeWorkbookController(GradeWorkbook workbook, GradeJournal journal, ActivityService activity) {
+        this.activity = activity;
         this.workbook = workbook;
         this.journal = journal;
     }
@@ -38,7 +41,7 @@ public class GradeWorkbookController {
 
     private List<Result> process(Batch batch, boolean submit) {
         require(batch.stime()>=1 && batch.stime()<=8 && batch.rows()!=null && batch.rows().size()<=100
-                && !batch.rows().isEmpty() && !batch.rows().contains(null), "请选择有效学期及 1 至 100 条记录");
+                && !batch.rows().isEmpty() && batch.rows().stream().noneMatch(Objects::isNull), "请选择有效学期及 1 至 100 条记录");
         String actor = MySysUser.loginName();
         List<Result> results = new ArrayList<>();
         for (var row : batch.rows()) {
@@ -49,6 +52,16 @@ public class GradeWorkbookController {
             } catch (RuntimeException ex) {
                 log.error("Grade row {} failed ({})",row.scid(),ex.getClass().getSimpleName());
                 results.add(new Result(row.scid(),"failed",row.revision(),"写入失败，请先刷新核对成绩"));
+            }
+        }
+        if (submit) {
+            long count = results.stream().filter(row -> row.status().equals("submitted")).count();
+            if (count>0) {
+                try {
+                    activity.notifyRole(SchoolRoles.ADMIN,"收到 " + count + " 条成绩，请复核发布","/home/approvals");
+                } catch (RuntimeException ex) {
+                    log.warn("发送复核通知失败 ({})",ex.getClass().getSimpleName());
+                }
             }
         }
         return results;

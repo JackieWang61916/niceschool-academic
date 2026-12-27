@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { rememberFilters } from '../composables/workspace'
 import { useUnsaved } from '../composables/unsaved'
-import { computed, ref } from 'vue'
+import { currentTerm, calendarOptions, type CalendarOption } from '../api/calendar'
+import type { Term } from '../api/workspace'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
@@ -20,9 +22,19 @@ const create = ['create', 'subjective'].includes(String(route.query.mode))
 const student = !news && !can('管理员')
 const subject = news ? '新闻' : '主观教评'
 const title = create ? (news ? '发布新闻' : '主观教评') : subject + '管理'
+const term = ref<Term>()
+const termId = ref<number>()
+const calendars = ref<CalendarOption[]>([])
+onMounted(async () => {
+  if (news) return
+  try {
+    term.value = await currentTerm()
+    if (!create) calendars.value = await calendarOptions()
+  } catch (err) { report(err) }
+})
 const { rows, total, loading, problem, load, page, limit } = useList(
-  paging => getArticles(news, { ...paging }), !create)
-rememberFilters({ page, limit })
+  paging => getArticles(news, { ...paging, termId: termId.value }), !create)
+rememberFilters({ page, limit, termId })
 const newDraft = (): Article => ({
   title: '', content: '', author: student ? session.value!.account.loginName : '',
 })
@@ -30,7 +42,7 @@ const draft = ref<Article>(newDraft())
 const editing = ref(create)
 const saving = ref(false)
 const preview = ref<Article>()
-const ready = computed(() => !!(draft.value.title.trim() && draft.value.content.trim() && draft.value.author.trim()))
+const ready = computed(() => !!((news || draft.value.id || term.value?.survey) && draft.value.title.trim() && draft.value.content.trim() && draft.value.author.trim()))
 const { accept, check } = useUnsaved(() => editing.value ? draft.value : null, () => saving.value)
 accept()
 async function cancel() {
@@ -47,7 +59,7 @@ async function save() {
   if (!ready.value || saving.value) return
   saving.value = true
   try {
-    await saveArticle(news, draft.value, student)
+    await saveArticle(news, draft.value, student, term.value?.id)
     ElMessage.success(subject + (draft.value.id ? '已更新' : '已发布'))
     if (!create) {
       editing.value = false
@@ -76,6 +88,12 @@ async function remove(item: Article) {
       <el-button v-if="!editing" type="primary" :icon="Plus" @click="edit()">新增{{ subject }}</el-button>
       <el-button v-else-if="!create" :disabled="saving" @click="cancel">返回列表</el-button>
     </PageTitle>
+    <el-alert v-if="!news && term && editing && !draft.id" :closable="false" :type="term.survey ? 'info' : 'warning'"
+              :title="term.name + (term.survey ? ' · 教评开放' : ' · 当前未开放教评，暂时无法提交')" />
+    <el-select v-if="!news && !editing" v-model="termId" clearable aria-label="校历学期" placeholder="全部校历学期"
+               style="max-width:280px" @change="load(1,limit)">
+      <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
+    </el-select>
     <div v-if="editing" class="post-editor">
       <el-card shadow="never">
         <h2 class="section-title">{{ draft.id ? '编辑' : '撰写' }}{{ subject }}</h2>
@@ -100,6 +118,7 @@ async function remove(item: Article) {
     <el-card v-else shadow="never">
       <LoadError :message="problem" @retry="load()" />
       <el-table v-if="!problem" v-loading="loading" :data="rows" stripe :empty-text="'暂无' + subject">
+        <el-table-column v-if="!news" prop="termName" label="校历学期" min-width="140" />
         <el-table-column prop="title" label="标题" min-width="190" />
         <el-table-column prop="author" label="作者" min-width="108" />
         <el-table-column label="发布时间" min-width="130"><template #default="{row}">{{ dateText(row.time) }}</template></el-table-column>

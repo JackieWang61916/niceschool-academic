@@ -165,6 +165,9 @@ CREATE TABLE `stu_course` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `stu_exam` (
+  review_note varchar(500) NULL,
+  grade_version int NOT NULL DEFAULT 1,
+  publication varchar(16) NOT NULL DEFAULT 'PUBLISHED',
   `seid` int NOT NULL AUTO_INCREMENT,
   `sid` int NOT NULL,
   `scid` int NOT NULL,
@@ -174,6 +177,7 @@ CREATE TABLE `stu_exam` (
   `stime` int NOT NULL,
   `studynature` int NOT NULL,
   `is_del` int NOT NULL DEFAULT 0,
+  INDEX idx_publication (publication,is_del,seid),
   PRIMARY KEY (`seid`),
   INDEX `idx_exam_enrollment_term_active`(`scid`, `stime`, `is_del`),
   INDEX `sid`(`sid`),
@@ -244,6 +248,7 @@ CREATE TABLE `tch_exam` (
   `tetime` date NOT NULL,
   `semester` int NOT NULL,
   `is_del` int NOT NULL DEFAULT 0,
+  INDEX idx_survey_term (term_id,tid,is_del),
   PRIMARY KEY (`teid`),
   INDEX `tid`(`tid`),
   CONSTRAINT `tch_exam_ibfk_1` FOREIGN KEY (`tid`) REFERENCES `teacher` (`tid`) ON DELETE RESTRICT ON UPDATE RESTRICT
@@ -268,12 +273,14 @@ CREATE TABLE `evaluate_record` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `evaluatelistinfo` (
+  term_id int NOT NULL DEFAULT 1,
   `eid` int NOT NULL AUTO_INCREMENT,
   `etitle` text NOT NULL,
   `econtent` longtext NOT NULL,
   `eauthor` varchar(100) NOT NULL,
   `etime` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   `eimg` varchar(500) NULL DEFAULT NULL,
+  INDEX idx_feedback_term (term_id,eid),
   PRIMARY KEY (`eid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -460,6 +467,7 @@ INSERT INTO sys_role_menu (role_id, menu_id) SELECT 'student', id FROM sys_menu
 WHERE id IN ('elect', 'enroll', 'drop', 'exams', 'term', 'evaluate', 'survey');
 
 CREATE TABLE academic_term (
+  revision int NOT NULL DEFAULT 1,
   term_id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name varchar(70) NOT NULL UNIQUE,
   starts_on date NULL, ends_on date NULL,
@@ -519,4 +527,25 @@ SELECT 'workflow-audit','操作记录',p.id,if(p.id is null,1,2),concat(coalesce
 FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='system' and p.del_flag=0;
 INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
 SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-audit' AND m.href='/academicAudit'
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0;
+
+CREATE TABLE grade_correction (
+  seid int NOT NULL PRIMARY KEY, requested_by varchar(100) NOT NULL, reason varchar(500) NOT NULL,
+  new_stime int NOT NULL, new_normal decimal(9,2) NOT NULL, new_exam decimal(9,2) NOT NULL,
+  new_total decimal(9,2) NOT NULL, requested_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_correction_grade FOREIGN KEY (seid) REFERENCES stu_exam(seid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
+SELECT 'workflow-terms','学期管理',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-terms,'),102,'/academicCalendar','',1
+FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='org' and p.del_flag=0;
+INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
+SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-terms' AND m.href='/academicCalendar'
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0;
+
+INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
+SELECT 'workflow-reviews','成绩复核',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-reviews,'),103,'/academicReview','',1
+FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='exams' and p.del_flag=0;
+INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
+SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-reviews' AND m.href='/academicReview'
 WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0;

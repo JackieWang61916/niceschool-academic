@@ -4,7 +4,7 @@ import { drawerKey, useUnsaved } from '../composables/unsaved'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { person, politics, savePerson, identity, nations, studentStates, teacherStates, type Person } from '../api/people'
+import { person, politics, teacherImpact, savePerson, identity, nations, studentStates, teacherStates, type Person } from '../api/people'
 import { getOrganizations, levels, type OrgPath, type OrgKey, type OrgRow } from '../api/organization'
 import { confirmAction, report } from '../composables/list'
 import { can } from '../session'
@@ -78,10 +78,17 @@ async function submit() {
     if (!affiliations.value.classid) return ElMessage.warning('请选择有效的班级')
     info.classid = affiliations.value.classid
   }
-  if (teacher && info.state === 1 && !await confirmAction('离职将停用账号并清理授课与教评记录，确定继续吗？', '确认办理离职')) return
   busy.value = true
   try {
-    const message = await savePerson(teacher, info, create ? password.value : undefined)
+    let expectedTerm: number | undefined
+    if (teacher && info.id && info.state===1) {
+      const impact = await teacherImpact(info.id)
+      expectedTerm = impact.termId
+      const message = impact.termName + '有 ' + impact.sections + ' 个教学班、' + impact.students + ' 名选课学生、'
+        + impact.drafts + ' 条非空成绩草稿。离职将停用账号和当前学期授课、教评记录，保留历史学期记录。请核对后再办理。'
+      if (!await confirmAction(message,'确认办理离职')) return
+    }
+    const message = await savePerson(teacher, info, create ? password.value : undefined,expectedTerm)
     password.value = ''
     if (create) await ElMessageBox.alert(message, '建档成功', { confirmButtonText: '查看名单', showClose: false })
     else ElMessage.success(message)

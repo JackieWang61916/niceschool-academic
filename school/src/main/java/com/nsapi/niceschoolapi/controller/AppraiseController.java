@@ -94,8 +94,9 @@ public class AppraiseController {
     @PostMapping("addoneappraise")
     @RequiresRoles(SchoolRoles.STUDENT)
     @ResponseBody
-    public boolean addOneAppraise(@RequestParam("tchid") String tchid, @RequestParam("erexam") int score) {
-        return appraiseService.submit(MySysUser.loginName(), tchid, score);
+    public boolean addOneAppraise(@RequestParam("tchid") String tchid, @RequestParam("erexam") int score,
+                                  @RequestParam(required=false) Integer termId) {
+        return appraiseService.submit(MySysUser.loginName(), tchid, score,termId);
     }
 
     private Map<String, Object> tableData(List<?> rows) {

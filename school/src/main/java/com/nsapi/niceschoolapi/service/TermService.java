@@ -20,10 +20,14 @@ public class TermService {
     public Term forWork() { return get(readLock); }
     public Term forChange() { return get(" for update"); }
     private Term get(String lock) {
-        return db.queryForObject("select * from academic_term where is_current=1" + lock,
-                (row, i) -> new Term(row.getInt("term_id"), row.getString("name"),
-                        row.getObject("starts_on", LocalDate.class), row.getObject("ends_on", LocalDate.class),
-                        row.getBoolean("enrollment_open"), row.getBoolean("grading_open"),
-                        row.getBoolean("survey_open")));
+        var today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+        return db.queryForObject("select * from academic_term where is_current=1" + lock, (row,i) -> {
+            var start = row.getObject("starts_on", LocalDate.class);
+            var end = row.getObject("ends_on", LocalDate.class);
+            boolean active = (start==null || !today.isBefore(start)) && (end==null || !today.isAfter(end));
+            return new Term(row.getInt("term_id"), row.getString("name"),start,end,
+                    active && row.getBoolean("enrollment_open"),active && row.getBoolean("grading_open"),
+                    active && row.getBoolean("survey_open"));
+        });
     }
 }
