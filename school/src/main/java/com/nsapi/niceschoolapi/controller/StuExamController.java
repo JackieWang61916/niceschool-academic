@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -64,12 +65,14 @@ public class StuExamController {
         return classinfoDBS;
     }
     @ResponseBody
+    @SysLog("录入成绩")
     @PostMapping("selmessage")
     public String selmessage(StuExamVO exam) {
         return studentExamService.record(MySysUser.loginName(), exam);
     }
 
     @ResponseBody
+    @SysLog("修改成绩")
     @PostMapping("saveupdate")
     public String saveupdate(StuExamVO exam) {
         return studentExamService.revise(MySysUser.loginName(), exam);

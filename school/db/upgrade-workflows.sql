@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS academic_term (
   grading_open tinyint NOT NULL DEFAULT 1,
   survey_open tinyint NOT NULL DEFAULT 1,
   CONSTRAINT only_one_active CHECK(is_current IS NULL OR is_current=1)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT IGNORE INTO academic_term(term_id,name,is_current) VALUES (1,'默认学期',1);
 
@@ -67,7 +67,7 @@ WHERE sc.tcid IS NULL AND sc.is_del=0;
 CREATE TABLE IF NOT EXISTS teaching_room (
   name varchar(60) PRIMARY KEY,
   enabled tinyint NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT IGNORE INTO teaching_room(name) SELECT DISTINCT room FROM tch_course WHERE room IS NOT NULL AND room<>'';
 
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS grade_draft (
   PRIMARY KEY (term_id, tcid, scid, stime, tid),
   INDEX idx_drafts_owner (tid, term_id, stime, updated_at),
   CONSTRAINT fk_grade_draft_enrollment FOREIGN KEY (scid) REFERENCES stu_course(scid) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS grade_history (
   change_id bigint NOT NULL AUTO_INCREMENT, term_id int NOT NULL, scid int NOT NULL, seid int NOT NULL,
@@ -87,4 +87,30 @@ CREATE TABLE IF NOT EXISTS grade_history (
   to_stime int, to_normal decimal(9,2), to_exam decimal(9,2), to_total decimal(9,2),
   created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (change_id), INDEX idx_grade_history_exam (seid, change_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS activity_log (
+  event_id bigint NOT NULL AUTO_INCREMENT, actor varchar(100) NOT NULL,
+  action_name varchar(80) NOT NULL, resource_key varchar(100), outcome varchar(24) NOT NULL,
+  occurred_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id), INDEX idx_log_actor (actor, event_id), INDEX idx_log_time (occurred_at, event_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS user_notice (
+  notice_id bigint NOT NULL AUTO_INCREMENT, user_id varchar(36), role_name varchar(40),
+  title varchar(200) NOT NULL, destination varchar(180), created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (notice_id), INDEX idx_notice_user (user_id, notice_id), INDEX idx_notice_role (role_name, notice_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS notice_read (
+  user_id varchar(36) NOT NULL, notice_id bigint NOT NULL, read_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, notice_id),
+  CONSTRAINT fk_notice_read FOREIGN KEY (notice_id) REFERENCES user_notice(notice_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO sys_menu(id,name,parent_id,`level`,parent_ids,sort,href,permission,is_show)
+SELECT 'workflow-audit','操作记录',p.id,if(p.id is null,1,2),concat(coalesce(p.parent_ids,''),'workflow-audit,'),94,'/academicAudit','',1
+FROM (select 1 as seed) seed LEFT JOIN sys_menu p ON p.id='system' and p.del_flag=0;
+INSERT IGNORE INTO sys_role_menu(role_id,menu_id)
+SELECT r.id,m.id FROM sys_role r JOIN sys_menu m ON m.id='workflow-audit' AND m.href='/academicAudit'
+WHERE r.name='管理员' AND r.del_flag=0 AND m.del_flag=0;

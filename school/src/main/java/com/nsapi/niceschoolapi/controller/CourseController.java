@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -77,6 +78,7 @@ public class CourseController {
         return coursetype;
     }
 
+    @SysLog("修改课程")
     @PostMapping("update")
     @ResponseBody
     public Object update(Course course){
@@ -88,6 +90,7 @@ public class CourseController {
         }
 
     }
+    @SysLog("新增课程")
     @PostMapping("addcou")
     @ResponseBody
     public Object addcou(Course course){
@@ -99,6 +102,7 @@ public class CourseController {
         }
 
     }
+    @SysLog("删除课程")
     @PostMapping("delcou")
     @ResponseBody
     public Object delcou(Integer cid){
@@ -119,6 +123,7 @@ public class CourseController {
 
     }
 
+    @SysLog("恢复课程")
     @PostMapping("hfcou")
     @ResponseBody
     public Object hfcou(Integer cid){

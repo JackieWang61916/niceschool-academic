@@ -141,6 +141,11 @@ watch(role,load,{ immediate: true })
               <b>{{ item.cname }} · {{ item.tname }}</b><span>{{ timeLabel(item) }} 冲突</span>
             </router-link>
             <p v-if="!desk.conflicts?.length" class="muted">本学期暂无教师、班级或教室时间冲突。</p>
+            <h2 class="spaced">最近操作<router-link to="/home/audit">查看全部</router-link></h2>
+            <router-link v-for="event in desk.activity" :key="event.id" class="line" to="/home/audit">
+              <b>{{ event.actionName }} · {{ event.actor }}</b><span>{{ event.outcome }}</span>
+            </router-link>
+            <p v-if="!desk.activity?.length" class="muted">暂无操作记录</p>
             <h2 class="spaced">系统状态</h2>
             <p class="muted" v-if="desk.database">数据库连接 {{ desk.database.active }} / {{ desk.database.maximum }} · 等待 {{ desk.database.waiting }} 个请求</p>
           </section>

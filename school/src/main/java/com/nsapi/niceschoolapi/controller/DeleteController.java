@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
@@ -25,6 +26,7 @@ public class DeleteController {
     }
 
     @RequiresPermissions("sys:user:lock")
+    @SysLog("办理退学")
     @PostMapping("delStudent")
     @ResponseBody
     public LayuiResult<Map> delStudent(String stuid,String drreason){

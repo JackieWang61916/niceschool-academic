@@ -14,6 +14,7 @@ export interface Desk {
   issues?: { cid: number; cname: string; reason: string }[]
   conflicts?: Slot[]
   recent?: { cname: string; sumexam: number; stime: number }[]
+  activity?: import('./activity').EventRow[]
   database?: { active: number; maximum: number; waiting: number }
 }
 export async function dashboard(role: string) {

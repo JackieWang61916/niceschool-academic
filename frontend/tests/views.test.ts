@@ -21,6 +21,9 @@ const responses: Record<string, unknown> = {
   '/api/planner/rooms': [],
   '/api/planner/occupied': [],
   '/api/schedule': [],
+  '/api/notifications/count': 0,
+  '/api/notifications': { code:0, unread:0, count:0, data:[] },
+  '/api/lookup': [],
   '/newslist': { pages: 1, data: [{ nid: 1, ntitle: '测试通知', nauthor: '教务处', ncontent: '内容' }] },
   '/schedulelist': { data: [] },
   '/api/people/politics': [{ pid: 1, pname: '群众' }],
@@ -185,3 +188,25 @@ it('从教师工作台打开草稿，按列粘贴，自动保存，批量提交�
   expect(inputs[1].value).toBe('80')
   await go('/home')
 }, 15000)
+
+it('Ctrl K 打开快捷搜索，学生看不到管理菜单也不会触发人员查询', async () => {
+  session.value = client
+  await go('/home')
+  requests.mockClear()
+  window.dispatchEvent(new KeyboardEvent('keydown',{ key:'k',ctrlKey:true,cancelable:true }))
+  await wait(() => !!document.querySelector('.search-dialog input'))
+  const dialog = document.querySelector('.search-dialog')!
+  expect(dialog.textContent).toContain('在线选课')
+  expect(dialog.textContent).not.toContain('操作记录')
+  const input = dialog.querySelector('input')!
+  input.value = '在线选课'
+  input.dispatchEvent(new Event('input',{ bubbles:true }))
+  await wait(() => dialog.querySelectorAll('.match').length===1)
+  const star = dialog.querySelector<HTMLButtonElement>('[aria-label="收藏在线选课"]')!
+  star.click()
+  await wait(() => !!dialog.querySelector('[aria-label="取消收藏在线选课"]'))
+  input.dispatchEvent(new KeyboardEvent('keydown',{ key:'Enter',bubbles:true }))
+  await wait(() => router.currentRoute.value.path === '/home/enroll')
+  expect(requests.mock.calls.some(([url]) => url.startsWith('/api/lookup'))).toBe(false)
+  await go('/home')
+},12000)

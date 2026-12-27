@@ -5,8 +5,10 @@ import type { Session } from '../src/api/auth'
 import { navigation, pageFor, pages, resolveEntry, allowed } from '../src/router/pages'
 import { courseState, courseDraft, type Course } from '../src/api/courses'
 import { identity, savePerson, type Person } from '../src/api/people'
-import { menuTree, saveUser, type Menu } from '../src/api/system'
+import { menuTree, permissionSelection, saveUser, type Menu } from '../src/api/system'
 import { allOptions } from '../src/api/http'
+
+import { loadPaths, savePaths } from '../src/composables/shortcuts'
 
 function user(role: string, permissions: string[] = []): Session {
   return { account: { id: 'test', loginName: 'test', locked: false, adminUser: false, roles: [{ id: 'R', name: role }] }, menus: [], permissions }
@@ -92,4 +94,20 @@ describe('数据契约', () => {
     expect((await allOptions('/options')).length).toBe(1001)
     expect(fetch).toHaveBeenCalledTimes(6)
   })
+})
+
+it('勾选操作只补齐本分支的上级，取消分组撤销全部下级', () => {
+  const menu = [{id:'all'}, {id:'staff',parentId:'all'}, {id:'delete',parentId:'staff'},
+    {id:'edit',parentId:'staff'}, {id:'course',parentId:'all'}] as Menu[]
+  const checked = permissionSelection(menu,['course','all'],'edit',true)
+  expect(checked).toEqual(['course','all','edit','staff'])
+  expect(permissionSelection(menu,checked,'staff',false)).toEqual(['course','all'])
+})
+it('最近访问按账号隔离，只保留当前角色可访问的固定路径', () => {
+  const client = user('管理员')
+  savePaths(client,'recent',['/home/audit','/home/teachers/detail?id=17','/home/enroll','/home/profile'])
+  expect(loadPaths(client,'recent').map(p => p.to)).toEqual(['/home/audit','/home/profile'])
+  expect(loadPaths(user('学生'),'recent').map(p => p.to)).toEqual(['/home/profile'])
+  client.account.id = 'another'
+  expect(loadPaths(client,'recent')).toEqual([])
 })

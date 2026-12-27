@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import org.apache.shiro.SecurityUtils;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
@@ -77,6 +78,7 @@ public class TeacherController {
     }
 
     //  修改教师信息
+    @SysLog("修改教师")
     @PostMapping("/updateTeacher")
     @ResponseBody
     public LayuiResult<TeacherDB> updTeacher(TeacherDB teacherDB, String birthday) throws Exception{

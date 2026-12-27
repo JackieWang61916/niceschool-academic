@@ -44,6 +44,7 @@ export const router = createRouter({
         { path: 'drop', component: () => import('../views/CourseListView.vue') },
         { path: 'enrollments', component: () => import('../views/EnrollmentsView.vue') },
         { path: 'courses', component: () => import('../views/CourseListView.vue') },
+        { path: 'audit', component: () => import('../views/AuditView.vue') },
         { path: 'timetable', component: () => import('../views/TimetableView.vue') },
         { path: 'grades', component: () => import('../views/GradeView.vue') },
         { path: 'grade-review', component: () => import('../views/GradeEntryView.vue') },

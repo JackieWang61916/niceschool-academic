@@ -14,9 +14,11 @@ import static com.nsapi.niceschoolapi.common.exception.WorkflowException.require
 public class SchedulePlanner {
     private final JdbcTemplate db;
     private final TermService terms;
+    private final ActivityService activity;
     private final TchCourseService teaching;
 
-    public SchedulePlanner(JdbcTemplate db, TermService terms, TchCourseService teaching) {
+    public SchedulePlanner(JdbcTemplate db, TermService terms, TchCourseService teaching, ActivityService activity) {
+        this.activity = activity;
         this.db = db;
         this.terms = terms;
         this.teaching = teaching;
@@ -67,6 +69,7 @@ public class SchedulePlanner {
         }
         db.update("update tch_course set wid=?,schid=?,room=? where tcid=? and term_id=?",
                 move.wid(),move.schid(),room,move.tcid(),term);
+        activity.scheduleChanged(move.tcid());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

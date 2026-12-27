@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -56,6 +57,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 添加学院
      */
+    @SysLog("新增学院")
     @PostMapping("addonedpm")
     @ResponseBody
     public Object addOneDpm(DepartmentDB departmentDB) {
@@ -86,6 +88,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 编辑学院
      */
+    @SysLog("修改学院")
     @PostMapping("editonedpm")
     @ResponseBody
     public Object editOneDpm(DepartmentDB departmentDB) {
@@ -107,6 +110,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 添加专业
      */
+    @SysLog("新增专业")
     @PostMapping("addonemajor")
     @ResponseBody
     public Object addOneMajor(MajorDB majorDB) {
@@ -136,6 +140,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 编辑专业
      */
+    @SysLog("修改专业")
     @PostMapping("editonemajor")
     @ResponseBody
     public Object editOneMajor(MajorDB majorDB) {
@@ -157,6 +162,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 添加年级
      */
+    @SysLog("新增年级")
     @PostMapping("addonegrade")
     @ResponseBody
     public Object addOneGrade(GradeDB gradeDB) {
@@ -196,6 +202,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 编辑年级
      */
+    @SysLog("修改年级")
     @PostMapping("editonegrade")
     @ResponseBody
     public Object editOneGrade(GradeDB gradeDB) {
@@ -217,6 +224,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 添加班级
      */
+    @SysLog("新增班级")
     @PostMapping("addoneclass")
     @ResponseBody
     public Object addOneClass(ClassinfoDB classinfoDB) {
@@ -256,6 +264,7 @@ public class SchoolManageController extends BaseController {
     /**
      * 编辑班级
      */
+    @SysLog("修改班级")
     @PostMapping("editoneclass")
     @ResponseBody
     public Object editOneClass(ClassinfoDB classinfoDB) {

@@ -147,6 +147,18 @@ public class MySqlWorkflowIT {
         assertEquals(1, read(get("/course/selectCourse").cookie(student).param("cname", "数据库")).path("count").asInt());
         written(student, "/course/selcourse", "已选择", "cid", cid);
         assertEquals(0, read(get("/course/selectCourse").param("available","true").cookie(student)).path("count").asInt());
+        var inbox = read(get("/api/notifications").cookie(student));
+        assertEquals(1,inbox.get("unread").asInt());
+        String notice = inbox.at("/data/0/id").asText();
+        web.perform(form(teacher,"/api/notifications/read","id",notice)).andExpect(status().isConflict());
+        assertTrue(read(form(student,"/api/notifications/read","id",notice)).get("success").asBoolean());
+        assertEquals(0,read(get("/api/notifications/count").cookie(student)).asInt());
+        assertEquals("数据库基础",read(get("/api/lookup").cookie(admin).param("q","数据库")).at("/0/name").asText());
+        assertEquals("数据库基础", read(get("/api/lookup").cookie(admin).param("q",cid)).findValuesAsText("name")
+                .stream().filter("数据库基础"::equals).findFirst().orElseThrow());
+        assertEquals("成功",read(get("/api/audit").cookie(admin).param("keyword","选课")).at("/data/0/outcome").asText());
+        web.perform(get("/api/lookup").cookie(student).param("q","学生")).andExpect(status().isForbidden());
+        web.perform(get("/api/audit").cookie(teacher)).andExpect(status().isForbidden());
         assertEquals(cid, read(get("/api/courses/selected").cookie(student)).get(0).asText());
         written(student, "/dropcou", "退课成功", "cid", cid);
         written(student, "/course/selcourse", "已选择", "cid", cid);
@@ -202,6 +214,8 @@ public class MySqlWorkflowIT {
         written(admin, "/news/addingnews", "true", "ntitle", "校历", "ncontent", "测试", "nauthor", "教务处");
         assertEquals("校历", read(get("/newslist")).at("/data/0/ntitle").asText());
         written(admin, "/news/deletenews", "true", "nid", firstId("newsinfo", "nid"));
+        web.perform(form(admin, "/admin/system/role/add").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"缺少依赖\",\"menuSet\":[{\"id\":\"user-edit\"}]}")).andExpect(status().isConflict());
         assertTrue(read(form(admin, "/admin/system/role/add").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"测试角色\",\"menuSet\":[{\"id\":\"courses\"}]}")).get("success").asBoolean());
         String role = db.queryForObject("select id from sys_role where name='测试角色'", String.class);

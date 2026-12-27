@@ -7,6 +7,11 @@ import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import com.nsapi.niceschoolapi.common.cache.MenuVisibilityCache;
 import com.nsapi.niceschoolapi.common.cache.UserAuthorizationCache;
 import com.nsapi.niceschoolapi.entity.Role;
+import com.nsapi.niceschoolapi.entity.Menu;
+import com.nsapi.niceschoolapi.common.exception.WorkflowException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.HashMap;
+import java.util.HashSet;
 import com.nsapi.niceschoolapi.mapper.RoleMapper;
 import com.nsapi.niceschoolapi.service.RoleService;
 import org.springframework.stereotype.Service;
@@ -29,12 +34,36 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper,Role> implements Rol
     @jakarta.annotation.Resource
     private UserAuthorizationCache authorizationCache;
 
+    @jakarta.annotation.Resource
+    private JdbcTemplate db;
+
+    /** Do not silently grant a missing permission when the caller omits an ancestor. */
+    private void validateSelection(Set<Menu> menus) {
+        if (menus == null || menus.isEmpty()) return;
+        var selected = new HashSet<String>();
+        for (var menu : menus) {
+            WorkflowException.require(menu != null && StringUtils.isNotBlank(menu.getId()),"请选择有效菜单");
+            selected.add(menu.getId());
+        }
+        var parents = new HashMap<String,String>();
+        db.query("select id,parent_id from sys_menu where del_flag=false order by id for update",
+                (org.springframework.jdbc.core.RowCallbackHandler) r -> parents.put(r.getString(1),r.getString(2)));
+        for (String id : selected) {
+            var visited = new HashSet<String>();
+            for (String cursor = id; StringUtils.isNotBlank(cursor) && !"0".equals(cursor); cursor = parents.get(cursor)) {
+                WorkflowException.require(visited.add(cursor) && parents.containsKey(cursor),"菜单层级已变化，请刷新后再试");
+                WorkflowException.require(selected.contains(cursor),"请同时选择操作所属的上级权限和菜单");
+            }
+        }
+    }
+
     @Override
     public boolean saveRole(Role role) {
         String name = StringUtils.trimToNull(role.getName());
         if (name == null || SchoolRoles.isBuiltIn(name) || !baseMapper.lockNameConflicts(name, null).isEmpty()) {
             return false;
         }
+        validateSelection(role.getMenuSet());
         Role created = new Role();
         created.setName(name);
         created.setRemarks(role.getRemarks());
@@ -64,6 +93,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper,Role> implements Rol
                 || !baseMapper.lockNameConflicts(name, role.getId()).isEmpty())) {
             return false;
         }
+        validateSelection(role.getMenuSet());
         if (baseMapper.updateDetails(role.getId(), name, role.getRemarks(), MySysUser.id()) != 1) {
             return false;
         }

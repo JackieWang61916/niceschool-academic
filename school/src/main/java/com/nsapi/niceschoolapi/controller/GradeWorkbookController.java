@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.MySysUser;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import com.nsapi.niceschoolapi.common.exception.WorkflowException;
@@ -30,6 +31,7 @@ public class GradeWorkbookController {
     @RequiresRoles(SchoolRoles.TEACHER)
     public List<Result> drafts(@RequestBody Batch batch) { return process(batch,false); }
 
+    @SysLog("批量提交成绩")
     @PostMapping("/batch")
     @RequiresRoles(SchoolRoles.TEACHER)
     public List<Result> submit(@RequestBody Batch batch) { return process(batch,true); }

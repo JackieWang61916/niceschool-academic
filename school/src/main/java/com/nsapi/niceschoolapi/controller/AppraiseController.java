@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
 import com.github.pagehelper.PageInfo;
 import com.nsapi.niceschoolapi.common.config.MySysUser;
@@ -41,6 +42,7 @@ public class AppraiseController {
         return PageController.APP;
     }
 
+    @SysLog("新增教评题目")
     @PostMapping("addoneev")
     @RequiresRoles(SchoolRoles.ADMIN)
     @ResponseBody
@@ -48,6 +50,7 @@ public class AppraiseController {
         return appraiseService.addOneEv(question) == 1;
     }
 
+    @SysLog("删除教评题目")
     @PostMapping("deleteoneev")
     @RequiresRoles(SchoolRoles.ADMIN)
     @ResponseBody
@@ -55,6 +58,7 @@ public class AppraiseController {
         return appraiseService.deleteOneEv(elid) == 1;
     }
 
+    @SysLog("修改教评题目")
     @PostMapping("editoneev")
     @RequiresRoles(SchoolRoles.ADMIN)
     @ResponseBody

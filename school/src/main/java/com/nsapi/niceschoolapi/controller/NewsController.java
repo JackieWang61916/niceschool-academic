@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -40,6 +41,7 @@ public class NewsController extends BaseController {
     /**
      * 发布新闻
      */
+    @SysLog("发布新闻")
     @PostMapping("addingnews")
     @ResponseBody
     public Object addingNews(NewsinfoDB newsinfoDB){
@@ -64,6 +66,7 @@ public class NewsController extends BaseController {
     /**
      * 删除新闻
      * */
+    @SysLog("删除新闻")
     @PostMapping("deletenews")
     @ResponseBody
     public Object deleteNews(Integer nid){
@@ -78,6 +81,7 @@ public class NewsController extends BaseController {
     /**
      * 编辑新闻
      */
+    @SysLog("编辑新闻")
     @PostMapping("editingnews")
     @ResponseBody
     public Object editNews(NewsinfoDB newsinfoDB){

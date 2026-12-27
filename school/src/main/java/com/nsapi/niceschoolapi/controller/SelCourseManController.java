@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
@@ -84,12 +85,14 @@ public class SelCourseManController {
         return courseDBS;
     }
     //退课
+    @SysLog("代办退课")
     @PostMapping("dropCous")
     @ResponseBody
     public String dropCous(Integer sid, Integer cid) {
         return enrollment.dropCourse(sid, cid);
     }
 
+    @SysLog("换课")
     @PostMapping("changesCou")
     @ResponseBody
     public String changesCou(Integer ccd, Integer sid, Integer cid, Integer tcid) {

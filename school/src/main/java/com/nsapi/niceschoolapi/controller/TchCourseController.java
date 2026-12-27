@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -89,6 +90,7 @@ public class TchCourseController extends BaseController {
      * 添加教师授课表记录并返回新数据id
      */
 
+    @SysLog("新增授课安排")
     @PostMapping("addonetchcourse")
     @ResponseBody
     public Object addOneTchCourse(TchCourseVO tchCourseVO){
@@ -109,6 +111,7 @@ public class TchCourseController extends BaseController {
      * 教师授课及班级删除
      */
 
+    @SysLog("移除授课安排")
     @PostMapping("deltchcourse")
     @ResponseBody
     public Object delTchCourse(TchCourseVO tchCourseVO){

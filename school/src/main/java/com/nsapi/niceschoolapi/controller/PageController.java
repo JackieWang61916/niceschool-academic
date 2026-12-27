@@ -8,7 +8,7 @@ public class PageController {
     // Keep each bookmarked URL and its existing Shiro checks. Vue resolves the path on first load.
     static final String APP = "forward:/static/ui/index.html";
 
-    @RequestMapping({"/page", "/myTimetable"})
+    @RequestMapping({"/page", "/myTimetable", "/academicAudit"})
     public String page() {
         return PageController.APP;
     }

@@ -3,6 +3,7 @@ package com.nsapi.niceschoolapi.controller;
 import com.nsapi.niceschoolapi.common.config.MySysUser;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import com.nsapi.niceschoolapi.common.metrics.PerformanceMetrics;
+import com.nsapi.niceschoolapi.service.ActivityService;
 import com.nsapi.niceschoolapi.service.TermService;
 import com.nsapi.niceschoolapi.service.TimetableService;
 import org.apache.shiro.SecurityUtils;
@@ -24,11 +25,13 @@ import java.util.Map;
 @RequiresAuthentication
 public class WorkspaceController {
     private final JdbcTemplate db;
+    private final ActivityService activity;
     private final TermService terms;
     private final TimetableService schedule;
     private final PerformanceMetrics metrics;
 
-    public WorkspaceController(JdbcTemplate db, TermService terms, TimetableService schedule, PerformanceMetrics metrics) {
+    public WorkspaceController(JdbcTemplate db, TermService terms, TimetableService schedule, PerformanceMetrics metrics, ActivityService activity) {
+        this.activity = activity;
         this.db = db;
         this.terms = terms;
         this.schedule = schedule;
@@ -99,6 +102,7 @@ public class WorkspaceController {
     }
 
     private void admin(Map<String,Object> out, int term) {
+        out.put("activity",activity.recent());
         out.put("stats", db.queryForMap("""
                 select (select count(*) from student where is_del=0) students,
                   (select count(*) from teacher where is_del=0) teachers,

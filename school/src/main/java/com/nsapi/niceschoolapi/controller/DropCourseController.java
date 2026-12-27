@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
@@ -35,6 +36,7 @@ public class DropCourseController {
         PageHelperFacade.startPage(page, limit);
         return PageData.fromRows(dropCourseService.seledCourse(cname, login));
     }
+    @SysLog("退课")
     @PostMapping("dropcou")
     @ResponseBody
     public String dropcou(Integer cid) {

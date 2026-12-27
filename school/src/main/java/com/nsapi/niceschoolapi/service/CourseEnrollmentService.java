@@ -13,11 +13,13 @@ public class CourseEnrollmentService {
     private final SelectCourseMapper courses;
     private final SectionService sections;
     private final TermService terms;
+    private final ActivityService activity;
 
-    public CourseEnrollmentService(SelectCourseMapper courses, SectionService sections, TermService terms) {
+    public CourseEnrollmentService(SelectCourseMapper courses, SectionService sections, TermService terms, ActivityService activity) {
         this.courses = courses;
         this.sections = sections;
         this.terms = terms;
+        this.activity = activity;
     }
 
     public String enroll(String login, Integer cid) { return enroll(login, cid, null); }
@@ -34,6 +36,7 @@ public class CourseEnrollmentService {
         if (sections.conflict(term.id(), sid, cid, slot)) return "与已选课程上课时间冲突";
         requireOne(courses.addCourse(sid, cid, slot.tcid(), term.id()));
         courses.refreshSeatCount(cid);
+        activity.notifyStudent(sid, "选课成功，课程编号 " + cid, "/home/timetable");
         return "已选择";
     }
 
@@ -53,6 +56,7 @@ public class CourseEnrollmentService {
         if (scid == null) return "没有可退的选课记录";
         requireOne(courses.removeCourse(scid));
         courses.refreshSeatCount(cid);
+        activity.notifyStudent(sid, "已退选课程，课程编号 " + cid, "/home/timetable");
         return "退课成功";
     }
 
@@ -78,6 +82,7 @@ public class CourseEnrollmentService {
         requireOne(courses.moveCourse(scid, newCid, slot.tcid()));
         courses.refreshSeatCount(oldCid);
         if (!oldCid.equals(newCid)) courses.refreshSeatCount(newCid);
+        activity.notifyStudent(sid, "选课安排已变更，目标课程编号 " + newCid, "/home/timetable");
         return "换课成功";
     }
 

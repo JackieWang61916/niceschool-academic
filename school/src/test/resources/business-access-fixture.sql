@@ -104,3 +104,21 @@ CREATE TABLE grade_history (
   created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (change_id)
 );
+CREATE TABLE activity_log (
+  event_id bigint NOT NULL AUTO_INCREMENT, actor varchar(100) NOT NULL,
+  action_name varchar(80) NOT NULL, resource_key varchar(100), outcome varchar(24) NOT NULL,
+  occurred_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id)
+);
+
+CREATE TABLE user_notice (
+  notice_id bigint NOT NULL AUTO_INCREMENT, user_id varchar(36), role_name varchar(40),
+  title varchar(200) NOT NULL, destination varchar(180), created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (notice_id)
+);
+
+CREATE TABLE notice_read (
+  user_id varchar(36) NOT NULL, notice_id bigint NOT NULL, read_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, notice_id),
+  CONSTRAINT fk_notice_read FOREIGN KEY (notice_id) REFERENCES user_notice(notice_id) ON DELETE CASCADE
+);

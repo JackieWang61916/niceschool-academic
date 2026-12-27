@@ -74,3 +74,22 @@ export async function uploadFace(file: File) {
   if (!result.data?.url?.startsWith('/static/upload/')) throw new Error('头像上传失败')
   return result.data.url
 }
+
+// In strict mode an action pulls in only its ancestors. Unchecking a group revokes
+// descendants under that group without affecting sibling branches.
+export function permissionSelection(menus: Menu[], previous: string[], id: string, checked: boolean) {
+  const parents = new Map(menus.map(m => [m.id,m.parentId]))
+  const next = new Set(previous)
+  const ancestors = (key: string) => {
+    const path = new Set<string>()
+    let node: string | undefined = key
+    while (node && parents.has(node) && !path.has(node)) {
+      path.add(node)
+      node = parents.get(node)
+    }
+    return path
+  }
+  if (checked) for (const key of ancestors(id)) next.add(key)
+  else for (const key of previous) if (ancestors(key).has(id)) next.delete(key)
+  return [...next]
+}

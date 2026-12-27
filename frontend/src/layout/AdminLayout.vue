@@ -3,13 +3,15 @@ import { clearWorkspace, forgetScreen, screenFor } from '../composables/workspac
 import { allowDiscard } from '../composables/unsaved'
 import { computed, ref, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { HomeFilled, Fold, Expand, Bell, School, SwitchButton, User, Lock, Close, ArrowDown } from '@element-plus/icons-vue'
+import { HomeFilled, Fold, Expand, School, SwitchButton, User, Lock, Close, ArrowDown } from '@element-plus/icons-vue'
 import { logout } from '../api/auth'
 import { report } from '../composables/list'
 import { navigation, pageFor } from '../router/pages'
 import { resetSession, session } from '../session'
 import NavItems from '../components/NavItems.vue'
-import CampusNews from '../components/CampusNews.vue'
+import NotificationCenter from '../components/NotificationCenter.vue'
+import QuickSearch from '../components/QuickSearch.vue'
+import { clearRecents, loadPaths, savePaths } from '../composables/shortcuts'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,9 +22,12 @@ const media = window.matchMedia('(max-width: 820px)')
 const mobile = ref(media.matches)
 const collapsed = ref(false)
 const drawer = ref(false)
-const news = ref(false)
 const viewVersion = ref(0)
-const tabs = ref([{ to: '/home', title: '工作台' }])
+const tabs = ref([{ to: '/home', title: '工作台' },
+  ...(session.value ? loadPaths(session.value,'tabs').filter(p => p.to !== '/home') : [])])
+watch(tabs, values => {
+  if (session.value) savePaths(session.value,'tabs',values.map(item => item.to))
+}, { deep:true })
 
 function resize() {
   mobile.value = media.matches
@@ -59,6 +64,7 @@ async function signOut() {
   try {
     if (!await allowDiscard()) return
     await logout()
+    if (session.value) clearRecents(session.value)
     clearWorkspace()
     resetSession()
     await router.replace('/login')
@@ -93,7 +99,8 @@ async function signOut() {
           <el-icon :size="20"><Expand v-if="collapsed || mobile" /><Fold v-else /></el-icon>
         </el-button>
         <b>{{ mobile ? '学生选课系统' : '教务管理工作台' }}</b>
-        <el-button text circle class="notice" aria-label="通知公告" :icon="Bell" @click="news = true" />
+        <QuickSearch />
+        <NotificationCenter />
         <el-dropdown trigger="click">
           <button class="profile-menu" type="button" aria-label="账户菜单">
             <el-avatar :size="34" :src="account?.icon?.startsWith('/static/') ? account.icon : ''" :icon="User" />
@@ -132,9 +139,6 @@ async function signOut() {
         </router-view>
       </main>
     </div>
-    <el-drawer v-model="news" title="通知公告" size="min(560px, 100vw)" destroy-on-close>
-      <CampusNews />
-    </el-drawer>
   </div>
 </template>
 
@@ -148,7 +152,7 @@ async function signOut() {
 .topbar, .profile-menu, .page-tabs, .page-tabs > div:not(.tab-options) { display: flex; align-items: center; }
 .topbar { height: 68px; gap: 16px; background: #fff; padding: 0 24px; border-bottom: 1px solid var(--line); }
 .topbar b { font-size: 15px; }
-.topbar .notice { margin-left: auto; font-size: 18px; }
+.topbar :deep(.el-badge .el-button) { width:44px; height:44px; font-size:18px; }
 .profile-menu { color: #334155; background: transparent; border: 0; cursor: pointer; gap: 10px; }
 .profile-menu span:not(.el-avatar) { max-width: 140px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .page-tabs { overflow-x: auto; padding: 0 24px; background: white; border-bottom: 1px solid var(--line); gap: 8px; }
@@ -159,7 +163,8 @@ async function signOut() {
 .page-tabs div > button { border: 0; color: inherit; background: transparent; cursor: pointer; height: 40px; width: 32px; }
 .page-tabs div > button:hover { color: #dc2626; }
 @media (max-width: 820px) {
-  .topbar { height: 60px; padding: 0 12px; gap: 8px; }
+  .topbar { height: 60px; padding: 0 8px; gap:4px; }
+  .topbar b { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .page-tabs { padding: 0 12px; }
   .page-tabs div > button { width: 44px; height: 44px; }
   .profile-menu span:not(.el-avatar) { display: none; }

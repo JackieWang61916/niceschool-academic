@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
@@ -62,6 +63,7 @@ public class SelectCourseController {
     }
 
     @ResponseBody
+    @SysLog("选课")
     @PostMapping("selcourse")
     public String selcourse(Integer cid, Integer tcid) {
         return enrollment.enroll(MySysUser.loginName(), cid, tcid);

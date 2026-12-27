@@ -38,6 +38,7 @@ export const pages: Record<string, Page> = {
   '/seledCourse': { to: '/home/drop', title: '退课', access: '学生' },
   '/selCourses': { to: '/home/enrollments', title: '学生选课管理', access: '管理员' },
   '/selCou': { to: '/home/courses', title: '课程管理', access: '管理员' },
+  '/academicAudit': { to: '/home/audit', title: '操作记录', access: '管理员' },
   '/myTimetable': { to: '/home/timetable', title: '我的课表', access: '教师|学生' },
   '/selectGrade': { to: '/home/grades', title: '我的成绩', access: '学生' },
   '/selStuAllExam': { to: '/home/grades?mode=all', title: '成绩汇总', access: '管理员' },

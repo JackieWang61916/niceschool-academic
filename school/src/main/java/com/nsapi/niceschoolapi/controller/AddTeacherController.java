@@ -1,5 +1,6 @@
 package com.nsapi.niceschoolapi.controller;
 
+import com.nsapi.niceschoolapi.common.annotation.SysLog;
 import com.nsapi.niceschoolapi.common.util.ResponseEntity;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,6 +30,7 @@ public class AddTeacherController {
     }
 
     @RequiresPermissions("sys:user:add")
+    @SysLog("新增教师")
     @PostMapping("addTeacher")
     @ResponseBody
     public ResponseEntity addTeacher(TeacherDB teacher, @RequestParam String initialPassword,
