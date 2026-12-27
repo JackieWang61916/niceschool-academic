@@ -86,3 +86,5 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .saved-row td.el-table__cell { animation: saved-highlight 2.5s ease-out; }
 @keyframes saved-highlight { from { background-color: var(--success-soft); } }
 .edit-drawer .el-form { padding: 4px; }
+
+.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; white-space:nowrap; clip-path:inset(50%); }
