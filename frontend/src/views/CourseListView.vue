@@ -243,6 +243,6 @@ async function act(row: Course) {
 
 <style scoped>
 .conflict { display:block; color:var(--danger); }
-.selection-summary { display:grid; gap:8px; max-height:48vh; overflow:auto; position:sticky; bottom: 12px; z-index: 4; padding: 12px 20px; }
-@media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: 0; z-index: 5; } }
+.selection-summary { display:grid; gap:8px; max-height:48vh; overflow:auto; position:sticky; bottom: calc(var(--bottom-offset, 0px) + 12px); z-index: 4; padding: 12px 20px; }
+@media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: var(--sticky-offset, 0px); z-index: 5; } }
 </style>

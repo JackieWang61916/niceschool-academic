@@ -93,10 +93,10 @@ onMounted(() => window.addEventListener('keydown',hotkey))
 onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
 </script>
 <template>
-  <el-button class="quick-search" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="IconSearch" @click="show">
-    <span>搜索 &nbsp; Ctrl K</span>
+  <el-button class="quick-search header-tool" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="IconSearch" @click="show">
+    <span>搜索</span><kbd>Ctrl K</kbd>
   </el-button>
-  <el-dialog v-model="visible" title="快捷访问" width="600px" class="search-dialog" destroy-on-close @opened="search?.focus()">
+  <el-dialog v-model="visible" title="快捷访问" width="600px" append-to-body class="search-dialog" destroy-on-close @opened="search?.focus()">
     <el-input v-model="query" ref="search" :prefix-icon="IconSearch" maxlength="60" clearable
               :placeholder="admin ? '搜索功能、姓名、学号、工号或课程' : '输入功能名称'"
               aria-label="快捷搜索" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
@@ -115,11 +115,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
   </el-dialog>
 </template>
 <style scoped>
-.quick-search { margin-left:auto; color:var(--muted); background:var(--surface-subtle); }
+.quick-search.header-tool { padding-inline:10px; }
+kbd { font:500 11px var(--font-body); margin-left:9px; border:1px solid color-mix(in srgb,currentColor 40%,transparent); padding:3px 5px; border-radius:5px; }
 .matches { overflow:auto; max-height:49vh; }
 .match { display:flex; align-items:center; padding:0 8px; border-radius:8px; }
 .match.selected, .match:hover { background:var(--brand-soft); }
 .link { flex:1; background:transparent; color:var(--heading); min-height:46px; text-align:left; border:0; cursor:pointer; }
 .link small { display:inline-block; color:var(--muted); min-width:48px; }
-@media(max-width:820px) { .quick-search { padding:0; width:44px; height:44px; } .quick-search span { display:none; } }
+@media(max-width:1250px) {
+  .quick-search { padding:0; width:44px; height:44px; }
+  .quick-search :deep(>span) { display:none; }
+}
 </style>

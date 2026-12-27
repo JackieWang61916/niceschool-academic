@@ -65,31 +65,43 @@ async function submit() {
           <p class="error" role="alert" v-if="error || imageError">{{ imageError ? '验证码加载失败，请点击刷新' : error }}</p>
           <el-button class="login-button" type="primary" native-type="submit" :loading="submitting" :disabled="!ready">登录</el-button>
         </el-form>
-        <a class="back" href="/home">校园公告与作息</a>
+        <router-link class="back" to="/portal">校园公告与作息</router-link>
       </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-.login-page { min-height: 100dvh; display: grid; place-items: center; padding: clamp(14px, 5vw, 72px); background: linear-gradient(135deg,#e1edff,#e7fafa); }
-.login-panel { display: grid; grid-template-columns: minmax(0, 1fr) min(43%, 440px); width: min(1100px,100%); min-height: clamp(540px, 72dvh, 740px); border-radius: 20px; background: white; overflow: hidden; box-shadow: 0 22px 65px rgb(27 54 96 / 15%); }
-.campus { background: url('/img/login-background.jpg') center/cover; }
-section { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: clamp(28px, 4vw, 52px); }
-h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(22px, 2vw, 28px); margin: 0 0 32px; }
-h1 .el-icon { color: var(--brand); }
-.captcha-row { display: flex; gap: 10px; width: 100%; }
-.captcha-row .el-input { flex: 1; min-width: 0; }
-.captcha { width: min(112px, 43%); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: white; cursor: pointer; overflow: hidden; }
-.captcha img { width: 100%; height: 42px; display: block; }
-.error { color: #b91c1c; font-size: 14px; margin: 8px 0 0; }
-.login-button { width: 100%; margin: 16px 0; font-weight: 700; font-size: 16px; }
-.login-panel :deep(.el-input__wrapper), .login-button { height: 44px; }
-.back { color: var(--muted); font-size: 13px; text-align: center; line-height: 44px; }
-@media (max-width: 800px) {
-  .login-panel { grid-template-columns: 1fr; max-width: 480px; min-height: auto; }
-  .campus { height: clamp(140px, 26dvh, 230px); background-position: 50% 48%; }
-  section { padding: 28px 24px 14px; }
-  h1 { margin-bottom: 22px; }
+.login-page {
+  min-height:100dvh; display:grid; place-items:center;
+  padding:clamp(16px,5vw,72px);
+  background:radial-gradient(ellipse at 15% 5%,var(--brand-soft),transparent 65%),
+    radial-gradient(ellipse at 86% 95%,var(--brand-line),transparent 60%),var(--paper);
+}
+.login-panel {
+  width:min(1110px,100%); display:grid; grid-template-columns:minmax(0,1fr) min(43%,458px);
+  min-height:clamp(552px,72dvh,722px); border-radius:22px; overflow:hidden;
+  background:var(--surface); box-shadow:var(--shadow-pop); border:1px solid var(--line);
+}
+.campus { background:url('/img/login-background.jpg') center/cover; }
+section { padding:clamp(30px,4.1vw,56px); min-width:0; display:flex; flex-direction:column; justify-content:center; }
+h1 { display:flex; align-items:center; gap:12px; font-size:clamp(22px,2.1vw,28px); margin:0 0 32px; }
+h1 .campus-mark { width:39px; height:39px; }
+.captcha-row { display:flex; gap:12px; width:100%; }
+.captcha-row .el-input { flex:1; min-width:0; }
+.captcha { width:min(118px,42%); padding:0; border:1px solid var(--line); border-radius:var(--radius-sm); background:white; color:var(--seed); cursor:pointer; overflow:hidden; }
+.captcha img { width:100%; height:44px; display:block; }
+.error { color:var(--danger); margin:8px 0 0; }
+.login-panel :deep(.el-input__wrapper), .login-button { height:46px; }
+.login-panel :deep(.el-input__prefix-inner) { color:var(--muted); }
+.login-panel :deep(.el-form-item) { margin-bottom:18px; }
+.login-button { width:100%; margin:14px 0 10px; font-weight:650; font-size:16px; }
+.back { color:var(--muted); text-align:center; line-height:44px; font-size:13px; }
+.back:hover { color:var(--brand); }
+@media (max-width:800px) {
+  .login-panel { grid-template-columns:1fr; min-height:0; max-width:470px; }
+  .campus { height:clamp(120px,24dvh,212px); background-position:center 48%; }
+  section { padding:26px clamp(18px,6vw,32px) 14px; }
+  h1 { margin-bottom:22px; }
 }
 </style>

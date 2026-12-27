@@ -17,22 +17,15 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .el-dialog .el-date-editor, .el-dialog .el-input-number, .editor .el-date-editor { width: 100%; }
 .el-message { max-width: 94vw; }
 .el-alert { margin-bottom: 16px; }
-.campus-menu.el-menu, .nav-drawer.el-drawer {
-  --el-menu-bg-color: #10203a;
-  --el-menu-text-color: #d5deec;
-  --el-menu-hover-bg-color: #1b3357;
-  --el-menu-active-color: #fff;
-  background: #10203a;
-  border: 0;
-  padding: 8px;
-}
-.campus-menu.el-menu--collapse { width: 80px; }
-.nav-drawer .el-drawer__header { color: white; margin: 0; }
-.nav-drawer .el-drawer__body { padding: 8px; }
-.campus-menu .el-menu-item, .campus-menu .el-sub-menu__title { height: 46px; line-height: 46px; margin: 4px 0; border-radius: 9px; }
-.campus-menu .el-menu-item.is-active { color: white; background: var(--brand); }
-.campus-menu .el-sub-menu .el-menu-item { min-width: 0; }
-.el-menu--popup .el-menu-item.is-active { background: var(--brand); color: white; }
+.campus-menu.el-menu { border:0; background:transparent; }
+.nav-drawer .el-drawer__header { color:var(--heading); margin:0; padding:20px; border-bottom:1px solid var(--line); }
+.nav-drawer .el-drawer__body { padding:10px 14px; }
+.campus-menu .el-menu-item, .campus-menu .el-sub-menu__title { height:46px; line-height:46px; margin:4px 0; border-radius:var(--radius-sm); }
+.campus-menu .el-menu-item.is-active, .active-dropdown-item.el-dropdown-menu__item { color:var(--brand); background:var(--brand-soft); font-weight:600; }
+.campus-menu .el-sub-menu .el-menu-item { min-width:0; }
+.campus-popup.el-popper { padding:4px; border-radius:var(--radius); max-width:calc(100vw - 24px); }
+.campus-popup .el-dropdown-menu__item { border-radius:7px; min-height:42px; padding:6px 14px; gap:4px; }
+.campus-popup .el-dropdown-menu__item .el-icon { font-size:18px; }
 .page-shell { max-width: var(--content-width); margin: 0 auto; padding: var(--gutter); }
 .page-head, .table-head, .section-title, .toolbar, .actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px;

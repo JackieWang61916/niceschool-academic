@@ -54,10 +54,10 @@ async function mark(item?: Notice, follow = false) {
 }
 </script>
 <template>
-  <el-badge :value="unread" :hidden="!unread" :max="99" :offset="[-6,5]">
-    <el-button text circle :aria-label="'通知中心，' + unread + ' 条未读'" :icon="IconBell" @click="open = true" />
+  <el-badge :value="unread" :hidden="!unread" :max="99" :offset="[-9,6]">
+    <el-button class="header-tool" text circle :aria-label="'通知中心，' + unread + ' 条未读'" :icon="IconBell" @click="open = true" />
   </el-badge>
-  <el-drawer v-model="open" title="通知中心" size="min(560px, 100vw)" destroy-on-close>
+  <el-drawer append-to-body v-model="open" title="通知中心" size="min(560px, 100vw)" destroy-on-close>
     <el-tabs v-model="tab">
       <el-tab-pane name="personal" :label="'我的通知 · ' + unread">
         <div class="actions">
