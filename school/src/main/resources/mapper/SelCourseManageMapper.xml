@@ -1,0 +1,40 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.SelCourseManageMapper">
+    <select id="selDe" resultType="com.nsapi.niceschoolapi.entity.DepartmentDB">
+        select * from department
+    </select>
+    <select id="selMa" resultType="com.nsapi.niceschoolapi.entity.MajorDB" parameterType="Integer">
+        select * from major where did=#{did}
+    </select>
+    <select id="selGr" resultType="com.nsapi.niceschoolapi.entity.GradeDB"  parameterType="Integer">
+        select * from grade where mid=#{mid}
+    </select>
+    <select id="selClass" resultType="com.nsapi.niceschoolapi.entity.ClassinfoDB"  parameterType="Integer">
+        select * from classinfo where gid=#{gid}
+    </select>
+    <select id="selSt" resultType="com.nsapi.niceschoolapi.entity.StudentDB"  parameterType="Integer">
+        select sid, stuid, sname from student where classid=#{classid} and is_del=0
+    </select>
+    <select id="selSc" parameterType="com.nsapi.niceschoolapi.entity.StuCourseVO" resultType="com.nsapi.niceschoolapi.entity.StuCourseVO">
+        select sc.*,s.stuid,s.sname,s.classid,c.cname,ci.classname,c.studytype from stu_course sc
+        join student s on sc.sid=s.sid join course c on c.cid=sc.cid
+        join classinfo ci on ci.classid=s.classid
+        join grade g on g.gid=ci.gid join major m on m.mid=g.mid
+        where s.is_del=0 and sc.is_del=0
+        <if test="did!=null">and m.did=#{did}</if>
+        <if test="mid!=null">and g.mid=#{mid}</if>
+        <if test="gid!=null">and ci.gid=#{gid}</if>
+        <if test="sid!=null">and s.sid=#{sid}</if>
+        <if test="classid!=null">and s.classid=#{classid}</if>
+        <if test="sname!=null and sname!=''">
+            and  sname like concat('%' ,concat(#{sname},'%'))
+        </if>
+        order by sc.scid desc
+    </select>
+
+    <select id="selCo" resultType="com.nsapi.niceschoolapi.entity.CourseDB">
+        select * from course
+    </select>
+</mapper>

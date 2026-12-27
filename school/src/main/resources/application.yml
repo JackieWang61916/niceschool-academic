@@ -1,0 +1,49 @@
+server:
+  compression:
+    enabled: true
+    min-response-size: 2KB
+  port: ${SERVER_PORT:8080}
+  tomcat:
+    threads:
+      max: ${SERVER_THREADS_MAX:200}
+      min-spare: ${SERVER_THREADS_MIN_SPARE:10}
+    accept-count: ${SERVER_ACCEPT_COUNT:100}
+
+spring:
+  mvc:
+    static-path-pattern: /static/**
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:niceschool_vue}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      minimum-idle: ${DB_MIN_IDLE:5}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:3000}
+      validation-timeout: ${DB_VALIDATION_TIMEOUT_MS:1000}
+      idle-timeout: ${DB_IDLE_TIMEOUT_MS:600000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1800000}
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*Mapper.xml
+  type-aliases-package: com.nsapi.niceschoolapi.entity
+  global-config:
+    db-config:
+      id-type: assign_uuid
+      insert-strategy: not_empty
+      update-strategy: not_empty
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  config: classpath:logback.xml
+  file:
+    path: ${LOG_PATH:./logs/comadmin}
+
+school:
+  upload:
+    avatar-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
+  metrics:
+    slow-request-ms: ${SLOW_REQUEST_MS:500}

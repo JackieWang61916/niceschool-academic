@@ -1,0 +1,85 @@
+# NiceSchool Vue · 学生选课系统
+
+学生可以查询开课时间和剩余名额、选退课程、查看成绩和完成教评。教师按授课范围录入和修改成绩。教务人员在同一个工作台维护组织、人员、课程、排课和系统权限。
+
+前端使用 Vue 3、TypeScript、Element Plus 和 Vite，后端使用 Java 17、Spring Boot、MyBatis-Plus、Shiro 和 MySQL 8。生产构建把前端和后端打进同一个 JAR。
+
+[前端开发](frontend/README.md) · [数据库说明](school/db/README.md) · [迁移与兼容性](docs/migration.md)
+
+## 功能入口
+
+| 使用者 | 可用功能 |
+| --- | --- |
+| 访客 | 校园公告、作息时间、登录 |
+| 学生 | 按课程类别和名称筛选、选课、退课、八学期成绩与学分、逐题教评 |
+| 教师 | 按班级和课程录入成绩、成绩复核与修改、查看本人教评汇总 |
+| 教务管理员 | 学院、专业、年级、班级、师生建档、退学、课程维护、教师排课、学生换退课、成绩和教评管理、校园新闻 |
+| 获得系统权限的用户 | 用户、角色、菜单及按钮授权。具体操作取决于各项权限 |
+
+每个登录用户都能维护个人资料、上传头像和修改密码。菜单按当前账号生成，数据权限由服务端检查。
+
+## 从空库启动
+
+需要 JDK 17、Maven 3.9、Node.js 22.12 以上或 24 LTS、npm 和 MySQL 8。以下命令从项目根目录执行。
+
+### 1. 建立独立数据库
+
+使用有建库权限的账号进入 MySQL 客户端，执行以下命令。初始化脚本适用于空库，含 27 张表、字典、角色、菜单和索引。已有系统请先阅读[数据库说明](school/db/README.md)。
+
+```sql
+CREATE DATABASE niceschool_vue CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE niceschool_vue;
+SOURCE school/school.sql
+```
+
+为应用准备单独的数据库账号，授予此库的查询、插入、修改和删除权限。请勿将生产数据库导出、口令或上传文件提交到仓库。
+
+### 2. 构建并测试
+
+```sh
+mvn -f school/pom.xml clean verify
+npm --prefix frontend test
+```
+
+首次构建会在缺少 `frontend/node_modules` 时执行 `npm ci`。已有依赖且锁文件更新后，请先执行 `npm --prefix frontend ci`。常规后端测试使用独立 H2 数据，不需要本机业务库。
+
+### 3. 首次创建管理员
+
+初始库没有用户或默认密码。通过环境变量提供数据库凭据和首次管理员密码。以下示例适用于 PowerShell 7，密码在输入时隐藏。
+
+```powershell
+$env:DB_USERNAME = 'niceschool_app'
+$env:DB_PASSWORD = Read-Host '数据库密码' -MaskInput
+$env:INITIAL_ADMIN_PASSWORD = Read-Host '首次管理员密码，至少 12 位' -MaskInput
+java -jar school/target/niceschoolapi-0.1.0.jar --school.bootstrap-admin=true
+```
+
+打开 [校园门户](http://localhost:8080/) 或 [管理登录页](http://localhost:8080/admin)，使用 `admin`、刚设置的密码和页面验证码登录。首次可先建立学院、专业、年级和班级，然后录入教师、维护课程并排课，最后录入学生。学生年级名称须以四位年份开头，例如 `2026级`。
+
+初始管理员只能在账号表为空时创建。首次启动完成后按 Ctrl+C 停止服务，清除初始化变量，后续使用普通启动命令。
+
+```powershell
+$env:INITIAL_ADMIN_PASSWORD = $null
+java -jar school/target/niceschoolapi-0.1.0.jar
+```
+
+如果账号表已有记录，重复指定初始化开关会拒绝启动，不会重置密码。
+
+## 部署参数
+
+| 参数 | 用途 | 默认值 |
+| --- | --- | --- |
+| `DB_HOST`、`DB_PORT`、`DB_NAME` | MySQL 地址与库名 | `localhost`、`3306`、`niceschool_vue` |
+| `DB_USERNAME`、`DB_PASSWORD` | 数据库账号与口令 | `root`、口令必填 |
+| `SERVER_PORT` | HTTP 端口 | `8080` |
+| `AVATAR_UPLOAD_DIR` | 头像持久化目录 | `./uploads/avatars` |
+| `DB_POOL_SIZE`、`DB_CONNECTION_TIMEOUT_MS` | 连接池上限、获取连接的超时时间 | `30`、`3000` |
+| `SLOW_REQUEST_MS` | 慢请求日志阈值 | `500` |
+
+服务默认部署在站点根路径。使用反向代理时，保留外部协议、主机和端口，确保写请求来源校验与 Session Cookie 正常工作。管理员可访问 `/internal/metrics` 查看请求、连接池、缓存及 JVM 指标。
+
+## 测试范围
+
+- `npm --prefix frontend test` 检查路由、权限菜单、页面组件挂载、教评计分、成绩计算、表单参数、导出和会话失效。
+- `mvn -f school/pom.xml clean verify` 运行前端类型检查、生产构建、后端回归和资源打包检查。
+- [MySQL 工作流测试](school/db/README.md#mysql-工作流测试)使用独立测试库，经 MockMvc 和 Shiro 验证完整业务流程。

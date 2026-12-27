@@ -1,0 +1,12 @@
+package com.nsapi.niceschoolapi.mapper;
+
+import com.nsapi.niceschoolapi.entity.ScheduleDB;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+@Mapper
+public interface ScheduleMapper {
+    List<ScheduleDB> findAllSchedule(ScheduleDB scheduleDB);
+
+}

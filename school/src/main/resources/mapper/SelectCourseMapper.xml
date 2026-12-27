@@ -1,0 +1,96 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.SelectCourseMapper">
+   <!-- 查询开设课程 -->
+   <select id="sel" resultType="SelectCourseVo" parameterType="SelectCourseVo">
+       select a.cid,a.cname,a.ccredit,b.ctname,a.studytype,d.tname,
+       coalesce(active.cselcount, 0) as cselcount, a.cmaxcount,g.wname,
+       h.timeinterval,h.schname from
+       course a
+       INNER JOIN course_type b on a.ctid=b.ctid
+       INNER JOIN tch_course c on a.cid=c.cid
+       INNER JOIN teacher d on d.tid=c.tid
+       INNER JOIN weeks g on c.wid=g.wid
+       INNER JOIN schedule h on c.schid=h.schid
+       INNER JOIN department m on a.did=m.did
+       LEFT JOIN (select cid, count(*) as cselcount from stu_course where is_del=0 group by cid) active on active.cid=a.cid
+       where a.is_del = 0 and a.cstate = 0 and c.is_del = 0 and d.is_del = 0 and d.tchstate = 0
+       <if test="cname != null and cname != ''">and a.cname like concat('%', #{cname}, '%')</if>
+       <if test="ctname != null and ctname != ''">
+           and b.ctname = #{ctname}
+       </if>
+       order by a.cid, c.tcid
+   </select>
+   <select id="selectedCourseIds" resultType="int">
+       select distinct sc.cid from student s join stu_course sc on sc.sid=s.sid
+       where s.stuid=#{login} and s.is_del=0 and sc.is_del=0
+       order by sc.cid
+   </select>
+   <select id="selType" resultType="CourseTypeDB">
+       select ctname from course_type
+   </select>
+   <select id="studentId" flushCache="true" useCache="false" resultType="int">
+       select sid from student where stuid = #{login} and is_del = 0 and stustate = 0 for update
+   </select>
+   <select id="lockStudentId" flushCache="true" useCache="false" resultType="int">
+       select sid from student where sid = #{sid} and is_del = 0 and stustate = 0 for update
+   </select>
+   <select id="lockCourse" flushCache="true" useCache="false" resultType="int">
+       select cid from course where cid = #{cid} for update
+   </select>
+   <select id="lockEnrollments" flushCache="true" useCache="false" resultType="int">
+       select scid from stu_course where sid = #{sid} and cid = #{cid} and is_del = 0 for update
+   </select>
+   <select id="hasExam" resultType="boolean">
+       select exists (select 1 from stu_exam where scid = #{scid})
+   </select>
+   <insert id="addCourse">
+       insert into stu_course (sid, cid, is_del) values (#{sid}, #{cid}, 0)
+   </insert>
+   <insert id="addCourseIfAvailable">
+       insert into stu_course (sid, cid, is_del)
+       select #{sid}, c.cid, 0
+       from course c
+       where c.cid = #{cid}
+         and c.cstate = 0
+         and c.is_del = 0
+         and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0) &lt; c.cmaxcount
+         and not exists (
+             select 1 from stu_course existing
+             where existing.sid = #{sid} and existing.cid = #{cid} and existing.is_del = 0
+         )
+         and exists (
+             select 1 from tch_course tc join teacher t on t.tid = tc.tid
+             where tc.cid = #{cid} and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0
+         )
+   </insert>
+   <delete id="removeCourse">
+       delete from stu_course where scid = #{scid} and is_del = 0
+   </delete>
+   <update id="moveCourse">
+       update stu_course set cid = #{cid} where scid = #{scid} and is_del = 0
+   </update>
+   <sql id="activeCount">
+       (select count(*) from stu_course sc where sc.cid = course.cid and sc.is_del = 0)
+   </sql>
+   <select id="canEnroll" flushCache="true" useCache="false" resultType="boolean">
+       select exists (
+           select 1 from course where cid = #{cid} and cstate = 0 and is_del = 0
+             and <include refid="activeCount"/> &lt; cmaxcount
+           <if test="requireTeacher">
+             and exists (select 1 from tch_course tc join teacher t on t.tid = tc.tid
+                         where tc.cid = #{cid} and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0)
+           </if>
+       )
+   </select>
+   <update id="refreshSeatCount">
+       update course set cselcount = <include refid="activeCount"/> where cid = #{cid}
+   </update>
+   <update id="refreshSeatCounts">
+       update course c
+       set cselcount = (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0)
+       where c.cid in
+       <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+   </update>
+</mapper>

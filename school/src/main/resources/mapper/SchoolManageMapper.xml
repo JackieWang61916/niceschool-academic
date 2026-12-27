@@ -1,0 +1,145 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.SchoolManageMapper">
+    <sql id="DpmFilters">
+        d.is_del=0
+        <if test="did != null">and d.did=#{did}</if>
+        <if test="dname != null">and d.dname=#{dname}</if>
+    </sql>
+    <sql id="DpmRows">
+        from department d
+        where <include refid="DpmFilters"/>
+    </sql>
+    <sql id="MajorFilters">
+        <include refid="DpmFilters"/> and m.is_del=0
+        <if test="mid != null">and m.mid=#{mid}</if>
+        <if test="mname != null">and m.mname=#{mname}</if>
+    </sql>
+    <sql id="MajorRows">
+        from major m join department d on d.did=m.did
+        where <include refid="MajorFilters"/>
+    </sql>
+    <sql id="GradeFilters">
+        <include refid="MajorFilters"/> and g.is_del=0
+        <if test="gid != null">and g.gid=#{gid}</if>
+        <if test="gname != null">and g.gname=#{gname}</if>
+    </sql>
+    <sql id="GradeRows">
+        from grade g join major m on m.mid=g.mid join department d on d.did=m.did
+        where <include refid="GradeFilters"/>
+    </sql>
+    <sql id="ClassFilters">
+        <include refid="GradeFilters"/> and c.is_del=0
+        <if test="classid != null">and c.classid=#{classid}</if>
+        <if test="classname != null">and c.classname=#{classname}</if>
+    </sql>
+    <sql id="ClassRows">
+        from classinfo c join grade g on g.gid=c.gid
+        join major m on m.mid=g.mid join department d on d.did=m.did
+        where <include refid="ClassFilters"/>
+    </sql>
+<!--**************************************************************学院管理***********************************************************************-->
+    <!--查询全部学院-->
+    <select id="findAllDpm" resultType="SchoolManageVO">
+        select * <include refid="DpmRows"/>
+        order by d.did desc
+    </select>
+    <!--添加学院-->
+    <insert id="addOneDpm" parameterType="DepartmentDB">
+        insert into department(dname) values(#{dname})
+    </insert>
+    <!--编辑学院-->
+    <update id="editOneDpm" parameterType="DepartmentDB">
+        update department set dname=#{dname} where did=#{did}
+    </update>
+    <!--**************************************************************专业管理***********************************************************************-->
+    <!--查询全部专业-->
+    <select id="findAllMajor" resultType="SchoolManageVO">
+        select * <include refid="MajorRows"/>
+        order by m.mid desc
+    </select>
+    <!--添加专业-->
+    <insert id="addOneMajor" parameterType="MajorDB">
+        insert into major(mname,did) values(#{mname},#{did})
+    </insert>
+    <!--编辑专业-->
+    <update id="editOneMajor" parameterType="MajorDB">
+        update major set mname=#{mname},did=#{did} where mid=#{mid}
+    </update>
+
+    <!--**************************************************************年级管理***********************************************************************-->
+    <!--查询全部年级-->
+    <select id="findAllGrade" resultType="SchoolManageVO">
+        select * <include refid="GradeRows"/>
+        order by g.gid desc
+    </select>
+    <!--级联学院查询对应专业-->
+    <select id="jlSelMajor" resultType="SchoolManageVO">
+        select m.*, d.dname, d.dcount from major m join department d on d.did=m.did
+        where m.did=#{did} and m.is_del=0 and d.is_del=0 order by m.mid
+    </select>
+    <!--添加年级-->
+    <insert id="addOneGrade" parameterType="MajorDB">
+        insert into grade(gname,mid) values(#{gname},#{mid})
+    </insert>
+    <!--编辑年级-->
+    <update id="editOneGrade" parameterType="MajorDB">
+        update grade set gname=#{gname},mid=#{mid} where gid=#{gid}
+    </update>
+
+    <!--**************************************************************班级管理***********************************************************************-->
+    <!--查询全部班级-->
+    <select id="findAllClass" resultType="SchoolManageVO">
+        select * <include refid="ClassRows"/>
+        order by c.classid desc
+    </select>
+    <!--级联专业查询对应年级-->
+    <select id="jlSelGrade" resultType="SchoolManageVO">
+        select g.* from grade g join major m on m.mid=g.mid join department d on d.did=m.did
+        where g.mid=#{mid} and g.is_del=0 and m.is_del=0 and d.is_del=0 order by g.gid
+    </select>
+    <!--添加班级-->
+    <insert id="addOneClass" parameterType="ClassinfoDB">
+        insert into classinfo(classname,gid) values(#{classname},#{gid})
+    </insert>
+    <!--编辑班级-->
+    <update id="editOneClass" parameterType="ClassinfoDB">
+        update classinfo set classname=#{classname},gid=#{gid} where classid=#{classid}
+    </update>
+
+    <!--**************************************************************条件查询***********************************************************************-->
+    <!--条件查询classname-->
+    <select id="tjSelClass" resultType="SchoolManageVO">
+        select d.did, d.dname, m.mid, m.mname, g.gid, g.gname, c.classid, c.classname <include refid="ClassRows"/>
+        order by c.classid
+    </select>
+    <!--条件查询department-->
+    <select id="tjSelDpm" resultType="SchoolManageVO">
+        select d.did, d.dname <include refid="DpmRows"/>
+        order by d.did
+    </select>
+    <!--条件查询major-->
+    <select id="tjSelMajor" resultType="SchoolManageVO">
+        select d.did, d.dname, m.mid, m.mname <include refid="MajorRows"/>
+        order by m.mid
+    </select>
+    <!--条件查询grade-->
+    <select id="tjSelGrade" resultType="SchoolManageVO">
+        select d.did, d.dname, m.mid, m.mname, g.gid, g.gname <include refid="GradeRows"/>
+        order by g.gid
+    </select>
+    <!--**************************************************************重复验证***********************************************************************-->
+    <select id="checkOneDpm" resultType="Integer">
+        select count(*) from department where dname=#{dname}
+    </select>
+    <select id="checkOneMajor" resultType="Integer">
+        select count(*) from major where mname=#{mname} and did=#{did}
+    </select>
+    <select id="checkOneGrade" resultType="Integer">
+        select count(*) from grade where gname=#{gname} and mid=#{mid}
+    </select>
+    <select id="checkOneClass" resultType="Integer">
+        select count(*) from classinfo where classname=#{classname} and gid=#{gid}
+    </select>
+</mapper>

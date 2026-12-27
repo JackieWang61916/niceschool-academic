@@ -1,0 +1,126 @@
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { createApp, nextTick } from 'vue'
+import { ElLoading } from 'element-plus'
+import App from '../src/App.vue'
+import { router, initialRoute } from '../src/router'
+import { pages } from '../src/router/pages'
+import { session } from '../src/session'
+import type { Session } from '../src/api/auth'
+
+const host = document.createElement('div')
+const errors: unknown[] = []
+const app = createApp(App)
+const account = {
+  id: 'local', loginName: 'demo', nickName: '测试用户', tel: '', email: '', adminUser: false,
+  locked: false, roles: [{ id: 'student', name: '学生' }],
+}
+const client: Session = { account, permissions: [], menus: [] }
+const responses: Record<string, unknown> = {
+  '/api/session': client,
+  '/newslist': { pages: 1, data: [{ nid: 1, ntitle: '测试通知', nauthor: '教务处', ncontent: '内容' }] },
+  '/schedulelist': { data: [] },
+  '/api/people/politics': [{ pid: 1, pname: '群众' }],
+  '/api/people/student': { sid: 8, stuid: 'S1', sname: '学生甲', sbirthday: '2004-01-01', classid: 10 },
+  '/api/people/teacher': { tid: 8, tchid: 'T1', tname: '教师甲', tbirthday: '1984-01-01' },
+  '/api/accounts/new': { roles: account.roles },
+  '/api/accounts/edit': { account, roles: account.roles },
+  '/api/roles/new': { menus: [], menuIds: [], name: '' },
+  '/api/roles/edit': { menus: [], menuIds: [], name: '教师', builtIn: true },
+  '/api/menus/item': { id: 'item', name: '管理', sort: 1, isShow: true },
+  '/api/grades/options': { courses: [], grades: [], classes: [] },
+  '/api/grades/detail': [],
+  '/api/grades/summary': { student: [{ stuid: 'S1', sname: '学生甲' }], credits: 2 },
+  '/api/courses/selected': [1],
+  '/selCoutu': [],
+  '/selScs': { code: 0, count: 1, data: [{ scid: 2, sid: 3, sname: '学生甲', cname: '测试课程' }] },
+  '/appraise/findalltch': { data: [{ tchid: 'T1', tname: '教师甲', cname: '测试课程', rated: false }] },
+  '/appraise/selonestate': false,
+  '/appraise/findalltm': { data: [{ elid: 1, elcontent: '第一题' }, { elid: 5, elcontent: '第二题' }] },
+}
+const requests = vi.fn(async (url: string) => {
+  const path = url.split('?')[0]
+  return Response.json(responses[path] ?? { code: 0, count: 0, data: [] })
+})
+const wait = async (predicate: () => boolean) => vi.waitFor(() => expect(predicate()).toBe(true), { timeout: 6500 })
+const go = async (to: string) => {
+  await router.push(to)
+  await nextTick()
+  await wait(() => !!host.querySelector('h1'))
+}
+const main = () => host.querySelector('main')!
+const button = (parent: ParentNode, label: string) =>
+  Array.from(parent.querySelectorAll('button')).find(node => node.textContent?.trim() === label)!
+
+beforeAll(async () => {
+  vi.stubGlobal('fetch', requests)
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} })
+  vi.stubGlobal('scrollTo', () => {})
+  document.body.appendChild(host)
+  app.config.errorHandler = err => errors.push(err)
+  app.use(ElLoading).use(router).mount(host)
+  await router.isReady()
+}, 15000)
+afterAll(() => {
+  app.unmount()
+  host.remove()
+  vi.unstubAllGlobals()
+  expect(errors).toEqual([])
+})
+
+it('登录和门户书签指向不同的公开入口', async () => {
+  expect(initialRoute('/home', '')).toBe('/portal')
+  expect(initialRoute('/toLogin', '')).toBe('/login')
+  expect(initialRoute('/selectTeacher', '')).toBe('/home/teachers')
+  await go('/login')
+  expect(host.textContent).toContain('学生选课系统')
+  expect(host.querySelector('input[placeholder="验证码"]')).toBeTruthy()
+  expect(button(host, '登录').disabled).toBe(true)
+})
+it('按各自所需的单一角色加载所有 Vue 入口，不渲染旧页框架', async () => {
+  for (const [href, item] of Object.entries(pages)) {
+    const role = item.access?.split('|')[0] ?? '管理员'
+    const current: Session = {
+      account: { ...account, roles: [{ id: 'R1', name: role }] },
+      permissions: [role, item.permission || ''].filter(p => p.startsWith('sys:')),
+      menus: [{ id: 'test', href, title: item.title }],
+    }
+    session.value = current
+    const query = item.to.endsWith('/edit') || item.to.endsWith('/detail') ? '?id=8'
+      : item.to.endsWith('mode=detail') ? '&stuid=S1' : item.to.endsWith('withdraw') ? '?stuid=S1' : ''
+    await go(item.to + query)
+    expect(router.currentRoute.value.fullPath, href).toBe(item.to + query)
+    expect(host.querySelector('iframe'), href).toBeNull()
+    expect(main()?.querySelector('h1')?.textContent, href).toBeTruthy()
+    expect(errors, href).toEqual([])
+  }
+}, 45000)
+it('身份不符时不请求学生个人成绩，返回工作台', async () => {
+  session.value = { ...client, account: { ...account, roles: [{id: 'admin', name: '管理员'}] } }
+  requests.mockClear()
+  await go('/home/grades')
+  expect(router.currentRoute.value.path).toBe('/home')
+  expect(requests.mock.calls.some(([url]) => url.startsWith('/selGrade'))).toBe(false)
+})
+it('主观教评作者不可编辑且 Markdown 不允许脚本或事件处理器', async () => {
+  session.value = client
+  await go('/home/evaluations?mode=subjective')
+  const textarea = main().querySelector('textarea')!
+  expect(main().querySelector('input[readonly]')?.getAttribute('readonly')).not.toBeNull()
+  textarea.value = '**课堂建议** <img src="x" onerror="bad()"><script>bad()</script>'
+  textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  expect(main().querySelector('.markdown strong')?.textContent).toBe('课堂建议')
+  expect(main().querySelector('.markdown [onerror],.markdown script')).toBeNull()
+})
+it('客观教评完整加载所有题目，漏答时禁止提交', async () => {
+  session.value = client
+  await go('/home/evaluations')
+  await wait(() => !!button(main(), '填写评价'))
+  button(main(), '填写评价').click()
+  await wait(() => document.querySelectorAll('fieldset').length === 2)
+  expect(button(document, '提交评价').disabled).toBe(true)
+  for (const group of document.querySelectorAll('fieldset')) group.querySelector('input')!.click()
+  await wait(() => !button(document, '提交评价').disabled)
+  button(document, '取消').click()
+})

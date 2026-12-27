@@ -1,0 +1,36 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.SelAllExamMapper">
+    <!--管理员查询学生成绩-->
+    <select id="selAllExam" resultType="map" parameterType="map">
+        select stu.stuid, stu.sname, c.classname, sex.*, cou.cname, cou.ccredit, concat(cty.ctname, '/', cou.studytype) type
+        from stu_exam sex
+        join student stu on stu.sid = sex.sid
+        join stu_course sco on sco.scid = sex.scid and sco.sid = stu.sid
+        join course cou on cou.cid = sco.cid
+        join course_type cty on cty.ctid = cou.ctid
+        join classinfo c on c.classid = stu.classid
+        join grade g on g.gid = c.gid
+        join major m on m.mid = g.mid
+        join department d on d.did = m.did
+        where stu.is_del = 0 and sco.is_del = 0 and sex.is_del = 0
+        <if test="classname != null">
+            and c.classname=#{classname}
+        </if>
+
+        <if test="gname != null">
+            and g.gname=#{gname}
+        </if>
+        <if test="mname != null">
+            and m.mname=#{mname}
+        </if>
+        <if test="dname != null">
+            and d.dname=#{dname}
+        </if>
+        <if test="stime != null">
+            and sex.stime=#{stime}
+        </if>
+        order by sex.seid desc
+    </select>
+</mapper>

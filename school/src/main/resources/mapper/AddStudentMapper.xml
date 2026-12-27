@@ -1,0 +1,71 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.AddStudentMapper">
+    <insert id="addStudent" parameterType="studentVO">
+        insert into student(sid,stuid,sname,sgender,sbirthday,pid,snation,scardid,sphone,saddress,entertime,classid)
+        values(#{sid},#{stuid},#{sname},#{sgender},#{sbirthday},#{pid},#{snation},#{scardid},#{sphone},#{saddress},#{entertime},#{classid})
+    </insert>
+
+    <!-- Serialize number allocation for this role before reading the last assigned number. -->
+    <select id="lockRoleId" flushCache="true" useCache="false" resultType="string">
+        select id from sys_role where name = '学生' and del_flag = 0
+    </select>
+    <insert id="initializeSequence">
+        insert ignore into school_account_sequence(role_name, sequence_year, next_value)
+        values(#{role}, #{year}, 1)
+    </insert>
+    <select id="lockNextNumber" resultType="int" flushCache="true" useCache="false">
+        select next_value from school_account_sequence
+        where role_name = #{role} and sequence_year = #{year} for update
+    </select>
+    <update id="advanceSequence">
+        update school_account_sequence set next_value = next_value + 1
+        where role_name = #{role} and sequence_year = #{year}
+    </update>
+
+    <select id="classHierarchy" flushCache="true" useCache="false" resultType="StudentVO">
+        select g.gid, g.gname, m.mid, d.did from classinfo c
+        join grade g on g.gid = c.gid
+        join major m on m.mid = g.mid
+        join department d on d.did = m.did
+        where c.classid = #{classid} and c.is_del = 0 and g.is_del = 0 and m.is_del = 0 and d.is_del = 0
+        for update
+    </select>
+    <select id="requiredCourses" flushCache="true" useCache="false" resultType="int">
+        select cid from course where studytype = '必修' and did = #{did} and cstate = 0 and is_del = 0 order by cid for update
+    </select>
+    <insert id="addStuCourse">
+        insert into stu_course (sid, cid, is_del) values (#{sid}, #{cid}, 0)
+    </insert>
+    <insert id="addRequiredCourses">
+        insert into stu_course (sid, cid, is_del)
+        select #{sid}, c.cid, 0
+        from course c
+        where c.studytype = '必修'
+          and c.did = #{did}
+          and c.cstate = 0
+          and c.is_del = 0
+          and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0) &lt; c.cmaxcount
+        order by c.cid
+    </insert>
+    <update id="selecteClassinfo" parameterType="int">
+      update classinfo set ccount=ccount+1 where classid = #{classid}
+    </update>
+
+    <!-- 年级人数+1 -->
+    <update id="selecteGrade" parameterType="int">
+      update grade set gcount=gcount+1 where gid = #{gid}
+    </update>
+
+    <!-- 专业人数+1 -->
+    <update id="selecteMajor" parameterType="int">
+      update major set mcount=mcount+1 where mid = #{mid}
+    </update>
+
+    <!-- 学院人数+1 -->
+    <update id="selecteDepartment" parameterType="int">
+      update department set dcount=dcount+1 where did = #{did}
+    </update>
+</mapper>

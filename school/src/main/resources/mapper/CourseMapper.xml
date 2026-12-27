@@ -1,0 +1,77 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.CourseMapper">
+    <select id="selCourse" resultType="com.nsapi.niceschoolapi.entity.Course">
+        SELECT c.cid, c.cname, c.ccredit, c.cperiod, c.cstate, c.cmaxcount, c.studytype, c.ctid, c.did,
+               coalesce(active.cselcount, 0) as cselcount,
+               c.is_del isdel, o.ctname, d.dname
+        from course c
+        join course_type o on o.ctid=c.ctid
+        join department d on d.did=c.did
+        left join (select cid, count(*) as cselcount from stu_course where is_del=0 group by cid) active
+          on active.cid=c.cid
+        <if test="cname!=null and cname!=''">
+            where c.cname like concat('%', #{cname}, '%')
+        </if>
+        order by c.cid
+    </select>
+    <select id="selCourseAfter" resultType="com.nsapi.niceschoolapi.entity.Course">
+        SELECT c.cid, c.cname, c.ccredit, c.cperiod, c.cstate, c.cmaxcount, c.studytype, c.ctid, c.did,
+               coalesce(active.cselcount, 0) as cselcount,
+               c.is_del isdel, o.ctname, d.dname
+        from course c
+        join course_type o on o.ctid=c.ctid
+        join department d on d.did=c.did
+        left join (select cid, count(*) as cselcount from stu_course where is_del=0 group by cid) active
+          on active.cid=c.cid
+        <where>
+          c.cid &gt; #{afterCid}
+          <if test="course.cname!=null and course.cname!=''">and c.cname like concat('%', #{course.cname}, '%')</if>
+        </where>
+        order by c.cid
+        limit #{limit}
+    </select>
+
+    <select id="schedulesForCourses" resultType="com.nsapi.niceschoolapi.entity.Course">
+        select distinct tc.cid, tc.wid, tc.schid, w.wname, s.timeinterval, s.schname
+        from tch_course tc join weeks w on w.wid=tc.wid join schedule s on s.schid=tc.schid
+        where tc.is_del=0 and tc.cid in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by tc.cid, tc.wid, tc.schid
+    </select>
+    <select id="selJson" resultType="com.nsapi.niceschoolapi.entity.DepartmentDB">
+       select * from department
+
+    </select>
+    <select id="selWeeks" resultType="com.nsapi.niceschoolapi.entity.WeeksDB">
+        select * from weeks
+
+    </select>
+    <select id="selSch" resultType="com.nsapi.niceschoolapi.entity.ScheduleDB">
+        select * from schedule
+
+    </select>
+    <select id="selCoutu" resultType="com.nsapi.niceschoolapi.entity.CourseTypeDB">
+       select * from course_type
+
+    </select>
+    <update id="update" parameterType="com.nsapi.niceschoolapi.entity.Course">
+         update course set cselcount=<include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/>, cname=#{cname},ccredit=#{ccredit},cperiod=#{cperiod},cstate=#{cstate},cmaxcount=#{cmaxcount},studytype=#{studytype},ctid=#{ctid},did=#{did} where cid=#{cid} and <include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/> &lt;= #{cmaxcount}
+    </update>
+    <insert id="addcou" parameterType="com.nsapi.niceschoolapi.entity.Course">
+       insert into course (cname,ccredit,cperiod,cstate,cselcount,cmaxcount,studytype,ctid,did,is_del)values(#{cname},#{ccredit},#{cperiod},#{cstate},0,#{cmaxcount},#{studytype},#{ctid},#{did},0)
+    </insert>
+    <update id="delcou" parameterType="Integer">
+       update course set is_del=1, cselcount=0 where cid=#{cid}
+         and not exists (select 1 from stu_course sc where sc.cid=#{cid} and sc.is_del=0)
+    </update>
+    <update id="hfcou" parameterType="Integer">
+       update course set is_del=0 where cid=#{cid}
+    </update>
+    <select id="delercou" resultType="Integer">
+        select count(*) from stu_course where cid=#{cid} and is_del=0
+    </select>
+
+</mapper>

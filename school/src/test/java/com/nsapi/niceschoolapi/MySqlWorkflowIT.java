@@ -1,0 +1,182 @@
+package com.nsapi.niceschoolapi;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.code.kaptcha.impl.DefaultKaptcha;
+import com.nsapi.niceschoolapi.common.util.PasswordStorage;
+import jakarta.servlet.http.Cookie;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.net.HttpCookie;
+import java.util.UUID;
+
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.doReturn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Opt-in test on a disposable local MySQL database with school.sql installed. No production logins. */
+@RunWith(SpringRunner.class)
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_vue_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
+        "school.bootstrap-admin=false"
+})
+@Transactional
+@AutoConfigureMockMvc
+public class MySqlWorkflowIT {
+    @Autowired private MockMvc web;
+    @Autowired private JdbcTemplate db;
+    @Autowired private ObjectMapper json;
+    @MockitoSpyBean(name = "captchaProducer") private DefaultKaptcha captcha;
+    private final String password = UUID.randomUUID().toString();
+    private Cookie admin;
+
+    @Before
+    public void createFixture() throws Exception {
+        assertEquals("niceschool_vue_it", db.queryForObject("select database()", String.class));
+        assertEquals(0, count("sys_user"));
+        var stored = PasswordStorage.hash(password.toCharArray());
+        db.update("insert into sys_user(id,login_name,nick_name,password,salt,locked,is_admin)"
+                + " values ('fixture','it-admin','测试管理员',?,?,0,1)", stored.digest(), stored.salt());
+        db.update("insert into sys_user_role values ('fixture','admin')");
+        admin = login("it-admin");
+    }
+
+    private int count(String table) {
+        return db.queryForObject("select count(*) from " + table, Integer.class);
+    }
+
+    private Cookie cookie(MockHttpServletResponse response) {
+        return response.getHeaders("Set-Cookie").stream().map(h -> HttpCookie.parse(h).get(0))
+                .filter(c -> "JSESSIONID".equals(c.getName()) && !c.hasExpired())
+                .map(c -> new Cookie(c.getName(), c.getValue())).findFirst().orElseThrow();
+    }
+
+    private Cookie login(String username) throws Exception {
+        doReturn("test").when(captcha).createText();
+        Cookie before = cookie(web.perform(get("/getCaptcha")).andReturn().getResponse());
+        return cookie(web.perform(post("/admin/login").cookie(before).header("Origin", "http://localhost")
+                        .param("username", username).param("password", password).param("code", "test"))
+                .andExpect(jsonPath("$.success").value(true)).andReturn().getResponse());
+    }
+
+    private MockHttpServletRequestBuilder form(Cookie user, String url, String... pairs) {
+        var builder = post(url).cookie(user).header("Origin", "http://localhost");
+        for (int i = 0; i < pairs.length; i += 2) builder.param(pairs[i], pairs[i + 1]);
+        return builder;
+    }
+
+    private JsonNode read(MockHttpServletRequestBuilder builder) throws Exception {
+        var result = web.perform(builder).andExpect(status().isOk()).andReturn().getResponse();
+        return json.readTree(result.getContentAsByteArray());
+    }
+
+    private void written(Cookie user, String url, String expected, String... pairs) throws Exception {
+        web.perform(form(user, url, pairs)).andExpect(status().isOk()).andExpect(content().string(expected));
+    }
+
+    private String firstId(String table, String key) {
+        return db.queryForObject("select min(" + key + ") from " + table, String.class);
+    }
+
+    @Test
+    public void organizationToEnrollmentToGrades() throws Exception {
+        written(admin, "/schoolmanage/addonedpm", "true", "dname", "测试学院");
+        String did = firstId("department", "did");
+        written(admin, "/schoolmanage/addonemajor", "true", "mname", "测试专业", "did", did);
+        String mid = firstId("major", "mid");
+        written(admin, "/schoolmanage/addonegrade", "true", "gname", "2026级", "mid", mid);
+        String gid = firstId("grade", "gid");
+        written(admin, "/schoolmanage/addoneclass", "true", "classname", "测试班", "gid", gid);
+        String classId = firstId("classinfo", "classid");
+        assertEquals(did, read(get("/schoolmanage/findallclass").cookie(admin)).at("/data/0/did").asText());
+
+        assertTrue(read(form(admin, "/addTeacher", "tname", "测试教师", "tgender", "女", "pid", "1",
+                "tnation", "汉族", "tcardid", "test-teacher-card", "tphone", "00000000001",
+                "taddress", "示例地址", "birthday", "1990-01-01", "tertime", "2020-09-01",
+                "initialPassword", password)).path("success").asBoolean());
+        assertTrue(read(form(admin, "/addStudent", "sname", "测试学生", "sgender", "男", "pid", "1",
+                "snation", "汉族", "scardid", "test-student-card", "sphone", "00000000002",
+                "saddress", "示例地址", "birthday", "2006-01-01", "tertime", "2026-09-01",
+                "initialPassword", password, "classid", classId)).path("success").asBoolean());
+        String tid = firstId("teacher", "tid");
+        String teacherLogin = firstId("teacher", "tchid");
+        String studentLogin = firstId("student", "stuid");
+        var teacher = login(teacherLogin);
+        var student = login(studentLogin);
+        assertEquals("学生", read(get("/api/session").cookie(student)).at("/account/roles/0/name").asText());
+        assertEquals("教师", read(get("/api/session").cookie(teacher)).at("/account/roles/0/name").asText());
+        assertEquals(studentLogin, read(get("/selStudent").cookie(admin).param("did", did)).at("/data/0/stuid").asText());
+
+        written(admin, "/addcou", "添加成功", "cname", "数据库基础", "ccredit", "2", "cperiod", "32", "cstate", "0",
+                "studytype", "选修", "cmaxcount", "10", "ctid", "1", "did", did);
+        String cid = firstId("course", "cid");
+        String[] slot = {"cid", cid, "tid", tid, "gid", gid, "classid", classId, "wid", "1", "schid", "1"};
+        written(admin, "/tchcoursemanage/addonetchcourse", "true", slot);
+        written(admin, "/tchcoursemanage/addonetchcourse", "false", slot);
+        assertEquals(1, read(get("/course/selectCourse").cookie(student).param("cname", "数据库")).path("count").asInt());
+        written(student, "/course/selcourse", "已选择", "cid", cid);
+        assertEquals(cid, read(get("/api/courses/selected").cookie(student)).get(0).asText());
+        written(student, "/dropcou", "退课成功", "cid", cid);
+        written(student, "/course/selcourse", "已选择", "cid", cid);
+        String scid = firstId("stu_course", "scid");
+        assertEquals(scid, read(get("/selSc").cookie(admin).param("did", did)).at("/data/0/scid").asText());
+        assertEquals(scid, read(get("/selScs").cookie(teacher).param("classid", classId).param("cid", cid)).at("/data/0/scid").asText());
+        written(admin, "/appraise/addoneev", "true", "elcontent", "备课是否充分？");
+        assertFalse(read(get("/appraise/findalltch").cookie(student)).at("/data/0/rated").booleanValue());
+        written(student, "/appraise/addoneappraise", "true", "tchid", teacherLogin, "erexam", "8");
+        written(student, "/appraise/addoneappraise", "false", "tchid", teacherLogin, "erexam", "8");
+        assertTrue(read(get("/appraise/findalltch").cookie(student)).at("/data/0/rated").asBoolean());
+        written(teacher, "/selmessage", "添加成功", "scid", scid, "stime", "8",
+                "normalexam", "80", "testexam", "90", "sumexam", "87");
+        String seid = firstId("stu_exam", "seid");
+        written(teacher, "/saveupdate", "修改成功", "scid", scid, "seid", seid, "stime", "8",
+                "normalexam", "90", "testexam", "90", "sumexam", "90");
+        assertEquals(90, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").intValue());
+        assertEquals(1, read(get("/selAllExam?stime=8").cookie(admin)).get("count").asInt());
+        assertEquals(0, read(get("/seld").cookie(student)).get("count").asInt());
+        assertEquals("操作成功", read(form(admin, "/delStudent", "stuid", studentLogin, "drreason", "测试")).get("msg").asText());
+        assertEquals(1, read(get("/selDropout").cookie(admin)).path("count").intValue());
+    }
+
+    @Test
+    public void publishAndAdminister() throws Exception {
+        var info = read(get("/api/session").cookie(admin));
+        assertEquals("管理员", info.at("/account/roles/0/name").asText());
+        assertTrue(info.get("menus").size() > 5);
+        written(admin, "/news/addingnews", "true", "ntitle", "校历", "ncontent", "测试", "nauthor", "教务处");
+        assertEquals("校历", read(get("/newslist")).at("/data/0/ntitle").asText());
+        written(admin, "/news/deletenews", "true", "nid", firstId("newsinfo", "nid"));
+        assertTrue(read(form(admin, "/admin/system/role/add").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"测试角色\",\"menuSet\":[{\"id\":\"courses\"}]}")).get("success").asBoolean());
+        String role = db.queryForObject("select id from sys_role where name='测试角色'", String.class);
+        assertEquals("courses", read(get("/api/roles/edit").param("id", role).cookie(admin)).at("/menuIds/0").asText());
+        assertTrue(read(form(admin, "/admin/system/user/add").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"loginName\":\"temporary-test\",\"password\":\"" + password + "\",\"roleLists\":[{\"id\":\"" + role
+                        + "\"}]}")).get("success").asBoolean());
+        String id = db.queryForObject("select id from sys_user where login_name='temporary-test'", String.class);
+        assertFalse(read(get("/api/accounts/edit").cookie(admin).param("id", id)).get("account").has("password"));
+        assertTrue(read(form(admin, "/admin/system/user/lock", "id", id)).get("success").asBoolean());
+        assertTrue(read(form(admin, "/admin/system/user/delete", "id", id)).get("success").asBoolean());
+        assertTrue(read(form(admin, "/admin/system/role/delete", "id", role)).get("success").asBoolean());
+        assertTrue(read(form(admin, "/admin/system/menu/add", "name", "测试菜单", "isShow", "true",
+                "href", "/selCou")).get("success").asBoolean());
+        var menu = db.queryForObject("select id from sys_menu where name='测试菜单'", String.class);
+        assertTrue(read(form(admin, "/admin/system/menu/edit", "id", menu, "name", "已编辑", "sort", "1",
+                "permission", "demo:view", "isShow", "true")).get("success").asBoolean());
+        assertTrue(read(form(admin, "/admin/system/menu/delete", "id", menu)).get("success").asBoolean());
+    }
+}

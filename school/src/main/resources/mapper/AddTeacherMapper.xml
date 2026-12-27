@@ -1,0 +1,27 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.AddTEacherMapper">
+    <insert id="addTeacher" parameterType="teacherDB">
+        insert into teacher(tid,tchid,tname,tgender,tbirthday,pid,tnation,tcardid,tphone,taddress,entertime)
+        values(#{tid},#{tchid},#{tname},#{tgender},#{tbirthday},#{pid},#{tnation},#{tcardid},#{tphone},#{taddress},#{entertime})
+    </insert>
+
+    <!-- Serialize number allocation for this role before reading the last assigned number. -->
+    <select id="lockRoleId" flushCache="true" useCache="false" resultType="string">
+        select id from sys_role where name = '教师' and del_flag = 0
+    </select>
+    <insert id="initializeSequence">
+        insert ignore into school_account_sequence(role_name, sequence_year, next_value)
+        values(#{role}, #{year}, 1)
+    </insert>
+    <select id="lockNextNumber" resultType="int" flushCache="true" useCache="false">
+        select next_value from school_account_sequence
+        where role_name = #{role} and sequence_year = #{year} for update
+    </select>
+    <update id="advanceSequence">
+        update school_account_sequence set next_value = next_value + 1
+        where role_name = #{role} and sequence_year = #{year}
+    </update>
+</mapper>

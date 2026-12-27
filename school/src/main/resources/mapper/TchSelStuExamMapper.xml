@@ -1,0 +1,45 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.TchSelStuExamMapper">
+    <select id="selTchClass" resultType="map">
+        select distinct c.classid, c.classname from teacher t
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join tch_class cl on cl.tcid = tc.tcid and cl.tid = t.tid and cl.is_del = 0
+        join classinfo c on c.classid = cl.classid
+        where t.tchid = #{login} and t.is_del = 0
+    </select>
+    <select id="selTchCourses" resultType="map">
+        select distinct c.cid, c.cname from teacher t
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join tch_class cl on cl.tcid=tc.tcid and cl.tid=t.tid and cl.is_del=0
+        join course c on c.cid=tc.cid
+        where t.tchid=#{login} and t.is_del=0 and t.tchstate=0 order by c.cid
+    </select>
+    <select id="tchSelStuExam" resultType="map">
+        select e.seid, s.sid, s.stuid, s.sname, c.cid, c.cname, c.ccredit, ct.ctname, c.studytype,
+               e.normalexam, e.testexam, e.sumexam, e.stime, e.scid
+        from stu_exam e
+        join stu_course sc on sc.scid = e.scid and sc.sid = e.sid
+        join student s on s.sid = sc.sid
+        join course c on c.cid = sc.cid
+        join course_type ct on ct.ctid = c.ctid
+        where e.is_del = 0 and s.is_del = 0 and sc.is_del = 0
+          and <include refid="com.nsapi.niceschoolapi.mapper.StuExamMapper.teachesEnrollment"/>
+        <if test="gname != null and gname != ''">
+            and concat(year(s.entertime), '级') = #{gname}
+        </if>
+        <if test="classid != null">and s.classid = #{classid}</if>
+        <if test="sname != null and sname != ''">and s.sname like concat('%', #{sname}, '%')</if>
+        <if test="cid != null">and c.cid = #{cid}</if>
+        <if test="stime != null">and e.stime = #{stime}</if>
+        order by e.seid
+    </select>
+    <select id="selTchGrade" resultType="map">
+        select distinct g.gid, g.gname from teacher t
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join grade g on g.gid = tc.gid
+        where t.tchid = #{login} and t.is_del = 0
+    </select>
+</mapper>

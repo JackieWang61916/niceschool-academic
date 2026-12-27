@@ -1,0 +1,21 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.DropCourseMapper">
+    <select id="seledCourse" resultType="com.nsapi.niceschoolapi.entity.Course">
+        select distinct c.cid, c.cname, c.ccredit, c.cperiod, c.studytype, c.cmaxcount, o.ctname, d.dname,
+               (select count(*) from stu_course active where active.cid = c.cid and active.is_del = 0) as cselcount
+        from stu_course sc
+        join student s on s.sid = sc.sid
+        join course c on c.cid = sc.cid
+        join course_type o on o.ctid = c.ctid
+        join department d on d.did = c.did
+        where s.stuid = #{login} and s.is_del = 0 and sc.is_del = 0
+          and not exists (select 1 from stu_exam e where e.scid = sc.scid)
+        <if test="cname != null and cname != ''">
+            and c.cname like concat('%', #{cname}, '%')
+        </if>
+        order by c.cid
+    </select>
+</mapper>

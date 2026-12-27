@@ -1,0 +1,19 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.SelTchExamMapper">
+    <select id="selTchExam" resultType="map">
+        select t.tname, t.tchid as tid, round(ifnull(e.exam / nullif(e.pcount, 0), 0), 2) exam,
+               e.pcount, year(e.tetime) tetime, e.semester
+        from tch_exam e join teacher t on t.tid = e.tid
+        where e.is_del = 0 and t.is_del = 0
+        <if test="!allTeachers">and t.tchid = #{teacherLogin}</if>
+        <if test="filter.tid != null and filter.tid != ''">
+            and t.tchid like concat('%', #{filter.tid}, '%')
+        </if>
+        <if test="filter.tname != null and filter.tname != ''">
+            and t.tname like concat('%', #{filter.tname}, '%')
+        </if>
+        order by e.teid
+    </select>
+</mapper>

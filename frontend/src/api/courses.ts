@@ -1,0 +1,45 @@
+import { get, list, postText, type Fields } from './http'
+
+export interface Course {
+  cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
+  cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
+  tname?: string; wname?: string; timeinterval?: string; schname?: string
+}
+export interface Enrollment {
+  scid: number; cid: number; sid: number; sname: string; stuid: string
+  cname: string; classname: string; studytype: string
+}
+export interface CourseType { ctid: number; ctname: string }
+export type Draft = Partial<Pick<Course, 'cid' | 'cname' | 'ccredit' | 'cperiod' | 'cstate' | 'cmaxcount' | 'ctid' | 'did' | 'studytype'>>
+
+export function courseState(item: Course, selected: number[], student: boolean) {
+  if (student && selected.includes(item.cid)) return '已选'
+  if (item.isdel === 1) return '已删除'
+  if (item.cstate === 1) return '停开'
+  if (item.cselcount >= item.cmaxcount) return '已满'
+  return student ? '可选' : '正常'
+}
+
+export function courseDraft(row?: Course): Draft {
+  if (!row) return { cname: '', cstate: 0, studytype: '选修' }
+  const { cid, cname, ccredit, cperiod, cstate, cmaxcount, ctid, did, studytype } = row
+  return { cid, cname, ccredit, cperiod, cstate, cmaxcount, ctid, did, studytype }
+}
+
+export const courseRows = (path: string, params: Fields) => list<Course>(path, params)
+export const selectedIds = () => get<number[]>('/api/courses/selected')
+export const enroll = (cid: number) => postText('/course/selcourse', { cid }, '已选择')
+export const drop = (cid: number) => postText('/dropcou', { cid }, '退课成功')
+export const courseTypes = async (student: boolean) => student
+  ? (await list<CourseType>('/course/seltype')).data : await get<CourseType[]>('/selCoutu')
+export const saveCourse = (draft: Draft) =>
+  postText(draft.cid ? '/update' : '/addcou', draft, draft.cid ? '修改成功' : '添加成功')
+export const changeAvailability = (row: Course) => row.isdel === 1
+  ? postText('/hfcou', { cid: row.cid }, '恢复成功') : postText('/delcou', { cid: row.cid }, '删除成功')
+
+export const enrollments = (params: Fields) => list<Enrollment>('/selSc', params)
+export const transferOptions = () => get<{cid: number; cname: string; cstate: number; isDel: number}[]>('/selCo')
+export const transfer = (row: Enrollment, target: number) =>
+  postText('/changesCou', { sid: row.sid, cid: row.cid, ccd: target }, '换课成功')
+export const dropEnrollment = (row: Enrollment) =>
+  postText('/dropCous', { sid: row.sid, cid: row.cid }, '退课成功')

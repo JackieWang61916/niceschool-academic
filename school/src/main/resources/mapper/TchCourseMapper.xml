@@ -1,0 +1,99 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.TchCourseMapper">
+    <!--查询全部教师-->
+    <select id="findAllTch" resultType="TeacherDB">
+        select tid, tchid, tname from teacher where is_del=0 and tchstate=0
+        <if test="tchid != null">
+            and tchid=#{tchid}
+        </if>
+        <if test="tname != null">
+            and tname=#{tname}
+        </if>
+        order by tid
+    </select>
+    <!--查询全部教师姓名-->
+    <select id="findAllTchByName" resultType="TeacherDB">
+        select distinct tname from teacher where is_del=0 and tchstate=0 order by tname
+    </select>
+    <!--通过学院查询全部课程-->
+    <select id="findAllCourseByDepartmentName" resultType="TchCourseVO">
+        select c.cid, c.cname from course c join department d on d.did = c.did
+        where c.is_del=0 and d.is_del=0
+        <choose>
+            <when test="did != null">and d.did=#{did}</when>
+            <otherwise>and d.dname=#{dname}</otherwise>
+        </choose>
+        order by c.cid
+    </select>
+    <!--查询级联班级-->
+    <select id="findTchCourseClassName" resultType="ClassinfoDB">
+        select classid, classname, gid from classinfo where gid = #{gid} and is_del=0 order by classid
+    </select>
+    <!--查询周-->
+    <select id="findAllWeeks" resultType="WeeksDB">
+        select * from weeks order by wid
+    </select>
+    <!--查询节段-->
+    <select id="findAllSchedule" resultType="ScheduleDB">
+        select * from schedule order by schid
+    </select>
+    <!--添加教师授课表记录并返回新数据id-->
+    <insert id="addOneTchCourse" parameterType="TchCourseVO" useGeneratedKeys="true" keyProperty="tcid">
+        insert into tch_course(tid,cid,wid,schid,gid)
+        select #{tid}, c.cid, w.wid, s.schid, #{gid}
+        from course c, weeks w, schedule s
+        where c.cid=#{cid} and c.is_del=0 and w.wid=#{wid} and s.schid=#{schid}
+    </insert>
+    <!--添加教师授班表记录-->
+    <insert id="addOneTchClass" parameterType="TchCourseVO">
+        insert into tch_class(tid,classid,tcid) values(#{tid},#{classid},#{tcid})
+    </insert>
+    <select id="lockActiveTeacher" resultType="Integer" flushCache="true" useCache="false">
+        select tid from teacher where tid=#{tid} and is_del=0 and tchstate=0 for update
+    </select>
+    <select id="lockActiveClass" resultType="Integer" flushCache="true" useCache="false">
+        select cl.classid from classinfo cl
+        where cl.classid=#{classid} and cl.gid=#{gid} and cl.is_del=0
+          and exists (select 1 from grade g where g.gid=cl.gid and g.is_del=0)
+        for update
+    </select>
+    <select id="hasConflict" resultType="boolean" flushCache="true" useCache="false">
+        select exists (
+            select 1 from tch_class cl join tch_course tc on tc.tcid=cl.tcid
+            where cl.classid=#{classid} and cl.is_del=0 and tc.is_del=0
+              and (tc.cid=#{cid} or (tc.wid=#{wid} and tc.schid=#{schid}))
+        ) or exists (
+            select 1 from tch_course tc where tc.tid=#{tid} and tc.is_del=0
+              and tc.wid=#{wid} and tc.schid=#{schid}
+        )
+    </select>
+    <!--查询指定老师教授所有课程-->
+    <select id="findCourseByTch" resultType="TchCourseVO">
+        select tc.tcid, cl.tcsid, tc.tid, t.tchid, t.tname, ci.classname, cr.cname,
+               g.gname, d.dname, w.wname, s.schname
+        from tch_course tc join tch_class cl on cl.tcid=tc.tcid and cl.tid=tc.tid
+        join classinfo ci on ci.classid=cl.classid
+        join course cr on cr.cid=tc.cid
+        join department d on d.did=cr.did
+        join grade g on g.gid=tc.gid
+        join teacher t on t.tid=tc.tid
+        join weeks w on w.wid=tc.wid
+        join schedule s on s.schid=tc.schid
+        where tc.tid=#{tid} and cl.is_del=0 and tc.is_del=0
+        order by tc.wid, tc.schid, cl.tcsid
+    </select>
+    <select id="lockAssignedCourse" resultType="Integer" flushCache="true" useCache="false">
+        select tcid from tch_course where tcid=(select tcid from tch_class where tcsid=#{tcsid} and is_del=0)
+        for update
+    </select>
+    <update id="removeClassAssignment">
+        update tch_class set is_del=1 where tcsid=#{tcsid} and is_del=0
+    </update>
+    <update id="retireUnusedAssignment">
+        update tch_course set is_del=1 where tcid=#{tcid} and is_del=0
+          and not exists (select 1 from tch_class where tcid=#{tcid} and is_del=0)
+    </update>
+
+</mapper>

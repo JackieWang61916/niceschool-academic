@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.UserMapper">
+    <resultMap type="com.nsapi.niceschoolapi.entity.User" id="UserMap">
+    <id property="id" column="id"/>
+    <result property="loginName" column="login_name"/>
+    <result property="nickName" column="nick_name"/>
+    <result property="tel" column="tel"/>
+    <result property="email" column="email"/>
+    <result property="password"  column="password"/>
+    <result property="salt"  column="salt"/>
+    <result property="locked" column="locked"/>
+    <result property="adminUser" column="is_admin"/>
+    <result property="remarks" column="remarks"/>
+    <result property="delFlag" column="del_flag"/>
+    <result property="icon" column="icon" />
+    <collection property="roleLists"  ofType="com.nsapi.niceschoolapi.entity.Role">
+      <result property="id" column="role.id"/>
+      <result property="name" column="role.name"/>
+    </collection>
+    <collection property="menus"  ofType="com.nsapi.niceschoolapi.entity.Menu">
+      <result property="id" column="menu.id"/>
+      <result property="name" column="menu.name"/>
+      <result property="href" column="menu.href"/>
+      <result property="permission" column="menu.permission"/>
+      <result property="bgColor" column="menu.bgColor"/>
+      <result property="icon" column="menu.icon"/>
+      <result property="sort" column="menu.sort"/>
+    </collection>
+    </resultMap>
+
+    <sql id="userDetailsColumns">
+      u.id,
+      u.login_name,
+      u.nick_name,
+      u.tel,
+      u.email,
+      u.locked,
+      u.is_admin,
+      u.del_flag,
+      u.icon,
+      r.id     		AS 	"role.id",
+      r.name			AS	"role.name",
+      m.id 			AS 	"menu.id",
+      m.name			AS	"menu.name",
+      m.permission	AS 	"menu.permission",
+      m.href      	AS 	"menu.href",
+      m.bg_color      AS  "menu.bgColor",
+      m.icon          AS  "menu.icon",
+      m.sort          AS  "menu.sort",
+      u.remarks
+    </sql>
+
+    <sql id="userWithMemberships">
+      from
+      sys_user u
+      left join sys_user_role  sur  	on  	sur.user_id = u.id
+      left join sys_role r on r.id = sur.role_id and r.del_flag = false
+      left join sys_role_menu  srm 	on 	srm.role_id = r.id
+      left join sys_menu m on m.id = srm.menu_id and m.del_flag = false
+    </sql>
+
+    <select id="selectUserByMap" parameterType="java.util.Map" resultMap="UserMap">
+      select <include refid="userDetailsColumns"/>, u.password, u.salt
+      <include refid="userWithMemberships"/>
+      where u.del_flag = false
+      <if test="id == null or id == ''">
+          and r.id is not null
+      </if>
+      <if test="loginName !=null and loginName !=''">
+          and (
+          u.login_name = #{loginName}
+          or u.tel = #{loginName}
+          or u.email = #{loginName}
+          )
+      </if>
+      <if test="id != null and id != ''">
+          and u.id = #{id}
+      </if>
+    </select>
+
+    <resultMap id="AuditUserMap" type="com.nsapi.niceschoolapi.mapper.UserMapper$AuditUser">
+        <id property="requestedId" column="requested_id"/>
+        <association property="user" resultMap="UserMap"/>
+    </resultMap>
+
+    <select id="selectAuditUsers" resultMap="AuditUserMap">
+        select audit.requested_id, <include refid="userDetailsColumns"/>
+        <include refid="userWithMemberships"/>
+        <!-- Keep the requested spelling while matching IDs using the user column's collation. -->
+        join (
+            <foreach collection="ids" item="id" separator=" union all ">
+                select concat('', #{id}) as requested_id, id from sys_user where id = #{id}
+            </foreach>
+        ) audit on audit.id = u.id
+        where u.del_flag = false
+    </select>
+
+    <sql id="identifiers">
+        <foreach collection="identifiers" item="value" open="(" close=")" separator=",">#{value}</foreach>
+    </sql>
+
+    <select id="lockIdentifierConflicts" resultType="java.lang.String">
+        select id from sys_user
+        where (login_name in <include refid="identifiers"/> or tel in <include refid="identifiers"/>
+               or email in <include refid="identifiers"/>)
+        <if test="excludedId != null">and id != #{excludedId}</if>
+        for update
+    </select>
+
+    <insert id="saveUserRoles">
+        insert into sys_user_role(user_id,role_id)
+        select #{userId}, id from sys_role where del_flag = false and id in
+        <foreach collection="roleIds" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </insert>
+
+    <update id="updateAccount">
+        update sys_user set login_name = #{user.loginName}, is_admin = coalesce(#{user.adminUser}, is_admin),
+            locked = coalesce(#{user.locked}, locked), update_by = #{actorId}, update_date = now()
+        <if test="user.nickName != null">, nick_name = #{user.nickName}</if>
+        <if test="user.tel != null">, tel = #{user.tel}</if>
+        <if test="user.email != null">, email = #{user.email}</if>
+        where id = #{user.id} and del_flag = false
+    </update>
+
+    <update id="updateProfile">
+        update sys_user set update_by = #{id}, update_date = now()
+        <if test="nickName != null">, nick_name = #{nickName}</if>
+        <if test="tel != null">, tel = #{tel}</if>
+        <if test="email != null">, email = #{email}</if>
+        <if test="remarks != null">, remarks = #{remarks}</if>
+        <if test="icon != null">, icon = #{icon}</if>
+        where id = #{id} and del_flag = false and coalesce(locked, false) = false
+    </update>
+
+    <update id="changePassword">
+        update sys_user set password = #{newHash}, salt = #{newSalt}, update_by = #{id}, update_date = now()
+        where id = #{id} and password = #{oldHash} and salt = #{oldSalt}
+          and del_flag = false and coalesce(locked, false) = false
+    </update>
+
+    <sql id="deletableUsers">
+        del_flag = false and is_admin = false and id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </sql>
+
+    <select id="lockDeletableUsers" resultType="java.lang.String">
+        select id from sys_user where <include refid="deletableUsers"/> for update
+    </select>
+
+    <update id="deleteUsers">
+        update sys_user set del_flag = true, update_by = #{actorId}, update_date = now()
+        where <include refid="deletableUsers"/>
+    </update>
+
+    <update id="toggleLock">
+        update sys_user set locked = not coalesce(locked, false), update_by = #{actorId}, update_date = now()
+        where id = #{id} and del_flag = false
+    </update>
+
+    <delete id="dropUserRolesByUserId" parameterType="java.lang.String">
+        delete from sys_user_role where user_id = #{userId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import { ref, watch, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Calendar, Delete, Refresh, Search } from '@element-plus/icons-vue'
+import { assignTeaching, getCoursesForSchedule, getSchedules, getTeachersForSchedule, getTeachingAssignments,
+  getWeeks, removeTeaching, type CourseOption, type ScheduleOption, type TeacherOption,
+  type TeachingAssignment, type WeekOption } from '../api/academic'
+import { type OrgPath } from '../api/organization'
+import { confirmAction, report, useList } from '../composables/list'
+import ListPager from '../components/ListPager.vue'
+import PageTitle from '../components/PageTitle.vue'
+import OrgPicker from '../components/OrgPicker.vue'
+import LoadError from '../components/LoadError.vue'
+
+const selected = ref<TeacherOption>()
+const picker = ref(false)
+const saving = ref(false)
+const filters = ref({ tchid: '', tname: '' })
+const applied = ref({ ...filters.value })
+const people = useList(paging => getTeachersForSchedule({ ...applied.value, ...paging }), false)
+const { rows, total, page, limit, problem, loading, load, search } = useList(
+  paging => getTeachingAssignments(selected.value!.tid, { ...paging }), false)
+const path = ref<OrgPath>({})
+const courses = ref<CourseOption[]>([])
+const weeks = ref<WeekOption[]>([])
+const times = ref<ScheduleOption[]>([])
+const cid = ref<number>()
+const wid = ref<number>()
+const schid = ref<number>()
+const optionError = ref('')
+const courseError = ref('')
+const version = ref(0)
+
+function queryTeacher(reset = false) {
+  if (reset) filters.value = { tchid: '', tname: '' }
+  applied.value = { tchid: filters.value.tchid.trim(), tname: filters.value.tname.trim() }
+  void people.search()
+}
+function choose(teacher: TeacherOption) {
+  picker.value = false
+  selected.value = teacher
+  rows.value = []
+  total.value = 0
+  reset()
+  void search()
+}
+async function loadTime() {
+  optionError.value = ''
+  try { [weeks.value, times.value] = await Promise.all([getWeeks(), getSchedules()]) }
+  catch { optionError.value = '星期或节次加载失败' }
+}
+onMounted(loadTime)
+async function loadCourses() {
+  const did = path.value.did
+  cid.value = undefined
+  courses.value = []
+  courseError.value = ''
+  if (!did) return
+  try {
+    const items = await getCoursesForSchedule(did)
+    if (path.value.did === did) courses.value = items
+  } catch { if (path.value.did === did) courseError.value = '课程加载失败' }
+}
+watch(() => path.value.did, loadCourses)
+function reset() {
+  path.value = {}
+  cid.value = wid.value = schid.value = undefined
+}
+async function save() {
+  const { did, mid, gid, classid } = path.value
+  if (saving.value) return
+  if (!selected.value || !did || !mid || !gid || !classid || !cid.value || !wid.value || !schid.value) {
+    return ElMessage.warning('请先选择教师并填完排课信息')
+  }
+  saving.value = true
+  try {
+    await assignTeaching({ tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
+    ElMessage.success('排课已保存')
+    reset()
+    await search()
+  } catch (error) { report(error) }
+  finally { saving.value = false }
+}
+async function remove(row: TeachingAssignment) {
+  if (saving.value || !await confirmAction('确定移除' + row.classname + '的《' + row.cname + '》授课安排吗？')) return
+  saving.value = true
+  try {
+    await removeTeaching(row.tcsid)
+    ElMessage.success('安排已移除')
+    await load()
+  } catch (error) { report(error) }
+  finally { saving.value = false }
+}
+</script>
+
+<template>
+  <div class="page-shell">
+    <PageTitle group="教师管理" title="排课管理" subtitle="同一时段内，教师和班级只能各安排一门课程。">
+      <el-button :icon="Refresh" :disabled="saving" @click="version++; loadTime(); loadCourses()">刷新选项</el-button>
+    </PageTitle>
+    <el-card shadow="never">
+      <div class="actions">
+        <b>授课教师</b>
+        <span v-if="selected">{{ selected.tname }} · {{ selected.tchid }}</span>
+        <el-button type="primary" :icon="Search" :disabled="saving" @click="picker = true; queryTeacher(true)">{{ selected ? '更换教师' : '选择教师' }}</el-button>
+      </div>
+    </el-card>
+    <div class="schedule-grid">
+      <el-card shadow="never">
+        <h2 class="section-title">新建授课安排</h2>
+        <LoadError :message="optionError" @retry="loadTime" />
+        <LoadError :message="courseError" @retry="loadCourses" />
+        <el-form class="fields" label-position="top" :disabled="saving" @submit.prevent="save">
+          <OrgPicker v-model="path" :depth="4" :key="version" required />
+          <el-form-item class="wide" label="课程" required>
+            <el-select v-model="cid" filterable :disabled="!path.did" placeholder="请选择开课学院下的课程">
+              <el-option v-for="item in courses" :key="item.cid" :value="item.cid" :label="item.cname + ' · ' + item.cid" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="星期" required>
+            <el-select v-model="wid" placeholder="选择星期">
+              <el-option v-for="item in weeks" :key="item.wid" :value="item.wid" :label="item.wname" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="节次" required>
+            <el-select v-model="schid" placeholder="选择节次">
+              <el-option v-for="item in times" :key="item.schid" :value="item.schid" :label="item.timeinterval + item.schname" />
+            </el-select>
+          </el-form-item>
+          <div class="actions wide">
+            <el-button native-type="submit" type="primary" :disabled="!selected" :loading="saving" :icon="Calendar">保存排课</el-button>
+            <el-button @click="reset">清空</el-button>
+          </div>
+        </el-form>
+      </el-card>
+      <el-card shadow="never">
+        <h2 class="section-title">授课安排</h2>
+        <el-empty v-if="!selected" description="选择教师后可查看课程、班级与上课时间" />
+        <LoadError v-else-if="problem" :message="problem" @retry="load()" />
+        <template v-else>
+          <el-table :data="rows" v-loading="loading" stripe empty-text="该教师暂无授课安排">
+            <el-table-column prop="cname" label="课程" min-width="136" />
+            <el-table-column prop="classname" label="班级" min-width="115" />
+            <el-table-column prop="gname" label="年级" min-width="90" />
+            <el-table-column prop="wname" label="星期" width="85" />
+            <el-table-column prop="schname" label="节次" width="85" />
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{row}">
+                <el-button link type="danger" :icon="Delete" :disabled="saving" @click="remove(row as TeachingAssignment)">移除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <ListPager :page="page" :limit="limit" :total="total" @change="load" />
+        </template>
+      </el-card>
+    </div>
+    <el-dialog v-model="picker" title="查找授课教师" width="720px">
+      <el-form class="filters" label-position="top" @submit.prevent="queryTeacher()">
+        <el-form-item label="教师工号"><el-input v-model="filters.tchid" clearable placeholder="完整工号" /></el-form-item>
+        <el-form-item label="教师姓名"><el-input v-model="filters.tname" clearable placeholder="完整姓名" /></el-form-item>
+        <div class="actions">
+          <el-button type="primary" native-type="submit">查询</el-button>
+          <el-button @click="queryTeacher(true)">重置</el-button>
+        </div>
+      </el-form>
+      <LoadError :message="people.problem.value" @retry="people.load()" />
+      <el-table v-if="!people.problem.value" :data="people.rows.value" v-loading="people.loading.value" stripe empty-text="没有匹配的在职教师">
+        <el-table-column prop="tchid" label="工号" min-width="120" />
+        <el-table-column prop="tname" label="姓名" min-width="96" />
+        <el-table-column label="操作" width="76" fixed="right">
+          <template #default="{ row }"><el-button link type="primary" @click="choose(row as TeacherOption)">选择</el-button></template>
+        </el-table-column>
+      </el-table>
+      <ListPager :page="people.page.value" :limit="people.limit.value" :total="people.total.value" @change="people.load" />
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.schedule-grid { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
+.filters { margin-bottom: 16px; }
+@media(max-width: 1180px) { .schedule-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+</style>

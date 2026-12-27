@@ -1,0 +1,70 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nsapi.niceschoolapi.mapper.StuExamMapper">
+    <select id="selDes" resultType="com.nsapi.niceschoolapi.entity.DepartmentDB">
+        select * from department
+    </select>
+    <select id="selMas" resultType="com.nsapi.niceschoolapi.entity.MajorDB" parameterType="Integer">
+        select * from major where did=#{did}
+    </select>
+    <select id="selGrs" resultType="com.nsapi.niceschoolapi.entity.GradeDB"  parameterType="Integer">
+        select * from grade where mid=#{mid}
+    </select>
+    <select id="selClasss" resultType="com.nsapi.niceschoolapi.entity.ClassinfoDB"  parameterType="Integer">
+        select * from classinfo where gid=#{gid}
+    </select>
+    <!-- Shared by grade reads and writes. sc and s are the enrollment and student. -->
+    <sql id="teachesEnrollment">
+        exists (
+            select 1 from teacher t
+            join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+            join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.is_del = 0
+            where t.tchid = #{teacherLogin} and t.is_del = 0 and t.tchstate = 0
+              and tc.cid = sc.cid and cl.classid = s.classid
+        )
+    </sql>
+    <select id="selScs" resultType="StuExamVO">
+        select ci.classname, ci.classid, s.stuid, s.sname, c.cid, c.cname, s.sid, sc.scid
+        from stu_course sc
+        join student s on s.sid = sc.sid
+        join course c on c.cid = sc.cid
+        join classinfo ci on ci.classid = s.classid
+        where sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
+        <if test="classid != null">and ci.classid = #{classid}</if>
+        <if test="cid != null">and c.cid = #{cid}</if>
+        <if test="sname != null and sname != ''">and s.sname like concat('%', #{sname}, '%')</if>
+        order by sc.scid
+    </select>
+    <select id="lockTeachingEnrollment" flushCache="true" useCache="false" resultType="int">
+        select sc.scid from stu_course sc join student s on s.sid = sc.sid
+        <if test="seid != null">
+            join stu_exam e on e.scid = sc.scid and e.sid = sc.sid and e.is_del = 0
+        </if>
+        where sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
+        <choose>
+            <when test="seid != null">and e.seid = #{seid}</when>
+            <otherwise>and sc.scid = #{scid}</otherwise>
+        </choose>
+        for update
+    </select>
+    <select id="hasTermExam" resultType="boolean">
+        select exists (select 1 from stu_exam where scid = #{scid} and stime = #{stime} and is_del = 0
+            <if test="seid != null">and seid != #{seid}</if>)
+    </select>
+    <insert id="add">
+        insert into stu_exam (sid, scid, normalexam, testexam, sumexam, stime, studynature, is_del)
+        select sc.sid, sc.scid, #{normalexam}, #{testexam}, #{sumexam}, #{stime}, 0, 0
+        from stu_course sc join student s on s.sid = sc.sid
+        where sc.scid = #{scid} and sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
+    </insert>
+    <update id="updateExam">
+        update stu_exam set normalexam = #{normalexam}, testexam = #{testexam}, sumexam = #{sumexam}, stime = #{stime}
+        where seid = #{seid} and scid = #{scid} and is_del = 0
+          and exists (
+              select 1 from stu_course sc join student s on s.sid = sc.sid
+              where sc.scid = stu_exam.scid and sc.sid = stu_exam.sid and sc.is_del = 0 and s.is_del = 0 and s.stustate = 0
+                and <include refid="teachesEnrollment"/>
+          )
+    </update>
+</mapper>

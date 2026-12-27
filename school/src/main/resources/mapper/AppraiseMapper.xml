@@ -1,0 +1,61 @@
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nsapi.niceschoolapi.mapper.AppraiseMapper">
+    <sql id="assignedTeachers">
+        from student s
+        join stu_course sc on sc.sid = s.sid and sc.is_del = 0
+        join course c on c.cid = sc.cid and c.is_del = 0
+        join tch_course tc on tc.cid = c.cid and tc.is_del = 0
+        join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.classid = s.classid and cl.is_del = 0
+        join teacher t on t.tid = tc.tid and t.is_del = 0 and t.tchstate = 0
+        where s.stuid = #{stuid} and s.is_del = 0 and s.stustate = 0
+    </sql>
+    <select id="findAllTch" resultType="SelEvRecardVO">
+        select distinct t.tchid, t.tname, c.cname,
+            exists (select 1 from evaluate_record er where er.stuid=s.stuid
+                    and er.tchid=t.tchid and er.is_del=0) rated
+        <include refid="assignedTeachers"/>
+        order by t.tchid, c.cname
+    </select>
+    <select id="eligibleTeacherId" resultType="Integer">
+        select distinct t.tid
+        <include refid="assignedTeachers"/>
+        and t.tchid = #{tchid}
+    </select>
+    <select id="lockTeacher" resultType="Integer">
+        select tid from teacher
+        where tid = #{tid} and tchid = #{tchid} and is_del = 0 and tchstate = 0
+        for update
+    </select>
+    <select id="findAllTM" resultType="EvaluateListDB">
+        select elid, elcontent from evaluate_list order by elid
+    </select>
+    <select id="questionCount" resultType="Integer">
+        select count(*) from evaluate_list
+    </select>
+    <select id="recordCount" resultType="Integer">
+        select count(*) from evaluate_record where stuid = #{stuid} and tchid = #{tchid} and is_del = 0
+    </select>
+    <insert id="insertRecord">
+        insert into evaluate_record(stuid, tchid, erexam, is_del) values(#{stuid}, #{tchid}, #{score}, 0)
+    </insert>
+    <update id="updateTotal">
+        update tch_exam set exam = coalesce(exam, 0) + #{score}, pcount = coalesce(pcount, 0) + 1
+        where tid = #{tid} and is_del = 0 and year(tetime) = year(#{date}) and semester = #{semester}
+    </update>
+    <insert id="insertTotal">
+        insert into tch_exam(tid, exam, pcount, tetime, semester, is_del)
+        values(#{tid}, #{score}, 1, #{date}, #{semester}, 0)
+    </insert>
+    <update id="editOneEv" parameterType="EvaluateListDB">
+        update evaluate_list set elcontent = #{elcontent} where elid = #{elid}
+    </update>
+    <delete id="deleteOneEv">
+        delete from evaluate_list where elid = #{elid}
+    </delete>
+    <insert id="addOneEv" parameterType="EvaluateListDB">
+        insert into evaluate_list(elcontent) values(#{elcontent})
+    </insert>
+</mapper>

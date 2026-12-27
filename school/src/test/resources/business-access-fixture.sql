@@ -1,0 +1,76 @@
+create table student (sid int primary key, stuid varchar(20), classid int, sname varchar(40), entertime date, is_del int);
+create table course (cid int primary key, cname varchar(40), cselcount int, cmaxcount int, cstate int, is_del int,
+                     ctid int, ccredit int, cperiod int, studytype varchar(20));
+create table course_type (ctid int primary key, ctname varchar(40));
+create table classinfo (classid int primary key, classname varchar(40), gid int default 1,
+                        ccount int default 0, is_del int default 0);
+create table grade (gid int primary key, gname varchar(40), mid int, gcount int default 0, is_del int default 0);
+create table major (mid int primary key, did int, mcount int default 0, is_del int default 0);
+create table department (did int primary key, dcount int default 0, is_del int default 0);
+create table sys_role (id varchar(36) primary key, name varchar(40), del_flag boolean default false);
+create table sys_user (
+    id varchar(36) primary key, login_name varchar(40), nick_name varchar(40), tel varchar(40), email varchar(60),
+    password varchar(80), salt varchar(40), locked boolean, is_admin boolean, del_flag boolean default false,
+    create_date timestamp, update_date timestamp, create_by varchar(36), update_by varchar(36), remarks varchar(255), icon varchar(255)
+);
+create table sys_user_role (user_id varchar(36), role_id varchar(36), primary key(user_id, role_id));
+create table school_account_sequence (
+    role_name varchar(20) not null,
+    sequence_year char(4) not null,
+    next_value int not null,
+    primary key(role_name, sequence_year)
+);
+create table teacher (tid int primary key, tchid varchar(20), tname varchar(40), is_del int);
+create table tch_course (tcid int primary key, tid int, cid int, is_del int);
+create table tch_class (tcid int, tid int, classid int, is_del int);
+create table stu_course (scid int auto_increment primary key, sid int, cid int, is_del int);
+create table stu_exam (seid int auto_increment primary key, sid int, scid int, normalexam decimal(9,2),
+                       testexam decimal(9,2), sumexam decimal(9,2), stime int, studynature int, is_del int);
+create table tch_exam (teid int primary key, tid int, exam decimal(9,2), pcount int, tetime date, semester int, is_del int);
+
+insert into course_type values (1, 'Common');
+insert into classinfo (classid, classname) values (1, 'A'), (2, 'B');
+insert into student values (10, 'S001', 1, 'Student A', '2020-09-01', 0),
+                           (11, 'S002', 2, 'Student B', '2020-09-01', 0);
+insert into teacher values (20, 'T001', 'Teacher A', 0), (21, 'T002', 'Teacher B', 0);
+insert into course values (30, 'English', 2, 10, 0, 0, 1, 2, 30, 'Elective'),
+                          (31, 'History', 0, 1, 0, 0, 1, 2, 30, 'Elective'),
+                          (32, 'Geography', 0, 1, 0, 0, 1, 2, 30, 'Elective');
+insert into tch_course values (40, 20, 30, 0), (41, 21, 30, 0), (42, 20, 31, 0), (43, 21, 32, 0);
+insert into tch_class values (40, 20, 1, 0), (41, 21, 2, 0), (42, 20, 2, 0), (43, 21, 1, 0);
+insert into stu_course (scid, sid, cid, is_del) values (50, 10, 30, 0), (51, 11, 30, 0);
+insert into stu_exam (seid, sid, scid, normalexam, testexam, sumexam, stime, studynature, is_del)
+values (60, 10, 50, 80, 80, 80, 1, 0, 0), (61, 11, 51, 75, 75, 75, 1, 0, 0);
+insert into tch_exam values (70, 20, 20, 1, '2020-09-01', 1, 0), (71, 21, 10, 1, '2020-09-01', 1, 0);
+alter table student add sgender varchar(20);
+alter table student add sbirthday date;
+alter table student add pid int;
+alter table student add snation varchar(20);
+alter table student add scardid varchar(30);
+alter table student add sphone varchar(20);
+alter table student add saddress varchar(70);
+alter table teacher add tgender varchar(20);
+alter table teacher add tbirthday date;
+alter table teacher add pid int;
+alter table teacher add tnation varchar(20);
+alter table teacher add tcardid varchar(30);
+alter table teacher add tphone varchar(20);
+alter table teacher add taddress varchar(70);
+alter table teacher add entertime date;
+alter table course add did int;
+insert into grade (gid, gname, mid) values (1, '2026级', 1);
+insert into major (mid, did) values (1, 1);
+insert into department (did) values (1);
+insert into sys_role (id, name) values ('students', '学生'), ('teachers', '教师');
+insert into course (cid, cname, cselcount, cmaxcount, cstate, is_del, ctid, studytype, did)
+values (33, 'Required', 0, 5, 0, 0, 1, '必修', 1);
+alter table student add stustate int default 0;
+alter table student add leavetime date;
+alter table teacher add tchstate int default 0;
+alter table teacher add leavetime date;
+create table dropout (drid int auto_increment primary key, drreason varchar(80), sid int);
+create table evaluate_record (stuid varchar(20), tchid varchar(20), is_del int);
+alter table major add mname varchar(30);
+alter table department add dname varchar(30);
+update major set mname='Science' where mid=1;
+insert into major (mid, did, mname) values (2, 1, 'Arts');
