@@ -1,0 +1,28 @@
+@import '../assets/fonts/faces.css';
+
+:root {
+  --font-body: Inter, "Campus Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-heading: Inter, "Campus Serif", "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+  --font-numeric: Inter, "Campus Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --el-font-family: var(--font-body);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, .section-title, .el-dialog__title, .el-drawer__title {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .015em;
+}
+h1 { font-size: clamp(23px, 2vw, 28px); }
+h2, .section-title { font-size: 18px; }
+strong, b { font-weight: 600; }
+button, input, select, textarea { font: inherit; }
+.numeric, .el-table, .el-pagination, .el-input, .el-input-number, time,
+.week, .el-statistic, .el-badge, .el-tag { font-variant-numeric: tabular-nums lining-nums; }
+.numeric { font-family: var(--font-numeric); }
