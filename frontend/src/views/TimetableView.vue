@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { dashboard, timeLabel, type Desk, type Slot } from '../api/workspace'
 import { can } from '../session'
+import WeekGrid from '../components/WeekGrid.vue'
 import PageTitle from '../components/PageTitle.vue'
 import LoadError from '../components/LoadError.vue'
 
@@ -25,6 +26,9 @@ onMounted(load)
     </PageTitle>
     <LoadError :message="issue" @retry="load" />
     <el-card v-if="data" shadow="never">
+      <h2 class="section-title">周课表</h2>
+      <WeekGrid v-if="data.slots?.length" :items="data.slots" :today="data.today" />
+      <h2 class="section-title" style="margin-top:16px">课程明细</h2>
       <el-table :data="data.slots" stripe empty-text="本学期暂无课程">
         <el-table-column prop="cname" label="课程" min-width="145" />
         <el-table-column :prop="teacher ? 'classname' : 'tname'" :label="teacher ? '班级' : '教师'" min-width="120" />

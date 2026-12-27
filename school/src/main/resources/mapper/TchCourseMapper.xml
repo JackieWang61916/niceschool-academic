@@ -46,6 +46,7 @@
         select #{tid}, c.cid, w.wid, s.schid, #{gid}, #{termId}, #{room}, #{openToAll}
         from course c, weeks w, schedule s
         where c.cid=#{cid} and c.is_del=0 and w.wid=#{wid} and s.schid=#{schid}
+        <if test="room!=null">and exists(select 1 from teaching_room where name=#{room} and enabled=1)</if>
     </insert>
     <!--添加教师授班表记录-->
     <insert id="addOneTchClass" parameterType="TchCourseVO">

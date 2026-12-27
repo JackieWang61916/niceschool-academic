@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { rememberFilters } from '../composables/workspace'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search, Plus } from '@element-plus/icons-vue'
@@ -8,6 +8,8 @@ import { courseRows, selectedIds, enroll, drop, courseTypes, courseState, saveCo
   courseDraft, type Draft, type CourseType, type Course } from '../api/courses'
 import { getOptions, type OrgRow } from '../api/organization'
 import { report, confirmAction, useList } from '../composables/list'
+import WeekGrid from '../components/WeekGrid.vue'
+import { dashboard, type Desk } from '../api/workspace'
 import TableTools from '../components/TableTools.vue'
 import PageTitle from '../components/PageTitle.vue'
 import ListPager from '../components/ListPager.vue'
@@ -24,9 +26,17 @@ const columns: Record<string, string> = { cid: '编号', cname: '课程名称', 
 if (enrolling) columns.tname = '授课教师'
 else { columns.dname = '学院'; columns.cperiod = '学时' }
 if (!dropping) { columns.schedule = '上课时间'; columns.state = '状态' }
-const filters = ref<{cid?:number;cname:string;ctname:string}>({ cname: '', ctname: '', cid: admin ? Number(useRoute().query.cid) || undefined : undefined })
+const filters = ref<{cid?:number;cname:string;ctname:string;available?:boolean}>({ cname: '', ctname: '', cid: admin ? Number(useRoute().query.cid) || undefined : undefined })
 const applied = ref({ ...filters.value })
 const selected = ref<number[]>([])
+const desk = ref<Desk>()
+const preview = ref<Course>()
+const expanded = ref(false)
+const closed = computed(() => !admin && !desk.value?.term.enrollment)
+const credits = computed(() => Number((desk.value?.slots || []).reduce((sum, slot) => sum + Number(slot.ccredit || 0), 0).toFixed(2)))
+function showPreview(row: Course) {
+  if (enrolling) preview.value = row
+}
 const types = ref<CourseType[]>([])
 const departments = ref<OrgRow[]>([])
 const busy = ref(false)
@@ -49,7 +59,8 @@ async function loadOptions() {
   try {
     if (admin) [types.value, departments.value] = await Promise.all([courseTypes(false), getOptions(0, {})])
     else {
-      selected.value = await selectedIds()
+      ;[selected.value, desk.value] = await Promise.all([selectedIds(), dashboard('学生')])
+      preview.value = undefined
       if (enrolling) types.value = await courseTypes(true)
     }
   } catch (err) { issue.value = err instanceof Error ? err.message : '选项获取失败' }
@@ -90,7 +101,7 @@ async function save() {
 async function act(row: Course) {
   const action = enrolling ? '选择' : dropping ? '退选' : row.isdel === 1 ? '恢复' : '删除'
   const details = enrolling ? [row.tname, row.wname, row.schname, row.room].filter(Boolean).join(' · ') : ''
-  if (busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》' + details + '吗？')) return
+  if (closed.value || busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》' + details + '吗？')) return
   busy.value = true
   try {
     if (admin) await changeAvailability(row)
@@ -112,6 +123,7 @@ async function act(row: Course) {
       <el-button v-if="admin" type="primary" :icon="Plus" @click="edit()">新增课程</el-button>
       <el-button v-else @click="$router.push(dropping ? '/home/enroll' : '/home/drop')">{{ dropping ? '继续选课' : '查看可退课程' }}</el-button>
     </PageTitle>
+    <el-alert v-if="desk && closed" type="warning" :title="desk.term.name + '选退课未开放'" :closable="false" />
     <LoadError :message="issue" @retry="loadOptions" />
     <el-card shadow="never" :class="{ pinned: enrolling }">
       <el-form class="filters" label-position="top" @submit.prevent="filter()">
@@ -123,6 +135,7 @@ async function act(row: Course) {
           </el-select>
         </el-form-item>
         <div class="actions">
+          <el-checkbox v-if="enrolling" v-model="filters.available" @change="filter()">只看可选课程</el-checkbox>
           <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
           <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
         </div>
@@ -133,7 +146,7 @@ async function act(row: Course) {
         <TableTools v-model:hidden="hidden" :title="title" :columns="columns" :rows="rows.map(displayRow)" />
       </div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else :data="rows" v-loading="loading" stripe :empty-text="dropping ? '暂无可退课程' : '暂无匹配的课程'">
+      <el-table v-else @cell-mouse-enter="showPreview" :data="rows" v-loading="loading" stripe :empty-text="dropping ? '暂无可退课程' : '暂无匹配的课程'">
         <el-table-column v-if="!hidden.includes('cid')" prop="cid" label="编号" width="84" sortable />
         <el-table-column v-if="!hidden.includes('cname')" prop="cname" label="课程名称" min-width="160" />
         <el-table-column v-if="enrolling && !hidden.includes('tname')" prop="tname" label="教学班 · 教师" min-width="145">
@@ -165,11 +178,12 @@ async function act(row: Course) {
             <el-tag :type="stateType(state(row as Course))">{{ state(row as Course) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" fixed="right" :width="admin ? 120 : 90">
+        <el-table-column label="操作" fixed="right" :width="dropping ? 90 : 120">
           <template #default="{row}">
+            <el-button link type="primary" v-if="enrolling" @focus="showPreview(row as Course)" @click="showPreview(row as Course); expanded = true">预览</el-button>
             <el-button link type="primary" v-if="admin" @click="edit(row as Course)">编辑</el-button>
             <el-button link :type="dropping || (admin && !row.isdel) ? 'danger' : 'primary'"
-                       :disabled="busy || (enrolling && (!!issue || state(row as Course) !== '可选'))" @click="act(row as Course)">
+                       :disabled="busy || closed || (enrolling && (!!issue || state(row as Course) !== '可选'))" @click="act(row as Course)">
               {{ admin ? (row.isdel ? '恢复' : '删除') : dropping ? '退课' : '选课' }}
             </el-button>
           </template>
@@ -178,8 +192,16 @@ async function act(row: Course) {
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
     <aside v-if="!admin && !issue" class="card selection-summary">
-      <b>已选 {{ selected.length }} 门课</b>
-      <el-button link type="primary" :disabled="busy" @click="loadOptions(); load()">刷新选课状态</el-button>
+      <div class="actions">
+        <b>已选 {{ selected.length }} 门课</b>
+        <span v-if="desk">已排 {{ credits }} 学分{{ desk.stats.unassigned ? ' · 待排 ' + desk.stats.unassigned + ' 门' : '' }}</span>
+        <el-button link type="primary" @click="expanded = !expanded">{{ expanded ? '收起课表' : '展开课表' }}</el-button>
+        <el-button link type="primary" :disabled="busy" @click="loadOptions(); load()">刷新</el-button>
+      </div>
+      <span v-if="preview" :class="{ conflict: preview.conflict }">
+        {{ preview.cname }} · {{ preview.wname }} {{ preview.schname }} · {{ preview.conflict ? '与《' + preview.conflict + '》冲突' : state(preview) }}
+      </span>
+      <WeekGrid v-if="expanded" compact :items="desk?.slots || []" :today="desk?.today" :preview="preview" />
     </aside>
     <el-dialog v-model="dialog" :title="draft.cid ? '编辑课程' : '新增课程'" width="620px" :close-on-click-modal="false"
                :show-close="!busy" :close-on-press-escape="!busy">
@@ -215,6 +237,6 @@ async function act(row: Course) {
 
 <style scoped>
 .conflict { display:block; color:#b91c1c; }
-.selection-summary { display: flex; justify-content: space-between; align-items: center; position: sticky; bottom: 12px; z-index: 4; padding: 12px 20px; }
+.selection-summary { display:grid; gap:8px; max-height:48vh; overflow:auto; position:sticky; bottom: 12px; z-index: 4; padding: 12px 20px; }
 @media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: 0; z-index: 5; } }
 </style>

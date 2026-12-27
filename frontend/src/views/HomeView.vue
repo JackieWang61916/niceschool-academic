@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, Calendar, Refresh } from '@element-plus/icons-vue'
+import WeekGrid from '../components/WeekGrid.vue'
 import CampusInfo from '../components/CampusInfo.vue'
 import LoadError from '../components/LoadError.vue'
 import { can, session } from '../session'
@@ -12,6 +13,7 @@ const today = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full', timeZone: 'A
 const account = computed(() => session.value?.account)
 const roles = computed(() => ['管理员','教师','学生'].filter(role => can(role)))
 const role = ref(roles.value[0] || '')
+const showWeek = ref(false)
 const desk = ref<Desk>()
 const loading = ref(false)
 const problem = ref('')
@@ -86,6 +88,8 @@ watch(role,load,{ immediate: true })
         <template v-if="teacher || student">
           <section class="card panel">
             <h2>{{ student ? '今日课程' : '今日授课' }}<router-link :to="teacher ? '/home/timetable?as=teacher' : '/home/timetable'">查看周课表</router-link></h2>
+            <el-button link type="primary" @click="showWeek = !showWeek">{{ showWeek ? '收起本周安排' : '展开本周安排' }}</el-button>
+            <WeekGrid v-if="showWeek" :items="desk.slots || []" :today="desk.today" />
             <p v-if="!daily.length" class="muted">今天没有安排课程。</p>
             <router-link v-for="item in daily" :key="item.tcsid" class="line"
                          :to="student ? '/home/timetable' : '/home/grade-entry?tcid=' + item.tcid">

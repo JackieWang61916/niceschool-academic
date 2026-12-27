@@ -27,7 +27,15 @@
        where a.is_del=0 and c.is_del=0 and d.is_del=0 and d.tchstate=0
          and (c.open_to_all=1 or exists(select 1 from tch_class own where own.tcid=c.tcid
                   and own.tid=c.tid and own.is_del=0 and own.classid=s.classid))
-       <if test="!includeClosed">and a.cstate=0</if>
+       <if test="!includeClosed or available">and a.cstate=0</if>
+       <if test="available">
+         and coalesce(active.cselcount,0) &lt; a.cmaxcount
+         and not exists (select 1 from stu_course mine left join tch_course other
+                         on other.tcid=mine.tcid and other.term_id=mine.term_id and other.is_del=0
+                         where mine.sid=s.sid and mine.is_del=0 and mine.term_id=c.term_id and
+                         (mine.cid=a.cid or (other.wid=c.wid and other.schid=c.schid)))
+         and exists (select 1 from academic_term where is_current=1 and enrollment_open=1)
+       </if>
        <if test="cname != null and cname != ''">and a.cname like concat('%', #{cname}, '%')</if>
        <if test="ctname != null and ctname != ''">
            and b.ctname = #{ctname}

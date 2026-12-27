@@ -7,6 +7,12 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class AuthorizationErrorHandler {
+    @ExceptionHandler(WorkflowException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ResponseEntity rejected(WorkflowException error) {
+        return ResponseEntity.failure(error.getMessage());
+    }
+
     @ExceptionHandler(AuthorizationException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ResponseEntity accessDenied() {

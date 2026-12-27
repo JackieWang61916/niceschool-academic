@@ -127,8 +127,26 @@ public class MySqlWorkflowIT {
         String[] slot = {"cid", cid, "tid", tid, "gid", gid, "classid", classId, "wid", "1", "schid", "1"};
         written(admin, "/tchcoursemanage/addonetchcourse", "true", slot);
         written(admin, "/tchcoursemanage/addonetchcourse", "false", slot);
+        String tcid=firstId("tch_course","tcid");
+        assertTrue(read(form(admin, "/api/planner/room", "name","教一 203","enabled","true")).get("success").asBoolean());
+        assertTrue(read(form(admin, "/api/planner/move").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tcid\":" + tcid + ",\"sourceWid\":1,\"sourceSchid\":1,\"wid\":3,\"schid\":2,\"room\":\"教一 203\"}"))
+                .get("success").asBoolean());
+        assertEquals(3, read(get("/api/planner/occupied").param("tid",tid).cookie(admin)).at("/0/wid").intValue());
+        web.perform(form(admin, "/api/planner/room","name","教一 203","enabled","false")).andExpect(status().isConflict());
+        written(admin, "/schoolmanage/addoneclass", "true", "classname", "第二班", "gid", gid);
+        String otherClass = db.queryForObject("select max(classid) from classinfo",String.class);
+        String batch = "{\"sections\":[" + tcid + "],\"classid\":" + otherClass + ",\"shift\":1}";
+        assertTrue(read(form(admin, "/api/planner/copy").contentType(MediaType.APPLICATION_JSON)
+                .content(batch)).get("success").asBoolean());
+        assertEquals(4,read(get("/api/schedule").cookie(admin).param("classid",otherClass)).at("/0/wid").asInt());
+        web.perform(form(admin, "/api/planner/move").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tcid\":" + tcid + ",\"sourceWid\":3,\"sourceSchid\":2,\"wid\":4,\"schid\":2,\"room\":\"教一 203\"}"))
+                .andExpect(status().isConflict());
+        assertEquals(3,read(get("/api/schedule").cookie(admin).param("classid",classId)).at("/0/wid").asInt());
         assertEquals(1, read(get("/course/selectCourse").cookie(student).param("cname", "数据库")).path("count").asInt());
         written(student, "/course/selcourse", "已选择", "cid", cid);
+        assertEquals(0, read(get("/course/selectCourse").param("available","true").cookie(student)).path("count").asInt());
         assertEquals(cid, read(get("/api/courses/selected").cookie(student)).get(0).asText());
         written(student, "/dropcou", "退课成功", "cid", cid);
         written(student, "/course/selcourse", "已选择", "cid", cid);

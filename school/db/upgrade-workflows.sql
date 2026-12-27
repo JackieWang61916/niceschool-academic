@@ -63,3 +63,10 @@ JOIN (
 ) only_match ON only_match.classid=s.classid AND only_match.cid=sc.cid AND only_match.term_id=sc.term_id
 SET sc.tcid=only_match.tcid
 WHERE sc.tcid IS NULL AND sc.is_del=0;
+
+CREATE TABLE IF NOT EXISTS teaching_room (
+  name varchar(60) PRIMARY KEY,
+  enabled tinyint NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO teaching_room(name) SELECT DISTINCT room FROM tch_course WHERE room IS NOT NULL AND room<>'';

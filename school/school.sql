@@ -471,3 +471,8 @@ CREATE TABLE academic_term (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO academic_term(term_id,name,is_current) VALUES (1,'默认学期',1);
+
+CREATE TABLE teaching_room (
+  name varchar(60) PRIMARY KEY,
+  enabled tinyint NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

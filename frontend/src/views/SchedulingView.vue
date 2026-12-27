@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Calendar, Delete, Refresh, Search } from '@element-plus/icons-vue'
 import { assignTeaching, getCoursesForSchedule, getSchedules, getTeachersForSchedule, getTeachingAssignments,
@@ -8,6 +8,8 @@ import { assignTeaching, getCoursesForSchedule, getSchedules, getTeachersForSche
   type TeachingAssignment, type WeekOption } from '../api/academic'
 import { type OrgPath } from '../api/organization'
 import { confirmAction, report, useList } from '../composables/list'
+import PlannerBoard from '../components/PlannerBoard.vue'
+import type { Cell, Room } from '../api/planner'
 import ListPager from '../components/ListPager.vue'
 import PageTitle from '../components/PageTitle.vue'
 import OrgPicker from '../components/OrgPicker.vue'
@@ -20,6 +22,15 @@ const picker = ref(false)
 const saving = ref(false)
 const openToAll = ref(false)
 const room = ref('')
+const board = ref<InstanceType<typeof PlannerBoard>>()
+const roomOptions = ref<Room[]>([])
+const reason = ref('')
+const formTitle = ref<HTMLElement>()
+function chooseCell(target: Cell) {
+  wid.value = target.wid
+  schid.value = target.schid
+  void nextTick(() => formTitle.value?.focus())
+}
 const filters = ref({ tchid: '', tname: '' })
 const applied = ref({ ...filters.value })
 const people = useList(paging => getTeachersForSchedule({ ...applied.value, ...paging }), false)
@@ -86,6 +97,7 @@ function reset() {
 async function save() {
   const { did, mid, gid, classid } = path.value
   if (saving.value) return
+  if (reason.value) return ElMessage.warning(reason.value)
   if (!selected.value || !did || !mid || !gid || !classid || !cid.value || !wid.value || !schid.value) {
     return ElMessage.warning('请先选择教师并填完排课信息')
   }
@@ -94,8 +106,8 @@ async function save() {
     await assignTeaching({ openToAll: openToAll.value, room: room.value, tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
     pendingCourse.value = undefined
     ElMessage.success('排课已保存')
-    reset()
-    await search()
+    cid.value = wid.value = schid.value = undefined
+    await Promise.all([search(), board.value?.refresh()])
   } catch (error) { report(error) }
   finally { saving.value = false }
 }
@@ -105,7 +117,7 @@ async function remove(row: TeachingAssignment) {
   try {
     await removeTeaching(row.tcsid)
     ElMessage.success('安排已移除')
-    await load()
+    await Promise.all([load(), board.value?.refresh()])
   } catch (error) { report(error) }
   finally { saving.value = false }
 }
@@ -114,7 +126,7 @@ async function remove(row: TeachingAssignment) {
 <template>
   <div class="page-shell">
     <PageTitle group="教师管理" title="排课管理" subtitle="同一时段内，教师和班级只能各安排一门课程。">
-      <el-button :icon="Refresh" :disabled="saving" @click="version++; loadTime(); loadCourses()">刷新选项</el-button>
+      <el-button :icon="Refresh" :disabled="saving" @click="version++; loadTime(); loadCourses(); board?.refresh()">刷新选项</el-button>
     </PageTitle>
     <el-alert v-if="pendingCourse" :title="'待排课程编号 ' + pendingCourse + '，选择所属学院后将自动选中。'" @close="pendingCourse=undefined" />
     <el-card shadow="never">
@@ -124,9 +136,11 @@ async function remove(row: TeachingAssignment) {
         <el-button type="primary" :icon="Search" :disabled="saving" @click="picker = true; queryTeacher(true)">{{ selected ? '更换教师' : '选择教师' }}</el-button>
       </div>
     </el-card>
+    <PlannerBoard ref="board" :tid="selected?.tid" :classid="path.classid" :periods="times" :selection="{wid,schid}" :room="room"
+                  :busy="saving" @choose="chooseCell" @changed="selected && load()" @blocked="reason = $event" @rooms="roomOptions = $event" />
     <div class="schedule-grid">
       <el-card shadow="never">
-        <h2 class="section-title">新建授课安排</h2>
+        <h2 class="section-title" ref="formTitle" tabindex="-1">新建授课安排</h2>
         <LoadError :message="optionError" @retry="loadTime" />
         <LoadError :message="courseError" @retry="loadCourses" />
         <el-form class="fields" label-position="top" :disabled="saving" @submit.prevent="save">
@@ -146,10 +160,16 @@ async function remove(row: TeachingAssignment) {
               <el-option v-for="item in times" :key="item.schid" :value="item.schid" :label="item.timeinterval + item.schname" />
             </el-select>
           </el-form-item>
-          <el-form-item label="教室"><el-input v-model.trim="room" maxlength="60" placeholder="可选，例如 教一 203" /></el-form-item>
+          <el-form-item label="教室">
+            <el-select v-model="room" clearable filterable :value-on-clear="''" placeholder="不指定教室">
+              <el-option v-for="item in roomOptions" :key="item.name" :value="item.name" />
+              <template #footer><el-button link type="primary" @click="board?.manageRooms()">管理教室</el-button></template>
+            </el-select>
+          </el-form-item>
           <el-checkbox v-model="openToAll">允许跨班选课</el-checkbox>
+          <el-alert v-if="reason" class="wide" :title="reason" type="error" :closable="false" />
           <div class="actions wide">
-            <el-button native-type="submit" type="primary" :disabled="!selected" :loading="saving" :icon="Calendar">保存排课</el-button>
+            <el-button native-type="submit" type="primary" :disabled="!selected || !!reason" :loading="saving" :icon="Calendar">保存排课</el-button>
             <el-button @click="reset">清空</el-button>
           </div>
         </el-form>

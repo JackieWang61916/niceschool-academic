@@ -16,6 +16,9 @@ public class SelectCourseVo {
     private String conflict;
     private boolean openToAll;
     private boolean includeClosed;
+    private boolean available;
+    public boolean getAvailable() { return available; }
+    public void setAvailable(boolean available) { this.available = available; }
 
     public Integer getTcid() { return tcid; }
     public void setTcid(Integer tcid) { this.tcid = tcid; }

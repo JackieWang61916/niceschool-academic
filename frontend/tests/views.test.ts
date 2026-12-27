@@ -17,6 +17,10 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/workspace': { term: { id: 1, name: '当前学期', enrollment: true, grading: true, survey: true }, today: 3, stats: {}, slots: [] },
+  '/api/planner/rooms': [],
+  '/api/planner/occupied': [],
+  '/api/schedule': [],
   '/newslist': { pages: 1, data: [{ nid: 1, ntitle: '测试通知', nauthor: '教务处', ncontent: '内容' }] },
   '/schedulelist': { data: [] },
   '/api/people/politics': [{ pid: 1, pname: '群众' }],
