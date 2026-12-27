@@ -89,3 +89,18 @@ update tch_course set open_to_all=1, wid=2 where cid=31;
 update tch_course set wid=3 where cid=32;
 update stu_course set tcid=40 where scid=50;
 update stu_course set tcid=41 where scid=51;
+CREATE TABLE grade_draft (
+  term_id int NOT NULL, tcid int NOT NULL, scid int NOT NULL, stime int NOT NULL, tid int NOT NULL,
+  normal_text varchar(32) NOT NULL, exam_text varchar(32) NOT NULL, weight int NULL,
+  revision int NOT NULL, updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (term_id, tcid, scid, stime, tid)
+);
+
+CREATE TABLE grade_history (
+  change_id bigint NOT NULL AUTO_INCREMENT, term_id int NOT NULL, scid int NOT NULL, seid int NOT NULL,
+  actor varchar(100) NOT NULL, action_name varchar(40) NOT NULL, reason varchar(500),
+  from_stime int, from_normal decimal(9,2), from_exam decimal(9,2), from_total decimal(9,2),
+  to_stime int, to_normal decimal(9,2), to_exam decimal(9,2), to_total decimal(9,2),
+  created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (change_id)
+);

@@ -110,6 +110,10 @@ watch(role,load,{ immediate: true })
           </section>
           <section v-else class="card panel">
             <h2>成绩录入进度<router-link to="/home/grade-review">复核成绩</router-link></h2>
+            <router-link v-for="item in desk.drafts" :key="item.tcid + '-' + item.stime" class="line"
+                         :to="'/home/grade-entry?tcid=' + item.tcid + '&stime=' + item.stime">
+              <b>{{ item.cname }} · {{ termName(item.stime) }}</b><span>继续 {{ item.total }} 条草稿</span>
+            </router-link>
             <router-link v-for="item in progress" :key="item.tcid" class="line"
                          :to="'/home/grade-entry?tcid=' + item.tcid">
               <div><b>{{ item.cname }}</b><small>教学班 {{ item.tcid }}</small></div>

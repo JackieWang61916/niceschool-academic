@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { byTeacher, surveyScore } from '../src/api/evaluations'
-import { score, weightedScore } from '../src/api/grades'
+import { score, weightedScore, pasteMatrix } from '../src/api/grades'
 import { postText, query, request } from '../src/api/http'
 import { saveArticle } from '../src/api/articles'
 import { useList } from '../src/composables/list'
@@ -76,4 +76,11 @@ describe('成绩和教评', () => {
 it('CSV 转义引号与公式前缀，不破坏换行和普通数字', () => {
   expect(csv([['姓名', '平时成绩'], ['=2+2', 95], ['第"一"行', '第二\n行']]))
     .toBe(`\ufeff"姓名","平时成绩"\r\n"'=2+2","95"\r\n"第""一""行","第二\n行"`)
+})
+
+it('二维成绩粘贴越界或覆盖已提交行时整段拒绝', () => {
+  expect(pasteMatrix('80\t90\r\n88\t70\n',2,[true,true])).toEqual([['80','90'],['88','70']])
+  expect(() => pasteMatrix('90\t80',1,[true])).toThrow('超出')
+  expect(() => pasteMatrix('90\n70',1,[true])).toThrow('超出')
+  expect(() => pasteMatrix('90\n70',1,[true,false])).toThrow('已提交')
 })

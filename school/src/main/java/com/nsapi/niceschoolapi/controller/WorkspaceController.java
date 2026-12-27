@@ -73,6 +73,14 @@ public class WorkspaceController {
 
     private void teacher(Map<String,Object> out, int term, String login) {
         out.put("slots", schedule.forTeacher(term, login));
+        out.put("drafts",db.queryForList("""
+                select d.tcid,d.stime,c.cname,count(*) as total
+                from grade_draft d join teacher t on d.tid=t.tid and t.is_del=0 and t.tchstate=0
+                join tch_course tc on tc.tcid=d.tcid and tc.term_id=d.term_id and tc.tid=t.tid and tc.is_del=0
+                join course c on c.cid=tc.cid join stu_course sc on sc.scid=d.scid and sc.tcid=d.tcid
+                where t.tchid=? and d.term_id=? and sc.is_del=0 and (d.normal_text<>'' or d.exam_text<>'')
+                group by d.tcid,d.stime,c.cname order by max(d.updated_at) desc
+                """,login,term));
         out.put("progress", db.queryForList("""
                 select tc.tcid,tc.cid,c.cname, count(sc.scid) total, count(done.scid) recorded
                 from teacher t join tch_course tc on tc.tid=t.tid and tc.is_del=0

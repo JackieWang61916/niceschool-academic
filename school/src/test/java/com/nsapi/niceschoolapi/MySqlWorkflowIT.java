@@ -163,6 +163,16 @@ public class MySqlWorkflowIT {
         written(student, "/appraise/addoneappraise", "true", "tchid", teacherLogin, "erexam", "8");
         written(student, "/appraise/addoneappraise", "false", "tchid", teacherLogin, "erexam", "8");
         assertTrue(read(get("/appraise/findalltch").cookie(student)).at("/data/0/rated").asBoolean());
+        String draftRow = "{\"scid\":"+scid+",\"tcid\":"+tcid+",\"normal\":\"82.25\",\"exam\":\"91\",\"weight\":30,\"revision\":0}";
+        String draftBatch = "{\"stime\":2,\"termId\":1,\"rows\":["+draftRow+"]}";
+        assertEquals("draft",read(form(teacher,"/api/grades/drafts").contentType(MediaType.APPLICATION_JSON)
+                .content(draftBatch)).at("/0/status").asText());
+        assertEquals(1, read(get("/api/workspace").param("role","教师").cookie(teacher)).at("/drafts/0/total").asInt());
+        assertEquals("82.25",read(get("/selScs").cookie(teacher).param("stime","2")).at("/data/0/normalText").asText());
+        assertEquals("failed",read(form(teacher,"/api/grades/drafts").contentType(MediaType.APPLICATION_JSON)
+                .content(draftBatch)).at("/0/status").asText());
+        web.perform(form(student,"/api/grades/batch").contentType(MediaType.APPLICATION_JSON).content(draftBatch))
+                .andExpect(status().isForbidden());
         written(teacher, "/selmessage", "添加成功", "scid", scid, "stime", "8",
                 "normalexam", "80", "testexam", "90", "sumexam", "87");
         String seid = firstId("stu_exam", "seid");
@@ -170,6 +180,15 @@ public class MySqlWorkflowIT {
                 "normalexam", "90", "testexam", "90", "sumexam", "90");
         assertEquals(90, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").intValue());
         assertEquals(1, read(get("/selAllExam?stime=8").cookie(admin)).get("count").asInt());
+        String revised = draftRow.replace("\"revision\":0", "\"revision\":1");
+        var results = read(form(teacher,"/api/grades/batch").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"stime\":2,\"termId\":1,\"rows\":["+revised.replace("82.25","101")+","+revised+","+revised+"]}"));
+        assertEquals("failed",results.at("/0/status").asText());
+        assertEquals("submitted",results.at("/1/status").asText());
+        assertEquals("duplicate",results.at("/2/status").asText());
+        assertEquals("88.38",db.queryForObject("select sumexam from stu_exam where stime=2",String.class));
+        assertEquals(0,count("grade_draft"));
+        assertEquals(2,read(get("/api/grades/history").cookie(teacher).param("seid",seid)).size());
         assertEquals(0, read(get("/seld").cookie(student)).get("count").asInt());
         assertEquals("操作成功", read(form(admin, "/delStudent", "stuid", studentLogin, "drreason", "测试")).get("msg").asText());
         assertEquals(1, read(get("/selDropout").cookie(admin)).path("count").intValue());

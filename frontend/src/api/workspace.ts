@@ -9,6 +9,7 @@ export interface Slot {
 }
 export interface Desk {
   term: Term; today: number; stats: Record<string, number>; slots?: Slot[]
+  drafts?: { tcid: number; stime: number; cname: string; total: number }[]
   progress?: { tcid: number; cid: number; cname: string; total: number; recorded: number }[]
   issues?: { cid: number; cname: string; reason: string }[]
   conflicts?: Slot[]

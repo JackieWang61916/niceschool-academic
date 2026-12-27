@@ -1,6 +1,13 @@
-import { get, list, postText, type Fields } from './http'
+import { get, list, postJson, postText, type Fields } from './http'
 
 export interface Grade {
+  tcid: number
+  termId: number
+  gradingOpen?: boolean
+  normalText?: string
+  examText?: string
+  weight?: number
+  revision?: number
   seid: number
   sid: number
   scid: number
@@ -58,4 +65,28 @@ export function weightedScore(normal: string, exam: string, weight: number) {
   const second = score(exam)
   if (first == null || second == null || !Number.isInteger(weight) || weight < 0 || weight > 100) return undefined
   return Math.round((Math.round(first * 100) * weight + Math.round(second * 100) * (100 - weight)) / 100) / 100
+}
+
+export interface GradeWrite {
+  scid: number; tcid: number; normal: string; exam: string; weight?: number; revision: number
+}
+export interface WriteResult {
+  scid: number; status: 'draft' | 'submitted' | 'duplicate' | 'failed'; revision: number; message: string
+}
+export interface GradeChange {
+  actionName: string; actor: string; reason?: string; createdAt: string
+  fromStime?: number; fromNormal?: number; fromExam?: number; fromTotal?: number
+  toStime: number; toNormal: number; toExam: number; toTotal: number
+}
+export const writeGrades = (termId: number, stime: number, rows: GradeWrite[], submit: boolean) =>
+  postJson<WriteResult[]>(submit ? '/api/grades/batch' : '/api/grades/drafts', { termId, stime, rows })
+export const gradeHistory = (seid: number) => get<GradeChange[]>('/api/grades/history', { seid })
+
+export function pasteMatrix(text: string, columns: number, writable: boolean[]) {
+  const matrix = text.replace(/\r\n?/g,'\n').replace(/\n$/, '').split('\n').map(row => row.split('\t').map(value => value.trim()))
+  if (matrix.length > writable.length || matrix.some(row => row.length > columns))
+    throw new Error('粘贴内容超出本页可用行列，请分段粘贴')
+  if (matrix.some((_, i) => !writable[i])) throw new Error('选区包含已提交的成绩，请调整粘贴范围')
+  if (matrix.some(row => row.some(value => value.length > 32))) throw new Error('单元格内容超过 32 个字符')
+  return matrix
 }

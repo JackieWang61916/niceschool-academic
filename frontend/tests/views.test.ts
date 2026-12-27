@@ -158,3 +158,30 @@ it('从人员名单查看详情、切换标签后保留筛选', async () => {
   expect((main().querySelector('input[placeholder="输入姓名"]') as HTMLInputElement).value).toBe('学生甲')
   expect(requests.mock.calls.some(([url]) => url.includes('/selStudent?') && new URLSearchParams(url.split('?')[1]).get('sname') === '学生甲')).toBe(true)
 }, 12000)
+
+it('从教师工作台打开草稿，按列粘贴，自动保存，批量提交后保留失败行', async () => {
+  session.value = { ...client, account: { ...account, roles: [{ id:'T', name:'教师' }] } }
+  responses['/selScs'] = { count:2, data:[2,3].map(scid => ({
+    scid, sid:scid, tcid:5, termId:1, gradingOpen:true, sname:'学生'+scid, cname:'算法', weight:30,
+    normalText:'60', examText:'80', revision:1,
+  })) }
+  responses['/api/grades/drafts'] = [2,3].map(scid => ({ scid, status:'draft', revision:2 }))
+  responses['/api/grades/batch'] = [{ scid:2, status:'submitted' },{ scid:3, status:'failed', message:'名单已变化' }]
+  await go('/home/grade-entry?stime=3&tcid=5')
+  await wait(() => !!main().querySelector('.grade-normal input'))
+  const inputs = main().querySelectorAll<HTMLInputElement>('.grade-normal input')
+  expect(inputs[0].value).toBe('60')
+  const paste = new Event('paste',{ bubbles:true, cancelable:true })
+  Object.defineProperty(paste,'clipboardData',{ value:{ getData: () => '82.25\t91\r\n80\t60\n' } })
+  inputs[0].dispatchEvent(paste)
+  await wait(() => inputs[1].value === '80' && main().textContent!.includes('88.38'))
+  await wait(() => requests.mock.calls.some(([u]) => u === '/api/grades/drafts'))
+  button(main(),'提交本页成绩').click()
+  await wait(() => !!document.querySelector('.el-message-box'))
+  button(document.querySelector('.el-message-box')!,'确定').click()
+  await wait(() => main().textContent!.includes('已提交 1 条，重复 0 条，失败 1 条'))
+  expect(inputs[0].disabled).toBe(true)
+  expect(inputs[1].disabled).toBe(false)
+  expect(inputs[1].value).toBe('80')
+  await go('/home')
+}, 15000)

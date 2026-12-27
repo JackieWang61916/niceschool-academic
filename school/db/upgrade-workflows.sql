@@ -70,3 +70,21 @@ CREATE TABLE IF NOT EXISTS teaching_room (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO teaching_room(name) SELECT DISTINCT room FROM tch_course WHERE room IS NOT NULL AND room<>'';
+
+CREATE TABLE IF NOT EXISTS grade_draft (
+  term_id int NOT NULL, tcid int NOT NULL, scid int NOT NULL, stime int NOT NULL, tid int NOT NULL,
+  normal_text varchar(32) NOT NULL, exam_text varchar(32) NOT NULL, weight int NULL,
+  revision int NOT NULL, updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (term_id, tcid, scid, stime, tid),
+  INDEX idx_drafts_owner (tid, term_id, stime, updated_at),
+  CONSTRAINT fk_grade_draft_enrollment FOREIGN KEY (scid) REFERENCES stu_course(scid) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS grade_history (
+  change_id bigint NOT NULL AUTO_INCREMENT, term_id int NOT NULL, scid int NOT NULL, seid int NOT NULL,
+  actor varchar(100) NOT NULL, action_name varchar(40) NOT NULL, reason varchar(500),
+  from_stime int, from_normal decimal(9,2), from_exam decimal(9,2), from_total decimal(9,2),
+  to_stime int, to_normal decimal(9,2), to_exam decimal(9,2), to_total decimal(9,2),
+  created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (change_id), INDEX idx_grade_history_exam (seid, change_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

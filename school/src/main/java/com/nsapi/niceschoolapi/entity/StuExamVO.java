@@ -2,6 +2,24 @@ package com.nsapi.niceschoolapi.entity;
 
 
 public class StuExamVO {
+    private Integer termId;
+    public Integer getTermId() { return termId; }
+    public void setTermId(Integer value) { this.termId = value; }
+    private Boolean gradingOpen;
+    public Boolean getGradingOpen() { return gradingOpen; }
+    public void setGradingOpen(Boolean value) { this.gradingOpen = value; }
+    private String normalText;
+    public String getNormalText() { return normalText; }
+    public void setNormalText(String value) { this.normalText = value; }
+    private String examText;
+    public String getExamText() { return examText; }
+    public void setExamText(String value) { this.examText = value; }
+    private Integer revision;
+    public Integer getRevision() { return revision; }
+    public void setRevision(Integer value) { this.revision = value; }
+    private Integer weight;
+    public Integer getWeight() { return weight; }
+    public void setWeight(Integer value) { this.weight = value; }
     private Integer tcid;
     public Integer getTcid() { return tcid; }
     public void setTcid(Integer tcid) { this.tcid=tcid; }

@@ -25,8 +25,18 @@
         )
     </sql>
     <select id="selScs" resultType="StuExamVO">
-        select ci.classname, ci.classid, s.stuid, s.sname, c.cid, c.cname, s.sid, sc.scid
+        select ci.classname, ci.classid, s.stuid, s.sname, c.cid, c.cname, s.sid, sc.scid, sc.tcid, sc.term_id,
+               calendar.grading_open
+        <if test="stime != null">
+             ,d.normal_text,d.exam_text,d.weight,d.revision,e.seid,e.normalexam,e.testexam,e.sumexam
+        </if>
         from stu_course sc
+        join academic_term calendar on calendar.term_id=sc.term_id
+        <if test="stime != null">
+            left join grade_draft d on d.scid=sc.scid and d.term_id=sc.term_id and d.tcid=sc.tcid and d.stime=#{stime}
+                and d.tid=(select tc.tid from tch_course tc where tc.tcid=sc.tcid)
+            left join stu_exam e on e.scid=sc.scid and e.stime=#{stime} and e.is_del=0
+        </if>
         join student s on s.sid = sc.sid
         join course c on c.cid = sc.cid
         join classinfo ci on ci.classid = s.classid

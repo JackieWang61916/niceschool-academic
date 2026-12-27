@@ -3,6 +3,9 @@ package com.nsapi.niceschoolapi.service.impl;
 import com.nsapi.niceschoolapi.entity.*;
 import com.nsapi.niceschoolapi.mapper.StuExamMapper;
 import com.nsapi.niceschoolapi.service.StudentExamService;
+import com.nsapi.niceschoolapi.service.GradeJournal;
+import com.nsapi.niceschoolapi.service.TermService;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.apache.shiro.authz.UnauthorizedException;
@@ -15,6 +18,9 @@ import java.util.List;
 public class StudentExamImpl implements StudentExamService {
 @Resource
 private StuExamMapper stuExamMapper;
+    @Resource private GradeJournal journal;
+    @Resource private TermService terms;
+    @Resource private JdbcTemplate db;
 
     @Override
     public List<DepartmentDB> selDes() {
@@ -63,6 +69,8 @@ private StuExamMapper stuExamMapper;
                 || !validScore(exam.getSumexam())) {
             return "学期或成绩超出有效范围";
         }
+        var term = terms.forWork();
+        if (!term.grading()) return "成绩录入未开放";
         exam.setTeacherLogin(teacherLogin);
         // Resolve the enrollment from the persisted exam on revision. The same row
         // lock serializes submissions for a student's course across all its teachers.
@@ -74,10 +82,14 @@ private StuExamMapper stuExamMapper;
         if (stuExamMapper.hasTermExam(exam)) {
             return "请不要重复导入成绩";
         }
+        var before = revising ? journal.before(exam.getSeid()) : null;
         int changed = revising ? stuExamMapper.updateExam(exam) : stuExamMapper.add(exam);
         if (changed == 0) {
             throw new UnauthorizedException();
         }
+        if (revising) journal.append(exam.getSeid(),before,teacherLogin,"修改成绩",null);
+        else journal.recorded(scid,exam.getStime(),teacherLogin);
+        db.update("delete from grade_draft where term_id=? and scid=? and stime=?",term.id(),scid,exam.getStime());
         return revising ? "修改成功" : "添加成功";
     }
 
