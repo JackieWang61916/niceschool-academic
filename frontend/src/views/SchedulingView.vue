@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { ref, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Calendar, Delete, Refresh, Search } from '@element-plus/icons-vue'
@@ -12,6 +13,8 @@ import PageTitle from '../components/PageTitle.vue'
 import OrgPicker from '../components/OrgPicker.vue'
 import LoadError from '../components/LoadError.vue'
 
+const pendingCourse = ref(Number(useRoute().query.cid) || undefined)
+const initialTeacher = Number(useRoute().query.tid)
 const selected = ref<TeacherOption>()
 const picker = ref(false)
 const saving = ref(false)
@@ -51,7 +54,14 @@ async function loadTime() {
   try { [weeks.value, times.value] = await Promise.all([getWeeks(), getSchedules()]) }
   catch { optionError.value = '星期或节次加载失败' }
 }
-onMounted(loadTime)
+onMounted(async () => {
+  void loadTime()
+  if (!initialTeacher) return
+  try {
+    const found = (await getTeachersForSchedule({ tid: initialTeacher, page: 1, limit: 1 })).data[0]
+    if (found?.tid === initialTeacher) choose(found)
+  } catch (error) { report(error) }
+})
 async function loadCourses() {
   const did = path.value.did
   cid.value = undefined
@@ -60,7 +70,10 @@ async function loadCourses() {
   if (!did) return
   try {
     const items = await getCoursesForSchedule(did)
-    if (path.value.did === did) courses.value = items
+    if (path.value.did === did) {
+      courses.value = items
+      if (items.some(item => item.cid === pendingCourse.value)) cid.value = pendingCourse.value
+    }
   } catch { if (path.value.did === did) courseError.value = '课程加载失败' }
 }
 watch(() => path.value.did, loadCourses)
@@ -79,6 +92,7 @@ async function save() {
   saving.value = true
   try {
     await assignTeaching({ openToAll: openToAll.value, room: room.value, tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
+    pendingCourse.value = undefined
     ElMessage.success('排课已保存')
     reset()
     await search()
@@ -102,6 +116,7 @@ async function remove(row: TeachingAssignment) {
     <PageTitle group="教师管理" title="排课管理" subtitle="同一时段内，教师和班级只能各安排一门课程。">
       <el-button :icon="Refresh" :disabled="saving" @click="version++; loadTime(); loadCourses()">刷新选项</el-button>
     </PageTitle>
+    <el-alert v-if="pendingCourse" :title="'待排课程编号 ' + pendingCourse + '，选择所属学院后将自动选中。'" @close="pendingCourse=undefined" />
     <el-card shadow="never">
       <div class="actions">
         <b>授课教师</b>

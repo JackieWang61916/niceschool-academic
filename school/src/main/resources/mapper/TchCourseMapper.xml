@@ -5,6 +5,7 @@
     <!--查询全部教师-->
     <select id="findAllTch" resultType="TeacherDB">
         select tid, tchid, tname from teacher where is_del=0 and tchstate=0
+        <if test="tid != null">and tid=#{tid}</if>
         <if test="tchid != null">
             and tchid=#{tchid}
         </if>

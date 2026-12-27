@@ -24,7 +24,7 @@ const columns: Record<string, string> = { cid: '编号', cname: '课程名称', 
 if (enrolling) columns.tname = '授课教师'
 else { columns.dname = '学院'; columns.cperiod = '学时' }
 if (!dropping) { columns.schedule = '上课时间'; columns.state = '状态' }
-const filters = ref({ cname: '', ctname: '' })
+const filters = ref<{cid?:number;cname:string;ctname:string}>({ cname: '', ctname: '', cid: admin ? Number(useRoute().query.cid) || undefined : undefined })
 const applied = ref({ ...filters.value })
 const selected = ref<number[]>([])
 const types = ref<CourseType[]>([])
@@ -115,6 +115,7 @@ async function act(row: Course) {
     <LoadError :message="issue" @retry="loadOptions" />
     <el-card shadow="never" :class="{ pinned: enrolling }">
       <el-form class="filters" label-position="top" @submit.prevent="filter()">
+        <el-tag v-if="filters.cid">课程 {{ filters.cid }} · 重置可查看全部</el-tag>
         <el-form-item label="课程名称"><el-input v-model.trim="filters.cname" clearable placeholder="输入课程名称" /></el-form-item>
         <el-form-item v-if="enrolling" label="课程类型">
           <el-select v-model="filters.ctname" clearable placeholder="全部类型">

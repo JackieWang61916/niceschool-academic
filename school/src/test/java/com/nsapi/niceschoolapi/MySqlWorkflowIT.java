@@ -133,6 +133,11 @@ public class MySqlWorkflowIT {
         written(student, "/dropcou", "退课成功", "cid", cid);
         written(student, "/course/selcourse", "已选择", "cid", cid);
         String scid = firstId("stu_course", "scid");
+        assertEquals(1,read(get("/api/workspace").param("role","学生").cookie(student)).get("slots").size());
+        assertEquals(1,read(get("/api/workspace").param("role","教师").cookie(teacher)).at("/progress/0/total").asInt());
+        assertEquals(1,read(get("/api/workspace").param("role","管理员").cookie(admin)).at("/stats/courses").asInt());
+        web.perform(get("/api/workspace").param("role","管理员").cookie(student)).andExpect(status().isForbidden());
+        web.perform(get("/api/schedule").param("tid",tid).cookie(teacher)).andExpect(status().isForbidden());
         assertEquals(scid, read(get("/selSc").cookie(admin).param("did", did)).at("/data/0/scid").asText());
         assertEquals(scid, read(get("/selScs").cookie(teacher).param("classid", classId).param("cid", cid)).at("/data/0/scid").asText());
         written(admin, "/appraise/addoneev", "true", "elcontent", "备课是否充分？");

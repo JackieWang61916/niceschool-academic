@@ -32,6 +32,7 @@
         join classinfo ci on ci.classid = s.classid
         where sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
         <if test="classid != null">and ci.classid = #{classid}</if>
+        <if test="tcid != null">and sc.tcid=#{tcid}</if>
         <if test="cid != null">and c.cid = #{cid}</if>
         <if test="sname != null and sname != ''">and s.sname like concat('%', #{sname}, '%')</if>
         order by sc.scid

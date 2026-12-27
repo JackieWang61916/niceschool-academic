@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { dashboard, timeLabel, type Desk, type Slot } from '../api/workspace'
+import { can } from '../session'
+import PageTitle from '../components/PageTitle.vue'
+import LoadError from '../components/LoadError.vue'
+
+const teacher = can('教师') && (!can('学生') || useRoute().query.as === 'teacher')
+const data = ref<Desk>()
+const issue = ref('')
+async function load() {
+  issue.value = ''
+  try { data.value = await dashboard(teacher ? '教师' : '学生') }
+  catch (e) { issue.value = e instanceof Error ? e.message : '课表获取失败' }
+}
+onMounted(load)
+</script>
+<template>
+  <div class="page-shell">
+    <PageTitle group="教学安排" :title="teacher ? '我的授课表' : '我的课表'" :subtitle="data?.term.name">
+      <el-button type="primary" @click="$router.push(teacher ? '/home/grade-entry' : '/home/enroll')">
+        {{ teacher ? '成绩录入' : '继续选课' }}
+      </el-button>
+    </PageTitle>
+    <LoadError :message="issue" @retry="load" />
+    <el-card v-if="data" shadow="never">
+      <el-table :data="data.slots" stripe empty-text="本学期暂无课程">
+        <el-table-column prop="cname" label="课程" min-width="145" />
+        <el-table-column :prop="teacher ? 'classname' : 'tname'" :label="teacher ? '班级' : '教师'" min-width="120" />
+        <el-table-column label="时间与教室" min-width="195"><template #default="{row}">{{ timeLabel(row as Slot) }}</template></el-table-column>
+        <el-table-column prop="summer" label="夏季时间" min-width="132" />
+        <el-table-column prop="winter" label="冬季时间" min-width="132" />
+      </el-table>
+    </el-card>
+  </div>
+</template>

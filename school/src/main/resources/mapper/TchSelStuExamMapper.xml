@@ -32,6 +32,7 @@
         </if>
         <if test="classid != null">and s.classid = #{classid}</if>
         <if test="sname != null and sname != ''">and s.sname like concat('%', #{sname}, '%')</if>
+        <if test="tcid != null">and sc.tcid=#{tcid}</if>
         <if test="cid != null">and c.cid = #{cid}</if>
         <if test="stime != null">and e.stime = #{stime}</if>
         order by e.seid

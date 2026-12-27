@@ -2,6 +2,9 @@ package com.nsapi.niceschoolapi.entity;
 
 
 public class StuExamVO {
+    private Integer tcid;
+    public Integer getTcid() { return tcid; }
+    public void setTcid(Integer tcid) { this.tcid=tcid; }
     private Integer scid;
     private Integer sid;
     private Integer cid;

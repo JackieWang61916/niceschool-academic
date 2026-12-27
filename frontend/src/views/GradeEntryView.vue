@@ -14,7 +14,7 @@ import PageTitle from '../components/PageTitle.vue'
 import LoadError from '../components/LoadError.vue'
 import ListPager from '../components/ListPager.vue'
 
-interface Filter { classid?: number; cid?: number; stime?: number; sname?: string; gname?: string }
+interface Filter { tcid?: number; classid?: number; cid?: number; stime?: number; sname?: string; gname?: string }
 interface Draft { normal: string; exam: string; failure?: string; saved?: boolean }
 const review = useRoute().path === '/home/grade-review'
 const hidden = ref<string[]>([])
@@ -22,8 +22,8 @@ const columns = { stuid: '学号', sname: '姓名', classname: '班级', cname: 
 const title = review ? '学生成绩' : '成绩录入'
 const options = ref<TeacherOptions>({ classes: [], courses: [], grades: [] })
 const optionError = ref('')
-const filter = ref<Filter>({})
-const applied = ref<Filter>({})
+const filter = ref<Filter>({ tcid: Number(useRoute().query.tcid) || undefined })
+const applied = ref<Filter>({ ...filter.value })
 const { rows, page, limit, total, loading, problem, load } = useList(
   paging => getTeacherGrades({ ...applied.value, ...paging }, review))
 rememberFilters({ page, limit, filter, applied, hidden })
@@ -134,6 +134,7 @@ async function saveEdit() {
     <el-card shadow="never" class="grade-filter">
       <LoadError :message="optionError" @retry="fetchOptions" />
       <el-form class="filters" label-position="top" :disabled="saving" @submit.prevent="changePage(1, limit, false)">
+        <el-tag v-if="filter.tcid" type="primary">教学班 {{ filter.tcid }} · 重置可查看全部</el-tag>
         <el-form-item label="授课课程">
           <el-select v-model="filter.cid" clearable filterable placeholder="全部课程">
             <el-option v-for="item in options.courses" :key="item.cid" :value="item.cid" :label="item.cname + ' · ' + item.cid" />

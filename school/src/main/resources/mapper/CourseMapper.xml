@@ -12,9 +12,10 @@
         join department d on d.did=c.did
         left join (select cid, count(*) as cselcount from stu_course where is_del=0 and term_id=(select term_id from academic_term where is_current=1) group by cid) active
           on active.cid=c.cid
-        <if test="cname!=null and cname!=''">
-            where c.cname like concat('%', #{cname}, '%')
-        </if>
+        <where>
+          <if test="cname!=null and cname!=''">and c.cname like concat('%', #{cname}, '%')</if>
+          <if test="cid!=null">and c.cid=#{cid}</if>
+        </where>
         order by c.cid
     </select>
     <select id="selCourseAfter" resultType="com.nsapi.niceschoolapi.entity.Course">
