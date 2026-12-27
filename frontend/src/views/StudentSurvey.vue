@@ -4,7 +4,7 @@ import { currentTerm } from '../api/calendar'
 import type { Term } from '../api/workspace'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
+import { IconRefresh } from '../icons'
 import { alreadyRated, byTeacher, questions, ratings, sendRating, surveyScore, targets,
   type TeacherTarget, type Question } from '../api/evaluations'
 import { confirmAction, report, useList } from '../composables/list'
@@ -65,7 +65,7 @@ async function submit() {
 <template>
   <div class="page-shell">
     <PageTitle group="教评管理" title="教学评价" subtitle="同一位教师的多门课程合并评价，每位教师每学期只需提交一次。">
-      <el-button :icon="Refresh" :disabled="busy || loading" @click="load()">刷新</el-button>
+      <el-button :icon="IconRefresh" :disabled="busy || loading" @click="load()">刷新</el-button>
     </PageTitle>
     <el-alert v-if="term" :type="term.survey ? 'info' : 'warning'" :closable="false" :title="term.name + (term.survey ? ' · 教评开放' : ' · 教评未开放')" />
     <el-card shadow="never">

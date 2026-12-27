@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell } from '@element-plus/icons-vue'
+import { IconBell } from '../icons'
 import { inbox, markRead, unreadCount, dateTime, type Notice } from '../api/activity'
 import { report, useList } from '../composables/list'
 import { session } from '../session'
@@ -55,7 +55,7 @@ async function mark(item?: Notice, follow = false) {
 </script>
 <template>
   <el-badge :value="unread" :hidden="!unread" :max="99" :offset="[-6,5]">
-    <el-button text circle :aria-label="'通知中心，' + unread + ' 条未读'" :icon="Bell" @click="open = true" />
+    <el-button text circle :aria-label="'通知中心，' + unread + ' 条未读'" :icon="IconBell" @click="open = true" />
   </el-badge>
   <el-drawer v-model="open" title="通知中心" size="min(560px, 100vw)" destroy-on-close>
     <el-tabs v-model="tab">

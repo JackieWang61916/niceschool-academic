@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, Calendar, Refresh } from '@element-plus/icons-vue'
+import { IconArrowRight, IconCalendar, IconRefresh } from '../icons'
 import WeekGrid from '../components/WeekGrid.vue'
 import CampusInfo from '../components/CampusInfo.vue'
 import LoadError from '../components/LoadError.vue'
@@ -69,7 +69,7 @@ watch(role,load,{ immediate: true })
   <div class="page-shell home">
     <section class="welcome">
       <div>
-        <span class="date"><el-icon><Calendar /></el-icon>{{ today }}</span>
+        <span class="date"><el-icon><IconCalendar /></el-icon>{{ today }}</span>
         <h1>{{ account?.nickName || account?.loginName }}，欢迎回来</h1>
         <p>{{ role || '个人' }}工作台 <span v-if="desk"> · {{ desk.term.name }} · {{ termPeriod(desk.term) }}</span></p>
       </div>
@@ -82,7 +82,7 @@ watch(role,load,{ immediate: true })
     <template v-if="desk">
       <nav class="metrics" aria-label="工作台数据">
         <router-link v-for="m in metrics" :key="m.label" class="card" :to="m.to">
-          <span>{{ m.label }}</span><b>{{ m.value ?? '—' }}</b><el-icon><ArrowRight /></el-icon>
+          <span>{{ m.label }}</span><b>{{ m.value ?? '—' }}</b><el-icon><IconArrowRight /></el-icon>
         </router-link>
       </nav>
       <div class="tasks">
@@ -126,7 +126,7 @@ watch(role,load,{ immediate: true })
         </template>
         <template v-else>
           <section class="card panel">
-            <h2>教务待办<el-button text :icon="Refresh" @click="load">刷新</el-button></h2>
+            <h2>教务待办<el-button text :icon="IconRefresh" @click="load">刷新</el-button></h2>
             <router-link class="line" to="/home/approvals"><b>待复核成绩与更正</b><span>{{ desk.pendingReviews || 0 }} 条 · 去复核</span></router-link>
             <router-link class="line" to="/home/terms"><b>校历与业务开关</b><span>{{ desk.term.name }} · 管理学期</span></router-link>
             <router-link class="line" to="/home/enrollments?pending=1">
@@ -157,7 +157,7 @@ watch(role,load,{ immediate: true })
     </template>
     <nav class="quick" v-if="shortcuts.length" aria-label="常用功能">
       <router-link v-for="item in shortcuts" :key="item.id" :to="item.to!" class="card">
-        {{ item.title }}<el-icon><ArrowRight /></el-icon>
+        {{ item.title }}<el-icon><IconArrowRight /></el-icon>
       </router-link>
     </nav>
     <CampusInfo />

@@ -3,7 +3,7 @@ import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { IconPlus } from '../icons'
 import { questions, saveQuestion, removeQuestion, type Question } from '../api/evaluations'
 import { useList, report, confirmAction } from '../composables/list'
 import PageTitle from '../components/PageTitle.vue'
@@ -49,7 +49,7 @@ async function remove(elid: number) {
   <div class="page-shell">
     <PageTitle group="教评管理" title="教评题目" :subtitle="'共 ' + total + ' 道题，每题 2 至 10 分'">
       <el-button @click="$router.push('/home/evaluations?mode=articles')">主观教评管理</el-button>
-      <el-button type="primary" :icon="Plus" @click="open()">新增题目</el-button>
+      <el-button type="primary" :icon="IconPlus" @click="open()">新增题目</el-button>
     </PageTitle>
     <el-card shadow="never">
       <LoadError :message="problem" @retry="load()" />

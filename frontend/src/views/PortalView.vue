@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { School, Right } from '@element-plus/icons-vue'
+import CampusMark from '../components/CampusMark.vue'
+import { IconArrowRight } from '../icons'
 import CampusInfo from '../components/CampusInfo.vue'
 import { session } from '../session'
 </script>
@@ -7,9 +8,9 @@ import { session } from '../session'
 <template>
   <main class="portal page-shell">
     <header>
-      <h1><el-icon><School /></el-icon>学生选课系统</h1>
+      <h1><CampusMark />学生选课系统</h1>
       <router-link :to="session ? '/home' : '/login'">
-        {{ session ? '进入工作台' : '登录' }} <el-icon><Right /></el-icon>
+        {{ session ? '进入工作台' : '登录' }} <el-icon><IconArrowRight /></el-icon>
       </router-link>
     </header>
     <CampusInfo />

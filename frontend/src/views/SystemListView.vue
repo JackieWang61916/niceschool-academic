@@ -4,7 +4,7 @@ import EditorDrawer from '../components/EditorDrawer.vue'
 import { computed, ref, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus, Refresh, Search, Delete } from '@element-plus/icons-vue'
+import { IconPlus, IconRefresh, IconSearch, IconTrash } from '../icons'
 import { getMenus, isBuiltIn, locks, removeEntities, roles, users, type Menu, type Role } from '../api/system'
 import { type Account } from '../api/auth'
 import { type Fields } from '../api/http'
@@ -91,9 +91,9 @@ async function lock(row: Account) {
   <div class="page-shell">
     <PageTitle group="系统管理" :title="label + '管理'">
       <el-button v-if="kind === 'menu'" @click="expanded = !expanded">{{ expanded ? '收起' : '展开' }}全部</el-button>
-      <el-button v-if="kind !== 'menu' && permitted('delete')" :disabled="busy || !selected.length" :icon="Delete"
+      <el-button v-if="kind !== 'menu' && permitted('delete')" :disabled="busy || !selected.length" :icon="IconTrash"
                  type="danger" plain @click="remove(selected)">批量删除</el-button>
-      <el-button v-if="permitted('add')" type="primary" :icon="Plus" @click="router.push(path + '/new')">新增{{ label }}</el-button>
+      <el-button v-if="permitted('add')" type="primary" :icon="IconPlus" @click="router.push(path + '/new')">新增{{ label }}</el-button>
     </PageTitle>
     <el-card v-if="kind !== 'menu'" shadow="never">
       <el-form class="filters" label-position="top" @submit.prevent="filter()">
@@ -106,8 +106,8 @@ async function lock(row: Account) {
           </el-select>
         </el-form-item>
         <div class="actions">
-          <el-button :icon="Search" type="primary" native-type="submit">查询</el-button>
-          <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
+          <el-button :icon="IconSearch" type="primary" native-type="submit">查询</el-button>
+          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>

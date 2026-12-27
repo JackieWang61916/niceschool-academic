@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Bell, Clock } from '@element-plus/icons-vue'
+import { IconBell, IconClock } from '../icons'
 import { getSchedule, type Schedule } from '../api/auth'
 import CampusNews from './CampusNews.vue'
 import LoadError from './LoadError.vue'
@@ -20,7 +20,7 @@ onMounted(load)
 <template>
   <div class="campus-grid">
     <section class="card panel">
-      <h2 class="section-title"><el-icon><Clock /></el-icon>作息时间</h2>
+      <h2 class="section-title"><el-icon><IconClock /></el-icon>作息时间</h2>
       <LoadError v-if="problem" :message="problem" @retry="load" />
       <el-table v-else v-loading="loading" :data="schedule" stripe empty-text="暂未公布作息时间">
         <el-table-column prop="schname" label="节次" min-width="95" />
@@ -30,7 +30,7 @@ onMounted(load)
       </el-table>
     </section>
     <section class="card panel">
-      <h2 class="section-title"><el-icon><Bell /></el-icon>通知公告</h2>
+      <h2 class="section-title"><el-icon><IconBell /></el-icon>通知公告</h2>
       <CampusNews />
     </section>
   </div>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { School, User, Lock, Key, Refresh } from '@element-plus/icons-vue'
+import CampusMark from '../components/CampusMark.vue'
+import { IconUser, IconLock, IconKey, IconRefresh } from '../icons'
 import { login } from '../api/auth'
 import { resumePath } from '../composables/workspace'
 import { resetSession, refreshSession } from '../session'
@@ -43,19 +44,19 @@ async function submit() {
     <div class="login-panel">
       <div class="campus" aria-hidden="true"></div>
       <section>
-        <h1><el-icon><School /></el-icon>学生选课系统</h1>
+        <h1><CampusMark />学生选课系统</h1>
         <el-form @submit.prevent="submit">
           <el-form-item>
-            <el-input v-model="username" placeholder="用户名" aria-label="用户名" autocomplete="username" :prefix-icon="User" />
+            <el-input v-model="username" placeholder="用户名" aria-label="用户名" autocomplete="username" :prefix-icon="IconUser" />
           </el-form-item>
           <el-form-item>
-            <el-input v-model="password" type="password" show-password placeholder="密码" aria-label="密码" autocomplete="current-password" :prefix-icon="Lock" />
+            <el-input v-model="password" type="password" show-password placeholder="密码" aria-label="密码" autocomplete="current-password" :prefix-icon="IconLock" />
           </el-form-item>
           <el-form-item>
             <div class="captcha-row">
-              <el-input v-model="code" placeholder="验证码" aria-label="验证码" autocomplete="off" :prefix-icon="Key" />
+              <el-input v-model="code" placeholder="验证码" aria-label="验证码" autocomplete="off" :prefix-icon="IconKey" />
               <button class="captcha" type="button" aria-label="刷新验证码" :disabled="submitting" @click="refreshCaptcha">
-                <el-icon v-if="imageError"><Refresh /></el-icon>
+                <el-icon v-if="imageError"><IconRefresh /></el-icon>
                 <img v-else :src="'/getCaptcha?t=' + captcha" alt="图形验证码" @error="imageError = true">
               </button>
             </div>

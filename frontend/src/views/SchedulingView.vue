@@ -4,7 +4,7 @@ import type { Term } from '../api/workspace'
 import { useRoute } from 'vue-router'
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Calendar, Delete, Refresh, Search } from '@element-plus/icons-vue'
+import { IconCalendar, IconTrash, IconRefresh, IconSearch } from '../icons'
 import { assignTeaching, getCoursesForSchedule, getSchedules, getTeachersForSchedule, getTeachingAssignments,
   getWeeks, removeTeaching, type CourseOption, type ScheduleOption, type TeacherOption,
   type TeachingAssignment, type WeekOption } from '../api/academic'
@@ -129,7 +129,7 @@ async function remove(row: TeachingAssignment) {
 <template>
   <div class="page-shell">
     <PageTitle group="教师管理" title="排课管理" subtitle="同一时段内，教师和班级只能各安排一门课程。">
-      <el-button :icon="Refresh" :disabled="saving" @click="version++; loadTime(); loadCourses(); board?.refresh()">刷新选项</el-button>
+      <el-button :icon="IconRefresh" :disabled="saving" @click="version++; loadTime(); loadCourses(); board?.refresh()">刷新选项</el-button>
     </PageTitle>
     <el-alert v-if="pendingCourse" :title="'待排课程编号 ' + pendingCourse + '，选择所属学院后将自动选中。'" @close="pendingCourse=undefined" />
     <el-card shadow="never">
@@ -137,7 +137,7 @@ async function remove(row: TeachingAssignment) {
         <el-tag v-if="term">{{ term.name }}</el-tag>
         <b>授课教师</b>
         <span v-if="selected">{{ selected.tname }} · {{ selected.tchid }}</span>
-        <el-button type="primary" :icon="Search" :disabled="saving" @click="picker = true; queryTeacher(true)">{{ selected ? '更换教师' : '选择教师' }}</el-button>
+        <el-button type="primary" :icon="IconSearch" :disabled="saving" @click="picker = true; queryTeacher(true)">{{ selected ? '更换教师' : '选择教师' }}</el-button>
       </div>
     </el-card>
     <PlannerBoard ref="board" :tid="selected?.tid" :classid="path.classid" :periods="times" :selection="{wid,schid}" :room="room"
@@ -173,7 +173,7 @@ async function remove(row: TeachingAssignment) {
           <el-checkbox v-model="openToAll">允许跨班选课</el-checkbox>
           <el-alert v-if="reason" class="wide" :title="reason" type="error" :closable="false" />
           <div class="actions wide">
-            <el-button native-type="submit" type="primary" :disabled="!term || !selected || !!reason" :loading="saving" :icon="Calendar">保存排课</el-button>
+            <el-button native-type="submit" type="primary" :disabled="!term || !selected || !!reason" :loading="saving" :icon="IconCalendar">保存排课</el-button>
             <el-button @click="reset">清空</el-button>
           </div>
         </el-form>
@@ -192,7 +192,7 @@ async function remove(row: TeachingAssignment) {
             <el-table-column prop="schname" label="节次" width="85" />
             <el-table-column label="操作" width="90" fixed="right">
               <template #default="{row}">
-                <el-button link type="danger" :icon="Delete" :disabled="saving" @click="remove(row as TeachingAssignment)">移除</el-button>
+                <el-button link type="danger" :icon="IconTrash" :disabled="saving" @click="remove(row as TeachingAssignment)">移除</el-button>
               </template>
             </el-table-column>
           </el-table>

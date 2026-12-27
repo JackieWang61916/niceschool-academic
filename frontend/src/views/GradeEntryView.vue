@@ -3,7 +3,7 @@ import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Check, Edit, Refresh, Search } from '@element-plus/icons-vue'
+import { IconCheck, IconPencil, IconRefresh, IconSearch } from '../icons'
 import { getTeacherGrades, getTeacherOptions, reviseGrade, publicationLabel, weightedScore, score, type Grade, type TeacherOptions } from '../api/grades'
 import { useGradeWorkbook } from '../composables/gradeWorkbook'
 import GradeHistory from '../components/GradeHistory.vue'
@@ -131,8 +131,8 @@ async function saveEdit() {
         </el-form-item>
         <el-form-item label="学生姓名"><el-input v-model="filter.sname" clearable placeholder="输入姓名" /></el-form-item>
         <div class="actions">
-          <el-button native-type="submit" type="primary" :icon="Search">查询</el-button>
-          <el-button :icon="Refresh" @click="changePage(1, limit, true)">重置</el-button>
+          <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
+          <el-button :icon="IconRefresh" @click="changePage(1, limit, true)">重置</el-button>
         </div>
       </el-form>
     </el-card>
@@ -176,7 +176,7 @@ async function saveEdit() {
               </template>
             </el-table-column>
             <el-table-column label="操作" fixed="right" width="164">
-              <template #default="{row}"><el-button link type="primary" :icon="Edit" :disabled="!!row.correcting || (row.publication !== 'PUBLISHED' && (!row.isCurrent || !calendar?.grading))" @click="revise(row as Grade)">{{ row.publication === 'PUBLISHED' ? '申请更正' : '修改' }}</el-button>
+              <template #default="{row}"><el-button link type="primary" :icon="IconPencil" :disabled="!!row.correcting || (row.publication !== 'PUBLISHED' && (!row.isCurrent || !calendar?.grading))" @click="revise(row as Grade)">{{ row.publication === 'PUBLISHED' ? '申请更正' : '修改' }}</el-button>
                 <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button></template>
             </el-table-column>
           </template>
@@ -217,7 +217,7 @@ async function saveEdit() {
       <small role="status" class="muted">{{ syncing ? '正在同步草稿…' : notice }}</small>
       <el-button v-if="dirty.length" :loading="syncing" :disabled="saving" @click="flush">同步草稿</el-button>
       <el-button v-if="result || dirty.length" :disabled="saving" @click="changePage(page, limit)">重新载入名单</el-button>
-      <el-button :disabled="locked || loading || !pending.length" :loading="saving" type="primary" :icon="Check" @click="saveBatch">提交本页成绩</el-button>
+      <el-button :disabled="locked || loading || !pending.length" :loading="saving" type="primary" :icon="IconCheck" @click="saveBatch">提交本页成绩</el-button>
     </footer>
     <GradeHistory ref="history" />
     <el-dialog :model-value="!!editRow" :title="editRow?.publication === 'PUBLISHED' ? '申请更正成绩' : '修改成绩'" width="520px" :close-on-click-modal="false"

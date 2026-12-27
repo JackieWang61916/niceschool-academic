@@ -5,7 +5,7 @@ import { clearWorkspace } from '../composables/workspace'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { User } from '@element-plus/icons-vue'
+import { IconUser } from '../icons'
 import { refreshSession, resetSession, session } from '../session'
 import { changePassword, saveProfile, uploadFace, type Profile } from '../api/system'
 import { report } from '../composables/list'
@@ -87,7 +87,7 @@ async function save() {
           </el-form-item>
           <el-form-item label="头像">
             <div class="actions">
-              <el-avatar :size="64" :icon="User" :src="profile.icon?.startsWith('/static/') ? profile.icon : ''" />
+              <el-avatar :size="64" :icon="IconUser" :src="profile.icon?.startsWith('/static/') ? profile.icon : ''" />
               <input type="file" aria-label="选择头像" accept="image/png,image/jpeg" :disabled="busy" @change="upload" />
               <small class="muted">JPG 或 PNG，最大 1 MiB</small>
             </div>

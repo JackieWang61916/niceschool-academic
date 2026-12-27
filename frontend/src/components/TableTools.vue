@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Download, Printer, Setting } from '@element-plus/icons-vue'
+import { IconDownload, IconPrinter, IconSettings } from '../icons'
 import { csv } from '../export'
 
 const props = defineProps<{ title: string; columns: Record<string, string>; rows: object[] }>()
@@ -30,14 +30,14 @@ async function printRows() {
 <template>
   <div class="actions table-tools">
     <el-popover trigger="click" placement="bottom-start" width="226">
-      <template #reference><el-button text :icon="Setting">显示列</el-button></template>
+      <template #reference><el-button text :icon="IconSettings">显示列</el-button></template>
       <div v-for="(name, key) of columns" :key="key">
         <el-checkbox :model-value="!hidden.includes(key)" :disabled="fields.length === 1 && fields[0] === key"
                      @change="toggle(key)">{{ name }}</el-checkbox>
       </div>
     </el-popover>
-    <el-button text :disabled="!rows.length" :icon="Download" @click="download">导出本页</el-button>
-    <el-button text :disabled="!rows.length" :icon="Printer" @click="printRows">打印</el-button>
+    <el-button text :disabled="!rows.length" :icon="IconDownload" @click="download">导出本页</el-button>
+    <el-button text :disabled="!rows.length" :icon="IconPrinter" @click="printRows">打印</el-button>
     <Teleport to="body">
       <section v-if="printing" class="print-table">
         <h1>{{ title }}</h1>

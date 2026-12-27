@@ -5,7 +5,7 @@ import { currentTerm, calendarOptions, type CalendarOption } from '../api/calend
 import type { Term } from '../api/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { IconPlus } from '../icons'
 import { useRoute } from 'vue-router'
 import { getArticles, saveArticle, deleteArticle, type Article } from '../api/articles'
 import { useList, report, confirmAction } from '../composables/list'
@@ -85,7 +85,7 @@ async function remove(item: Article) {
 <template>
   <div class="page-shell">
     <PageTitle :group="news ? '校园新闻' : '教评管理'" :title="title">
-      <el-button v-if="!editing" type="primary" :icon="Plus" @click="edit()">新增{{ subject }}</el-button>
+      <el-button v-if="!editing" type="primary" :icon="IconPlus" @click="edit()">新增{{ subject }}</el-button>
       <el-button v-else-if="!create" :disabled="saving" @click="cancel">返回列表</el-button>
     </PageTitle>
     <el-alert v-if="!news && term && editing && !draft.id" :closable="false" :type="term.survey ? 'info' : 'warning'"

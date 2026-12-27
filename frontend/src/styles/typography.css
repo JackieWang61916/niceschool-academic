@@ -26,3 +26,8 @@ button, input, select, textarea { font: inherit; }
 .numeric, .el-table, .el-pagination, .el-input, .el-input-number, time,
 .week, .el-statistic, .el-badge, .el-tag { font-variant-numeric: tabular-nums lining-nums; }
 .numeric { font-family: var(--font-numeric); }
+
+.tabler-icon { flex: none; vertical-align: middle; }
+.tabler-icon[stroke] { stroke-width: var(--icon-stroke, 1.8); }
+.el-icon > .tabler-icon { width: 1em; height: 1em; }
+.el-button .el-icon:has(.tabler-icon), .el-input__prefix .el-icon:has(.tabler-icon) { font-size: 18px; }

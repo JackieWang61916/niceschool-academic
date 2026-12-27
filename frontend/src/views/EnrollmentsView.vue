@@ -3,7 +3,7 @@ import { rememberFilters } from '../composables/workspace'
 import { useRoute } from 'vue-router'
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Refresh, Search } from '@element-plus/icons-vue'
+import { IconRefresh, IconSearch } from '../icons'
 import { enrollments, transfer, transferOptions, dropEnrollment, type Enrollment } from '../api/courses'
 import { type OrgPath } from '../api/organization'
 import { get, type Fields } from '../api/http'
@@ -97,8 +97,8 @@ async function remove(row: Enrollment) {
         <el-form-item label="学生姓名"><el-input v-model="sname" placeholder="输入姓名" clearable /></el-form-item>
         <el-checkbox v-model="pendingOnly">仅看待匹配教学班</el-checkbox>
         <div class="actions">
-          <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
-          <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
+          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>

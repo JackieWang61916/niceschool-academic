@@ -4,7 +4,7 @@ import { rememberFilters } from '../composables/workspace'
 import { ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Edit, Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { IconPencil, IconPlus, IconRefresh, IconSearch } from '../icons'
 import { getOrganizations, levels, parents, saveOrganization, type OrgPath, type OrgRow } from '../api/organization'
 import { report, useList } from '../composables/list'
 import PageTitle from '../components/PageTitle.vue'
@@ -68,7 +68,7 @@ async function save() {
 <template>
   <div class="page-shell">
     <PageTitle group="组织管理" :title="level.title + '管理'" :subtitle="'查询和维护' + level.title + '信息'">
-      <el-button :icon="Plus" type="primary" @click="open()">新增{{ level.title }}</el-button>
+      <el-button :icon="IconPlus" type="primary" @click="open()">新增{{ level.title }}</el-button>
     </PageTitle>
     <el-card shadow="never">
       <el-tabs :model-value="level.kind" @tab-change="router.push({path: '/home/organization', query: { tab: String($event) }})">
@@ -78,8 +78,8 @@ async function save() {
         <OrgPicker v-model="selected" :key="pickerVersion" :depth="depth" />
         <el-form-item :label="level.title + '名称'"><el-input v-model="text" clearable placeholder="输入完整名称" /></el-form-item>
         <div class="actions">
-          <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
-          <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
+          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>
@@ -93,7 +93,7 @@ async function save() {
                          :prop="parent.name" :label="'所属' + parent.title" min-width="130" />
         <el-table-column :prop="level.count" label="人数" width="82" />
         <el-table-column label="操作" width="92" fixed="right">
-          <template #default="{ row }"><el-button link type="primary" :icon="Edit" @click="open(row)">编辑</el-button></template>
+          <template #default="{ row }"><el-button link type="primary" :icon="IconPencil" @click="open(row)">编辑</el-button></template>
         </el-table-column>
       </el-table>
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />

@@ -4,7 +4,7 @@ import { rememberFilters } from '../composables/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Refresh, Search, Plus } from '@element-plus/icons-vue'
+import { IconRefresh, IconSearch, IconPlus } from '../icons'
 import { courseRows, selectedIds, enroll, drop, courseTypes, courseState, saveCourse, changeAvailability,
   courseDraft, type Draft, type CourseType, type Course } from '../api/courses'
 import { getOptions, type OrgRow } from '../api/organization'
@@ -126,7 +126,7 @@ async function act(row: Course) {
   <div class="page-shell">
     <PageTitle :group="admin ? '课程中心' : '网上选课'" :title="title"
                :subtitle="dropping ? '仅展示可退课程，已录入成绩的课程不可退选。' : undefined">
-      <el-button v-if="admin" type="primary" :icon="Plus" @click="edit()">新增课程</el-button>
+      <el-button v-if="admin" type="primary" :icon="IconPlus" @click="edit()">新增课程</el-button>
       <el-button v-else @click="$router.push(dropping ? '/home/enroll' : '/home/drop')">{{ dropping ? '继续选课' : '查看可退课程' }}</el-button>
     </PageTitle>
     <el-alert v-if="desk && closed" type="warning" :title="desk.term.name + '选退课未开放'" :closable="false" />
@@ -142,8 +142,8 @@ async function act(row: Course) {
         </el-form-item>
         <div class="actions">
           <el-checkbox v-if="enrolling" v-model="filters.available" @change="filter()">只看可选课程</el-checkbox>
-          <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
-          <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
+          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>

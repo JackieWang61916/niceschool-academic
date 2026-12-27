@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, Star, StarFilled } from '@element-plus/icons-vue'
+import { IconSearch, IconStar, IconStarFilled } from '../icons'
 import type { ElInput } from 'element-plus'
 import { lookup, type Match } from '../api/activity'
 import { can, session } from '../session'
@@ -93,11 +93,11 @@ onMounted(() => window.addEventListener('keydown',hotkey))
 onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
 </script>
 <template>
-  <el-button class="quick-search" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="Search" @click="show">
+  <el-button class="quick-search" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="IconSearch" @click="show">
     <span>搜索 &nbsp; Ctrl K</span>
   </el-button>
   <el-dialog v-model="visible" title="快捷访问" width="600px" class="search-dialog" destroy-on-close @opened="search?.focus()">
-    <el-input v-model="query" ref="search" :prefix-icon="Search" maxlength="60" clearable
+    <el-input v-model="query" ref="search" :prefix-icon="IconSearch" maxlength="60" clearable
               :placeholder="admin ? '搜索功能、姓名、学号、工号或课程' : '输入功能名称'"
               aria-label="快捷搜索" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
               @keydown.enter.prevent="!($event as KeyboardEvent).isComposing && choose(results[selected])" />
@@ -109,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
         </button>
         <el-button v-if="!item.transient" text circle :type="favorites.includes(item.to) ? 'primary' : 'info'"
             :aria-label="(favorites.includes(item.to) ? '取消收藏' : '收藏') + item.title"
-            :icon="favorites.includes(item.to) ? StarFilled : Star" @click="toggle(item.to)" />
+            :icon="favorites.includes(item.to) ? IconStarFilled : IconStar" @click="toggle(item.to)" />
       </div>
     </div>
   </el-dialog>

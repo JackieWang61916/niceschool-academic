@@ -2,7 +2,7 @@
 import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { Refresh, Search } from '@element-plus/icons-vue'
+import { IconRefresh, IconSearch } from '../icons'
 import { calendarOptions, type CalendarOption } from '../api/calendar'
 import { report } from '../composables/list'
 import GradeHistory from '../components/GradeHistory.vue'
@@ -100,8 +100,8 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
           </el-form-item>
         </template>
         <div class="actions">
-          <el-button type="primary" native-type="submit" :icon="Search">查询</el-button>
-          <el-button :icon="Refresh" @click="submit(true)">重置</el-button>
+          <el-button type="primary" native-type="submit" :icon="IconSearch">查询</el-button>
+          <el-button :icon="IconRefresh" @click="submit(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>

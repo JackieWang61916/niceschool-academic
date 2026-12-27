@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Check, Refresh, Search } from '@element-plus/icons-vue'
+import { IconCheck, IconRefresh, IconSearch } from '../icons'
 import { reviewQueue, reviewGrades, type QueueItem } from '../api/grades'
 import { calendarOptions, type CalendarOption } from '../api/calendar'
 import { report, useList } from '../composables/list'
@@ -63,7 +63,7 @@ async function submit() {
 <template>
   <div class="page-shell">
     <PageTitle group="成绩管理" title="成绩复核" subtitle="待复核成绩对学生不可见。更正申请获批前仍显示原分数。">
-      <el-button :icon="Refresh" :disabled="loading" @click="load()">刷新</el-button>
+      <el-button :icon="IconRefresh" :disabled="loading" @click="load()">刷新</el-button>
     </PageTitle>
     <el-card shadow="never">
       <el-form class="filters" label-position="top" @submit.prevent="query()">
@@ -75,7 +75,7 @@ async function submit() {
         </el-select></el-form-item>
         <el-form-item label="关键词"><el-input v-model.trim="filters.keyword" placeholder="学号、姓名、课程或教师" clearable maxlength="80" /></el-form-item>
         <div class="actions">
-          <el-button native-type="submit" type="primary" :icon="Search">查询</el-button>
+          <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
           <el-button @click="query(true)">重置</el-button>
         </div>
       </el-form>
@@ -84,7 +84,7 @@ async function submit() {
       <div class="table-head">
         <b>待复核 {{ total }} 条 · 已选 {{ selected.length }} 条</b>
         <div class="actions">
-          <el-button type="primary" :icon="Check" :disabled="loading || !selected.length" @click="decide(true)">通过并发布</el-button>
+          <el-button type="primary" :icon="IconCheck" :disabled="loading || !selected.length" @click="decide(true)">通过并发布</el-button>
           <el-button type="danger" plain :disabled="loading || !selected.length" @click="decide(false)">退回所选</el-button>
         </div>
       </div>

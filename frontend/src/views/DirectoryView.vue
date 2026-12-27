@@ -4,7 +4,7 @@ import PersonView from './PersonView.vue'
 import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Plus, Refresh, Search } from '@element-plus/icons-vue'
+import { IconPlus, IconRefresh, IconSearch } from '../icons'
 import { directory, studentStates, teacherStates } from '../api/people'
 import { type OrgPath } from '../api/organization'
 import { type Fields } from '../api/http'
@@ -52,7 +52,7 @@ function filter(reset = false) {
 <template>
   <div class="page-shell">
     <PageTitle :group="kind + '中心'" :title="withdrawn ? '退学信息' : kind + '管理'">
-      <el-button v-if="!withdrawn && can('sys:user:add')" :icon="Plus" type="primary" @click="$router.push(path + '/new')">
+      <el-button v-if="!withdrawn && can('sys:user:add')" :icon="IconPlus" type="primary" @click="$router.push(path + '/new')">
         录入{{ kind }}
       </el-button>
     </PageTitle>
@@ -62,8 +62,8 @@ function filter(reset = false) {
         <el-form-item :label="number"><el-input v-model="login" clearable :placeholder="'输入' + number" /></el-form-item>
         <el-form-item label="姓名"><el-input v-model="name" clearable placeholder="输入姓名" /></el-form-item>
         <div class="actions">
-          <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
-          <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
+          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
         </div>
       </el-form>
     </el-card>

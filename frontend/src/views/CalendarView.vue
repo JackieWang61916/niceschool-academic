@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus, Refresh } from '@element-plus/icons-vue'
+import { IconPlus, IconRefresh } from '../icons'
 import { activateTerm, asEdit, calendarRows, currentTerm, saveTerm, termPeriod, type CalendarRow } from '../api/calendar'
 import type { Term } from '../api/workspace'
 import { confirmAction, report } from '../composables/list'
@@ -70,8 +70,8 @@ async function activate(target: CalendarRow) {
 <template>
   <div class="page-shell">
     <PageTitle group="组织管理" title="学期管理" subtitle="校历按北京时间生效。选课、录入和教评须同时处于学期日期范围和开放状态。">
-      <el-button :disabled="saving || loading" :icon="Refresh" @click="load">刷新</el-button>
-      <el-button type="primary" :icon="Plus" :disabled="saving || loading" @click="edit()">新增学期</el-button>
+      <el-button :disabled="saving || loading" :icon="IconRefresh" @click="load">刷新</el-button>
+      <el-button type="primary" :icon="IconPlus" :disabled="saving || loading" @click="edit()">新增学期</el-button>
     </PageTitle>
     <LoadError v-if="problem" :message="problem" @retry="load" />
     <template v-else>

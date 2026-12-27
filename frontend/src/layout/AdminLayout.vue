@@ -3,7 +3,7 @@ import { clearWorkspace, forgetScreen, screenFor } from '../composables/workspac
 import { allowDiscard } from '../composables/unsaved'
 import { computed, ref, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { HomeFilled, Fold, Expand, School, SwitchButton, User, Lock, Close, ArrowDown } from '@element-plus/icons-vue'
+import { IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconSchool, IconLogout, IconUser, IconLock, IconX, IconChevronDown } from '../icons'
 import { logout } from '../api/auth'
 import { report } from '../composables/list'
 import { navigation, pageFor } from '../router/pages'
@@ -76,19 +76,19 @@ async function signOut() {
   <div class="workspace" :class="{ compact: collapsed && !mobile }">
     <aside v-if="!mobile" class="sidebar">
       <router-link class="brand" to="/home" aria-label="学生选课系统工作台">
-        <el-icon :size="25"><School /></el-icon><span v-if="!collapsed">学生选课系统</span>
+        <el-icon :size="25"><IconSchool /></el-icon><span v-if="!collapsed">学生选课系统</span>
       </router-link>
       <el-scrollbar>
         <el-menu class="campus-menu" :default-active="active?.to ?? route.fullPath"
                  :collapse="collapsed" :collapse-transition="false" @select="router.push($event)">
-          <el-menu-item index="/home"><el-icon><HomeFilled /></el-icon><template #title>工作台</template></el-menu-item>
+          <el-menu-item index="/home"><el-icon><IconLayoutDashboard /></el-icon><template #title>工作台</template></el-menu-item>
           <NavItems :items="menus" />
         </el-menu>
       </el-scrollbar>
     </aside>
     <el-drawer v-if="mobile" v-model="drawer" direction="ltr" size="min(300px, 87vw)" title="学生选课系统" class="nav-drawer">
       <el-menu class="campus-menu" :default-active="active?.to" @select="drawer = false; router.push($event)">
-        <el-menu-item index="/home"><el-icon><HomeFilled /></el-icon>工作台</el-menu-item>
+        <el-menu-item index="/home"><el-icon><IconLayoutDashboard /></el-icon>工作台</el-menu-item>
         <NavItems :items="menus" />
       </el-menu>
     </el-drawer>
@@ -96,21 +96,21 @@ async function signOut() {
     <div class="workspace-body">
       <header class="topbar">
         <el-button text circle aria-label="展开或收起导航" @click="mobile ? drawer = true : collapsed = !collapsed">
-          <el-icon :size="20"><Expand v-if="collapsed || mobile" /><Fold v-else /></el-icon>
+          <el-icon :size="20"><IconLayoutSidebarLeftExpand v-if="collapsed || mobile" /><IconLayoutSidebarLeftCollapse v-else /></el-icon>
         </el-button>
         <b>{{ mobile ? '学生选课系统' : '教务管理工作台' }}</b>
         <QuickSearch />
         <NotificationCenter />
         <el-dropdown trigger="click">
           <button class="profile-menu" type="button" aria-label="账户菜单">
-            <el-avatar :size="34" :src="account?.icon?.startsWith('/static/') ? account.icon : ''" :icon="User" />
-            <span>{{ account?.nickName || account?.loginName }}</span><el-icon><ArrowDown /></el-icon>
+            <el-avatar :size="34" :src="account?.icon?.startsWith('/static/') ? account.icon : ''" :icon="IconUser" />
+            <span>{{ account?.nickName || account?.loginName }}</span><el-icon><IconChevronDown /></el-icon>
           </button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item :icon="User" @click="router.push('/home/profile')">个人资料</el-dropdown-item>
-              <el-dropdown-item :icon="Lock" @click="router.push('/home/password')">修改密码</el-dropdown-item>
-              <el-dropdown-item divided :icon="SwitchButton" @click="signOut">退出登录</el-dropdown-item>
+              <el-dropdown-item :icon="IconUser" @click="router.push('/home/profile')">个人资料</el-dropdown-item>
+              <el-dropdown-item :icon="IconLock" @click="router.push('/home/password')">修改密码</el-dropdown-item>
+              <el-dropdown-item divided :icon="IconLogout" @click="signOut">退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -119,11 +119,11 @@ async function signOut() {
         <div v-for="tab in tabs" :key="tab.to" :class="{ current: route.fullPath === tab.to }">
           <router-link :to="tab.to">{{ tab.title }}</router-link>
           <button v-if="tab.to !== '/home'" type="button" :aria-label="'关闭' + tab.title" @click="closeTab(tab.to)">
-            <el-icon><Close /></el-icon>
+            <el-icon><IconX /></el-icon>
           </button>
         </div>
         <el-dropdown trigger="click" class="tab-options">
-          <el-button text aria-label="标签页操作">页面操作<el-icon><ArrowDown /></el-icon></el-button>
+          <el-button text aria-label="标签页操作">页面操作<el-icon><IconChevronDown /></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item @click="refreshTab">刷新当前页</el-dropdown-item>
