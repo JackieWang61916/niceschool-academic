@@ -26,6 +26,10 @@ export async function request<T = ApiResponse>(url: string, options: RequestInit
   headers.set('X-Requested-With', 'XMLHttpRequest')
   const response = await fetch(url, {
     ...options, headers, credentials: 'same-origin', redirect: 'manual', cache: 'no-store',
+  }).catch(() => {
+    throw new ApiError(options.method === 'POST'
+      ? '网络中断，提交结果尚未确认。请先核对当前记录再决定是否重试。'
+      : '连接失败，请检查网络后重试', 0)
   })
   // Shiro redirects expired sessions to the public portal, even on a write.
   const redirect = response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)

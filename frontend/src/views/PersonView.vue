@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { inject } from 'vue'
+import { drawerKey, useUnsaved } from '../composables/unsaved'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -12,10 +14,11 @@ import LoadError from '../components/LoadError.vue'
 
 const route = useRoute()
 const router = useRouter()
-const teacher = route.params.kind === 'teachers'
+const drawer = inject(drawerKey, null)
+const teacher = (drawer?.kind || route.params.kind) === 'teachers'
 const kind = teacher ? '教师' : '学生'
-const create = route.params.action === 'new'
-const readonly = route.params.action === 'detail'
+const create = !drawer && route.params.action === 'new'
+const readonly = (drawer?.mode || route.params.action) === 'detail'
 const title = readonly ? kind + '详情' : (create ? '录入' : '编辑') + kind
 const back = teacher ? '/home/teachers' : '/home/students'
 const row = ref<Person>({
@@ -28,13 +31,18 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const pickerKey = ref(0)
+const { accept, check } = useUnsaved(() => readonly ? null : [row.value, affiliations.value, !!password.value], () => busy.value)
+async function cancel() {
+  if (!drawer) return router.push(back)
+  if (await check()) drawer.close()
+}
 async function load() {
   loading.value = true
   error.value = ''
   try {
     options.value = await politics()
     if (!create) {
-      const id = Number(route.query.id)
+      const id = Number(drawer?.id ?? route.query.id)
       if (!Number.isInteger(id) || id <= 0) throw new Error('请从人员列表选择需要查看的记录')
       row.value = await person(teacher, id)
       if (!teacher && row.value.classid) {
@@ -42,6 +50,7 @@ async function load() {
         if (item) affiliations.value = { did: item.did, mid: item.mid, gid: item.gid, classid: item.classid }
       }
     }
+    accept()
   } catch (err) { error.value = err instanceof Error ? err.message : '档案信息获取失败' }
   finally { loading.value = false }
 }
@@ -76,7 +85,10 @@ async function submit() {
     password.value = ''
     if (create) await ElMessageBox.alert(message, '建档成功', { confirmButtonText: '查看名单', showClose: false })
     else ElMessage.success(message)
-    await router.replace(back)
+    busy.value = false
+    accept()
+    if (drawer) drawer.close(true)
+    else await router.replace(back)
   } catch (err) { report(err) }
   finally { busy.value = false }
 }
@@ -85,7 +97,7 @@ async function submit() {
 <template>
   <div class="page-shell editor">
     <PageTitle :group="kind + '管理'" :title="title">
-      <el-button :disabled="busy" @click="router.push(back)">返回名单</el-button>
+      <el-button :disabled="busy" @click="cancel">{{ drawer ? '关闭' : '返回名单' }}</el-button>
     </PageTitle>
     <LoadError v-if="error" :message="error" @retry="load" />
     <el-card v-else v-loading="loading" shadow="never">

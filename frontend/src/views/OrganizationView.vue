@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -19,6 +20,7 @@ const text = ref('')
 const applied = shallowRef<OrgRow>({})
 const { rows, page, limit, total, problem, loading, search, load } =
   useList(paging => getOrganizations(level, { ...paging, ...applied.value }))
+rememberFilters({ page, limit, selected, text, applied })
 const dialog = ref(false)
 const saving = ref(false)
 const id = ref<number>()

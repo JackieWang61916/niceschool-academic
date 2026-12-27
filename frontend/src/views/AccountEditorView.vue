@@ -19,7 +19,7 @@ const { editing, loading, saving, problem, load, persist, back } = useEditor('us
     form.value = result.account
     selected.value = result.account.roles.map(role => role.id)
   }
-})
+}, () => [form.value, selected.value, !!password.value])
 function submit() {
   if (!form.value.loginName || !selected.value.length) return ElMessage.warning('请填写登录名并至少选择一个角色')
   if (!editing && password.value.length < 6) return ElMessage.warning('初始密码至少需要 6 位')
@@ -55,7 +55,7 @@ function submit() {
         </el-form-item>
         <div class="actions wide">
           <el-button type="primary" native-type="submit" :loading="saving">保存</el-button>
-          <el-button @click="back">取消</el-button>
+          <el-button @click="back()">取消</el-button>
         </div>
       </el-form>
     </el-card>

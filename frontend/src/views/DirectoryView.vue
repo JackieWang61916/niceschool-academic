@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import EditorDrawer from '../components/EditorDrawer.vue'
+import PersonView from './PersonView.vue'
+import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
@@ -28,6 +31,14 @@ const selection = ref<OrgPath>({})
 const filters = ref<Fields>({})
 const { rows, page, limit, total, problem, loading, load, search } =
   useList(paging => directory(teachers, withdrawn, { ...paging, ...filters.value }))
+rememberFilters({ page, limit, login, name, selection, filters })
+const panel = ref<{ id: number; mode: 'detail' | 'edit' }>()
+const updated = ref<number>()
+async function closePanel(saved: boolean) {
+  const id = panel.value?.id
+  panel.value = undefined
+  if (saved) { updated.value = id; await load() }
+}
 function filter(reset = false) {
   if (reset) {
     login.value = name.value = ''
@@ -59,7 +70,8 @@ function filter(reset = false) {
     <el-card shadow="never">
       <div class="table-head"><b>{{ withdrawn ? '退学记录' : kind + '列表' }}</b><small class="muted">共 {{ total }} 条</small></div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else v-loading="loading" :data="rows" stripe empty-text="暂无符合条件的记录">
+      <el-table v-else v-loading="loading" :data="rows"
+                :row-class-name="({row}: {row: {tid?:number; sid?:number}}) => updated && (row.tid ?? row.sid) === updated ? 'saved-row' : ''" stripe empty-text="暂无符合条件的记录">
         <el-table-column :prop="loginKey" :label="number" min-width="115" />
         <el-table-column :prop="nameKey" label="姓名" min-width="100" />
         <el-table-column :prop="teachers ? 'tgender' : 'sgender'" label="性别" width="80" />
@@ -81,8 +93,8 @@ function filter(reset = false) {
         </template>
         <el-table-column v-else label="操作" :width="teachers ? 116 : 192" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="$router.push({path: path + '/detail', query: {id: row.tid ?? row.sid}})">查看</el-button>
-            <el-button link type="primary" @click="$router.push({path: path + '/edit', query: {id: row.tid ?? row.sid}})">编辑</el-button>
+            <el-button link type="primary" @click="panel = { mode: 'detail', id: row.tid ?? row.sid }">查看</el-button>
+            <el-button link type="primary" @click="panel = { mode: 'edit', id: row.tid ?? row.sid }">编辑</el-button>
             <el-button v-if="!teachers" link type="primary" @click="$router.push({path:'/home/grades',query:{mode:'detail',stuid:row.stuid}})">成绩</el-button>
             <el-button v-if="!teachers && can('sys:user:lock')" link type="danger"
                        @click="$router.push({path: '/home/withdraw', query: { stuid: row.stuid }})">退学</el-button>
@@ -91,5 +103,7 @@ function filter(reset = false) {
       </el-table>
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
+    <EditorDrawer v-if="panel" :editor="PersonView" :kind="teachers ? 'teachers' : 'students'" :id="panel.id"
+                  :mode="panel.mode" :title="kind + (panel.mode === 'detail' ? '详情' : '资料编辑')" @closed="closePanel" />
   </div>
 </template>

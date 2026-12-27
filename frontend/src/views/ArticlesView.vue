@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
+import { useUnsaved } from '../composables/unsaved'
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
@@ -20,6 +22,7 @@ const subject = news ? '新闻' : '主观教评'
 const title = create ? (news ? '发布新闻' : '主观教评') : subject + '管理'
 const { rows, total, loading, problem, load, page, limit } = useList(
   paging => getArticles(news, { ...paging }), !create)
+rememberFilters({ page, limit })
 const newDraft = (): Article => ({
   title: '', content: '', author: student ? session.value!.account.loginName : '',
 })
@@ -28,9 +31,17 @@ const editing = ref(create)
 const saving = ref(false)
 const preview = ref<Article>()
 const ready = computed(() => !!(draft.value.title.trim() && draft.value.content.trim() && draft.value.author.trim()))
+const { accept, check } = useUnsaved(() => editing.value ? draft.value : null, () => saving.value)
+accept()
+async function cancel() {
+  if (!await check()) return
+  editing.value = false
+  accept()
+}
 function edit(item?: Article) {
   draft.value = item ? { ...item } : newDraft()
   editing.value = true
+  accept()
 }
 async function save() {
   if (!ready.value || saving.value) return
@@ -43,6 +54,7 @@ async function save() {
       await load(draft.value.id ? page.value : 1)
     }
     draft.value = newDraft()
+    accept()
   } catch (error) { report(error) }
   finally { saving.value = false }
 }
@@ -62,7 +74,7 @@ async function remove(item: Article) {
   <div class="page-shell">
     <PageTitle :group="news ? '校园新闻' : '教评管理'" :title="title">
       <el-button v-if="!editing" type="primary" :icon="Plus" @click="edit()">新增{{ subject }}</el-button>
-      <el-button v-else-if="!create" :disabled="saving" @click="editing = false">返回列表</el-button>
+      <el-button v-else-if="!create" :disabled="saving" @click="cancel">返回列表</el-button>
     </PageTitle>
     <div v-if="editing" class="post-editor">
       <el-card shadow="never">

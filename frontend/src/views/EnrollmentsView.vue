@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -25,15 +26,16 @@ const { rows, total, loading, problem, page, limit, load, search } = useList(
 const changing = ref<Enrollment>()
 const next = ref<number>()
 const busy = ref(false)
-watch(() => scope.value.classid, async classid => {
-  sid.value = undefined
+rememberFilters({ page, limit, scope, sid, sname, applied, hidden })
+watch(() => scope.value.classid, async (classid, previous) => {
+  if (previous != null) sid.value = undefined
   people.value = []
   if (!classid) return
   try {
     const options = await get<typeof people.value>('/selSt', { classid })
     if (scope.value.classid === classid) people.value = options
   } catch (err) { report(err) }
-})
+}, { immediate: true })
 function filter(clear = false) {
   if (clear) {
     scope.value = {}

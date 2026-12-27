@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { clearWorkspace, forgetScreen, screenFor } from '../composables/workspace'
+import { allowDiscard } from '../composables/unsaved'
 import { computed, ref, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { HomeFilled, Fold, Expand, Bell, School, SwitchButton, User, Lock, Close, ArrowDown } from '@element-plus/icons-vue'
 import { logout } from '../api/auth'
-import { confirmAction, report } from '../composables/list'
+import { report } from '../composables/list'
 import { navigation, pageFor } from '../router/pages'
 import { resetSession, session } from '../session'
 import NavItems from '../components/NavItems.vue'
@@ -32,6 +34,7 @@ watch(() => route.fullPath, path => {
   drawer.value = false
   const title = active.value?.title ?? '业务页面'
   document.title = title + ' · 学生选课系统'
+  if (path.startsWith('/home')) screenFor(path)
   if (path.startsWith('/home') && !tabs.value.some(tab => tab.to === path)) {
     tabs.value.push({ to: path, title })
   }
@@ -41,18 +44,22 @@ async function closeTab(to: string) {
   const i = tabs.value.findIndex(tab => tab.to === to)
   if (i < 1) return
   if (route.fullPath === to && await router.push(tabs.value[i - 1].to)) return
+  forgetScreen(to)
   tabs.value.splice(i, 1)
 }
 async function closeOtherTabs(all: boolean) {
   if (all && route.path !== '/home' && await router.push('/home')) return
+  for (const tab of tabs.value) if (tab.to !== '/home' && tab.to !== route.fullPath) forgetScreen(tab.to)
   tabs.value = tabs.value.filter(tab => tab.to === '/home' || tab.to === route.fullPath)
 }
 async function refreshTab() {
-  if (await confirmAction('刷新后会丢弃未保存的内容，确定继续吗？')) viewVersion.value++
+  if (await allowDiscard()) viewVersion.value++
 }
 async function signOut() {
   try {
+    if (!await allowDiscard()) return
     await logout()
+    clearWorkspace()
     resetSession()
     await router.replace('/login')
   } catch (error) { report(error) }

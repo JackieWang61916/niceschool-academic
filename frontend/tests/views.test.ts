@@ -105,6 +105,7 @@ it('身份不符时不请求学生个人成绩，返回工作台', async () => {
 it('主观教评作者不可编辑且 Markdown 不允许脚本或事件处理器', async () => {
   session.value = client
   await go('/home/evaluations?mode=subjective')
+  await wait(() => !!main().querySelector('textarea'))
   const textarea = main().querySelector('textarea')!
   expect(main().querySelector('input[readonly]')?.getAttribute('readonly')).not.toBeNull()
   textarea.value = '**课堂建议** <img src="x" onerror="bad()"><script>bad()</script>'
@@ -112,6 +113,14 @@ it('主观教评作者不可编辑且 Markdown 不允许脚本或事件处理器
   await nextTick()
   expect(main().querySelector('.markdown strong')?.textContent).toBe('课堂建议')
   expect(main().querySelector('.markdown [onerror],.markdown script')).toBeNull()
+  const move = router.push('/home/evaluations')
+  await wait(() => !!button(document, '取消'))
+  button(document, '取消').click()
+  await move
+  expect(router.currentRoute.value.query.mode).toBe('subjective')
+  textarea.value = ''
+  textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
 })
 it('客观教评完整加载所有题目，漏答时禁止提交', async () => {
   session.value = client
@@ -123,4 +132,25 @@ it('客观教评完整加载所有题目，漏答时禁止提交', async () => {
   for (const group of document.querySelectorAll('fieldset')) group.querySelector('input')!.click()
   await wait(() => !button(document, '提交评价').disabled)
   button(document, '取消').click()
-})
+  await wait(() => !!document.querySelector('.el-message-box'))
+  button(document.querySelector('.el-message-box')!, '确定').click()
+  await wait(() => !document.querySelector('.el-message-box'))
+}, 12000)
+
+it('从人员名单查看详情、切换标签后保留筛选', async () => {
+  session.value = { ...client, account: { ...account, roles: [{id:'admin', name:'管理员'}] } }
+  responses['/selStudent'] = { count: 1, data: [{sid: 8, sname: '学生甲', stuid: 'S1'}] }
+  await go('/home/students')
+  const input = main().querySelector('input[placeholder="输入姓名"]') as HTMLInputElement
+  input.value = '学生甲'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  button(main(), '查询').click()
+  await wait(() => !!button(main(), '查看'))
+  button(main(), '查看').click()
+  await wait(() => !!document.querySelector('.edit-drawer'))
+  expect(router.currentRoute.value.path).toBe('/home/students')
+  await go('/home/teachers')
+  await go('/home/students')
+  expect((main().querySelector('input[placeholder="输入姓名"]') as HTMLInputElement).value).toBe('学生甲')
+  expect(requests.mock.calls.some(([url]) => url.includes('/selStudent?') && new URLSearchParams(url.split('?')[1]).get('sname') === '学生甲')).toBe(true)
+}, 12000)

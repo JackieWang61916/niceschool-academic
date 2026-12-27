@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
@@ -9,6 +10,7 @@ import ListPager from '../components/ListPager.vue'
 import LoadError from '../components/LoadError.vue'
 
 const { rows, page, limit, total, problem, loading, load } = useList(paging => questions({ ...paging }))
+rememberFilters({ page, limit })
 const visible = ref(false)
 const id = ref<number>()
 const text = ref('')

@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { School, User, Lock, Key, Refresh } from '@element-plus/icons-vue'
 import { login } from '../api/auth'
-import { resetSession } from '../session'
+import { resumePath } from '../composables/workspace'
+import { resetSession, refreshSession } from '../session'
 
 const router = useRouter()
 const username = ref('')
@@ -28,7 +29,8 @@ async function submit() {
     const result = await login(username.value.trim(), password.value, code.value.trim(), rememberMe.value)
     if (!result.success) throw new Error(result.message || '登录失败')
     resetSession()
-    await router.replace('/home')
+    const user = await refreshSession()
+    await router.replace(resumePath(user.account.id))
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败，请稍后重试'
     refreshCaptcha()

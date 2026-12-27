@@ -1,7 +1,9 @@
-import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import { getCurrentInstance, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ApiError, type ListResult } from '../api/http'
 
+import { useRoute } from 'vue-router'
+import { restoreScroll } from './workspace'
 export interface Paging { page: number; limit: number }
 
 export function report(error: unknown) {
@@ -22,6 +24,7 @@ export async function confirmAction(message: string, title = '确认操作') {
 
 // Keep only the last requested page. A slower, older filter must never overwrite the new rows.
 export function useList<T>(fetchPage: (paging: Paging) => Promise<ListResult<T>>, auto = true) {
+  const path = getCurrentInstance() ? useRoute()?.fullPath : undefined
   const rows = shallowRef<T[]>([])
   const total = ref(0)
   const page = ref(1)
@@ -44,6 +47,7 @@ export function useList<T>(fetchPage: (paging: Paging) => Promise<ListResult<T>>
       if (next > last) return load(last, size)
       rows.value = data.data
       total.value = data.count
+      if (path) void restoreScroll(path)
     } catch (error) {
       if (versionAtStart !== version) return
       rows.value = []

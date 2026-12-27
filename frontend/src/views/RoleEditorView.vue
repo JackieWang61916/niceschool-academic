@@ -12,7 +12,7 @@ const tree = ref<InstanceType<typeof ElTree>>()
 const { editing, loading, saving, problem, load, persist, back } = useEditor('role', async id => {
   editor.value = await getRoleEditor(id)
   menus.value = menuTree(editor.value.menus)
-})
+}, () => [editor.value?.name, editor.value?.remarks, editor.value?.menuIds])
 function submit() {
   const value = editor.value
   if (!value?.name.trim() || !tree.value) return ElMessage.warning('请填写角色名称')
@@ -39,7 +39,7 @@ function submit() {
         </el-tree>
         <div class="actions">
           <el-button type="primary" native-type="submit" :loading="saving">保存授权</el-button>
-          <el-button @click="back">取消</el-button>
+          <el-button @click="back()">取消</el-button>
         </div>
       </el-form>
     </el-card>

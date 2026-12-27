@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -35,6 +36,7 @@ const draft = ref<Draft>({})
 const occupied = ref(0)
 const { rows, page, total, limit, loading, problem, load, search } =
   useList(paging => courseRows(url, { ...paging, ...applied.value }))
+rememberFilters({ page, limit, filters, applied, hidden })
 const state = (row: Course) => courseState(row, selected.value, !admin)
 const stateType = (value: string) => {
   if (value === '已满') return 'warning'

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -25,6 +26,7 @@ const filter = ref<Filter>({})
 const applied = ref<Filter>({})
 const { rows, page, limit, total, loading, problem, load } = useList(
   paging => getTeacherGrades({ ...applied.value, ...paging }, review))
+rememberFilters({ page, limit, filter, applied, hidden })
 const drafts = reactive<Record<number, Draft>>({})
 const pending = computed(() => rows.value.filter(row => {
   const draft = drafts[row.scid]

@@ -14,7 +14,7 @@ const { editing, loading, saving, problem, load, persist, back } = useEditor('me
   if (!id) return
   const { name, icon, bgColor, href, isShow, sort, permission } = await getMenuEditor(id)
   form.value = { id, name, icon, bgColor, href, isShow, sort, permission }
-})
+}, () => form.value)
 function submit() {
   const item = form.value
   if (!item.name.trim()) return ElMessage.warning('请填写菜单名称')
@@ -43,7 +43,7 @@ function submit() {
         <el-form-item label="导航显示"><el-switch v-model="form.isShow" active-text="显示" inactive-text="隐藏" /></el-form-item>
         <div class="actions wide">
           <el-button type="primary" :loading="saving" native-type="submit">保存</el-button>
-          <el-button @click="back">取消</el-button>
+          <el-button @click="back()">取消</el-button>
         </div>
       </el-form>
     </el-card>

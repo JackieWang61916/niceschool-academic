@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clearWorkspace } from '../composables/workspace'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -40,6 +41,7 @@ async function save() {
     if (password) {
       await changePassword(oldPwd.value, newPwd.value, confirmPwd.value)
       oldPwd.value = newPwd.value = confirmPwd.value = ''
+      clearWorkspace()
       resetSession()
       ElMessage.success('密码已修改，请重新登录')
       await router.replace('/login')

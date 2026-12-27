@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -31,6 +32,7 @@ const { rows, page, total, limit, problem, loading, load, search } = useList<Gra
   if (detail && !stuid) throw new Error('缺少学生学号，请从学生列表查看成绩')
   return getGrades(term.value!, detail ? stuid : undefined)
 })
+rememberFilters({ page, limit, scope, filters, applied, term })
 function scopeChanged(key: OrgKey, row?: OrgRow) {
   const index = levels.findIndex(level => level.id === key)
   for (const level of levels.slice(index)) delete filters.value[level.name]

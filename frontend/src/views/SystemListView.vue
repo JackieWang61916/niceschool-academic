@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { rememberFilters } from '../composables/workspace'
+import EditorDrawer from '../components/EditorDrawer.vue'
+import { computed, ref, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus, Refresh, Search, Delete } from '@element-plus/icons-vue'
@@ -16,6 +18,19 @@ import LoadError from '../components/LoadError.vue'
 const router = useRouter()
 const { path } = useRoute()
 const kind = path === '/home/users' ? 'user' : path === '/home/roles' ? 'role' : 'menu'
+const editors = {
+  user: defineAsyncComponent(() => import('./AccountEditorView.vue')),
+  role: defineAsyncComponent(() => import('./RoleEditorView.vue')),
+  menu: defineAsyncComponent(() => import('./MenuEditorView.vue')),
+}
+const editId = ref('')
+const updatedId = ref('')
+async function closeEditor(saved: boolean) {
+  const id = editId.value
+  editId.value = ''
+  if (saved && permitted('list')) { updatedId.value = id; await load() }
+  if (saved && !permitted('list')) await router.replace('/home')
+}
 const label = { user: '用户', role: '角色', menu: '权限' }[kind]
 const permitted = (action: string) => can('sys:' + kind + ':' + action)
 const hasActions = computed(() => permitted('edit') || permitted('delete') ||
@@ -36,6 +51,7 @@ const { rows, page, limit, total, problem, loading, load, search } = useList<Ite
   const data = await getMenus()
   return { code: 0, count: data.length, data }
 })
+rememberFilters({ page, limit, key, type, applied, expanded })
 function filter(reset = false) {
   if (reset) type.value = key.value = ''
   applied.value = { s_type: type.value, s_key: key.value.trim() }
@@ -97,7 +113,8 @@ async function lock(row: Account) {
     </el-card>
     <el-card shadow="never">
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else :key="String(expanded)" row-key="id" :data="rows" v-loading="loading" :stripe="kind !== 'menu'"
+      <el-table v-else :key="String(expanded)" row-key="id" :data="rows"
+                :row-class-name="({row}: {row: {id: string}}) => row.id === updatedId ? 'saved-row' : ''" v-loading="loading" :stripe="kind !== 'menu'"
                 :default-expand-all="expanded" empty-text="暂无匹配的记录"
                 @selection-change="(items: Item[]) => selected = items.map(item => item.id)">
         <el-table-column v-if="kind !== 'menu' && permitted('delete')" type="selection" :selectable="deletable" width="46" />
@@ -135,7 +152,7 @@ async function lock(row: Account) {
             <el-button v-if="kind === 'menu' && permitted('add')" link type="primary"
                        @click="router.push({path: path + '/new', query: {parentId: row.id}})">加子项</el-button>
             <el-button v-if="permitted('edit')" link type="primary"
-                       @click="router.push({path: path + '/edit', query: {id: row.id}})">编辑</el-button>
+                       @click="editId = row.id">编辑</el-button>
             <el-button v-if="kind === 'user' && permitted('lock')" link type="primary"
                        :disabled="busy || row.id === session?.account.id" @click="lock(row as Account)">{{ row.locked ? '启用' : '锁定' }}</el-button>
             <el-button v-if="permitted('delete')" link type="danger" :disabled="busy || !deletable(row as Item)" @click="remove([row.id])">删除</el-button>
@@ -144,5 +161,7 @@ async function lock(row: Account) {
       </el-table>
       <ListPager v-if="kind !== 'menu'" :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
+    <EditorDrawer v-if="editId" :editor="editors[kind]" :kind="kind" :id="editId" mode="edit"
+                  :title="'编辑' + label" @closed="closeEditor" />
   </div>
 </template>

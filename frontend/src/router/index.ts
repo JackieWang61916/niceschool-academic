@@ -4,6 +4,7 @@ import { ApiError } from '../api/http'
 import { refreshSession, resetSession, session } from '../session'
 import { allowed, pageFor, resolveEntry } from './pages'
 
+import { markInterrupted, rememberScroll, restoreScroll } from '../composables/workspace'
 const portal = () => import('../views/PortalView.vue')
 
 // Old bookmarks and URLs stored in sys_menu use the same mapping as the Vue sidebar.
@@ -59,10 +60,12 @@ export const router = createRouter({
 })
 
 router.afterEach(to => {
+  if (!to.meta.public) void restoreScroll(to.fullPath)
   if (to.meta.public) document.title = '学生选课系统'
 })
 
-router.beforeEach(async to => {
+router.beforeEach(async (to, from) => {
+  rememberScroll(from.fullPath)
   if (to.meta.public) return true
   try {
     const user = session.value ?? await refreshSession()
@@ -81,6 +84,7 @@ router.beforeEach(async to => {
 
 window.addEventListener('session-expired', () => {
   const wasActive = !!session.value
+  markInterrupted(router.currentRoute.value.fullPath)
   resetSession()
   if (wasActive) {
     ElMessage.warning('登录已过期，请重新登录')
