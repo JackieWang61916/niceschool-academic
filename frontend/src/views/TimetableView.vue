@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { dashboard, timeLabel, type Desk, type Slot } from '../api/workspace'
@@ -10,10 +11,13 @@ import LoadError from '../components/LoadError.vue'
 const teacher = can('教师') && (!can('学生') || useRoute().query.as === 'teacher')
 const data = ref<Desk>()
 const issue = ref('')
+const loading = ref(false)
 async function load() {
   issue.value = ''
+  loading.value = true
   try { data.value = await dashboard(teacher ? '教师' : '学生') }
   catch (e) { issue.value = e instanceof Error ? e.message : '课表获取失败' }
+  finally { loading.value = false }
 }
 onMounted(load)
 </script>
@@ -25,11 +29,13 @@ onMounted(load)
       </el-button>
     </PageTitle>
     <LoadError :message="issue" @retry="load" />
-    <el-card v-if="data" shadow="never">
+    <el-skeleton v-if="loading" animated :rows="6" />
+    <el-card v-else-if="data" shadow="never">
       <h2 class="section-title">周课表</h2>
       <WeekGrid v-if="data.slots?.length" :items="data.slots" :today="data.today" />
       <h2 class="section-title" style="margin-top:16px">课程明细</h2>
-      <el-table :data="data.slots" stripe empty-text="本学期暂无课程">
+      <el-table :data="data.slots" stripe>
+        <template #empty><EmptyState description="本学期暂无课程" /></template>
         <el-table-column prop="cname" label="课程" min-width="145" />
         <el-table-column :prop="teacher ? 'classname' : 'tname'" :label="teacher ? '班级' : '教师'" min-width="120" />
         <el-table-column label="时间与教室" min-width="195"><template #default="{row}">{{ timeLabel(row as Slot) }}</template></el-table-column>

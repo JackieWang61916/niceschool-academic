@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { rememberFilters } from '../composables/workspace'
 import EditorDrawer from '../components/EditorDrawer.vue'
 import { computed, ref, defineAsyncComponent } from 'vue'
@@ -96,27 +98,30 @@ async function lock(row: Account) {
       <el-button v-if="permitted('add')" type="primary" :icon="IconPlus" @click="router.push(path + '/new')">新增{{ label }}</el-button>
     </PageTitle>
     <el-card v-if="kind !== 'menu'" shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="filter()">
-        <el-form-item label="关键词">
-          <el-input v-model="key" clearable :placeholder="kind === 'user' ? '登录名、邮箱或手机号' : '输入角色名称'" />
-        </el-form-item>
-        <el-form-item v-if="kind === 'user'" label="账号类型">
-          <el-select v-model="type" clearable placeholder="全部账号">
-            <el-option value="admin" label="后台用户" /><el-option value="page" label="前台用户" />
-          </el-select>
-        </el-form-item>
-        <div class="actions">
-          <el-button :icon="IconSearch" type="primary" native-type="submit">查询</el-button>
-          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="filter()">
+          <el-form-item label="关键词">
+            <el-input v-model="key" clearable :placeholder="kind === 'user' ? '登录名、邮箱或手机号' : '输入角色名称'" />
+          </el-form-item>
+          <el-form-item v-if="kind === 'user'" label="账号类型">
+            <el-select v-model="type" clearable placeholder="全部账号">
+              <el-option value="admin" label="后台用户" /><el-option value="page" label="前台用户" />
+            </el-select>
+          </el-form-item>
+          <div class="actions">
+            <el-button :icon="IconSearch" type="primary" native-type="submit">查询</el-button>
+            <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <LoadError v-if="problem" :message="problem" @retry="load()" />
       <el-table v-else :key="String(expanded)" row-key="id" :data="rows"
-                :row-class-name="({row}: {row: {id: string}}) => row.id === updatedId ? 'saved-row' : ''" v-loading="loading" :stripe="kind !== 'menu'"
-                :default-expand-all="expanded" empty-text="暂无匹配的记录"
+                :row-class-name="({row}: {row: {id: string}}) => row.id === updatedId ? 'saved-row' : ''" :aria-busy="loading" v-loading="loading" :stripe="kind !== 'menu'"
+                :default-expand-all="expanded"
                 @selection-change="(items: Item[]) => selected = items.map(item => item.id)">
+        <template #empty><EmptyState description="暂无匹配的记录" :loading="loading" /></template>
         <el-table-column v-if="kind !== 'menu' && permitted('delete')" type="selection" :selectable="deletable" width="46" />
         <template v-if="kind === 'user'">
           <el-table-column prop="loginName" label="登录名" min-width="134" />

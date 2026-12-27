@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { IconPlus, IconRefresh } from '../icons'
@@ -85,7 +86,8 @@ async function activate(target: CalendarRow) {
         </div>
       </el-card>
       <el-card shadow="never">
-        <el-table v-loading="loading" :data="rows" empty-text="还没有学期" stripe>
+        <el-table :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+          <template #empty><EmptyState description="还没有学期" :loading="loading" /></template>
           <el-table-column label="校历学期" min-width="224"><template #default="{row}">
             <b>{{ row.name }}</b> <el-tag v-if="row.isCurrent">当前</el-tag>
             <div class="muted">{{ row.startDate ? row.startDate + ' 至 ' + row.endDate : '未设置日期' }}</div>

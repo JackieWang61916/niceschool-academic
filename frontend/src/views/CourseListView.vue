@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { computed, onMounted, ref } from 'vue'
@@ -132,27 +134,30 @@ async function act(row: Course) {
     <el-alert v-if="desk && closed" type="warning" :title="desk.term.name + '选退课未开放'" :closable="false" />
     <LoadError :message="issue" @retry="loadOptions" />
     <el-card shadow="never" :class="{ pinned: enrolling }">
-      <el-form class="filters" label-position="top" @submit.prevent="filter()">
-        <el-tag v-if="filters.cid">课程 {{ filters.cid }} · 重置可查看全部</el-tag>
-        <el-form-item label="课程名称"><el-input v-model.trim="filters.cname" clearable placeholder="输入课程名称" /></el-form-item>
-        <el-form-item v-if="enrolling" label="课程类型">
-          <el-select v-model="filters.ctname" clearable placeholder="全部类型">
-            <el-option v-for="item in types" :key="item.ctname" :value="item.ctname" />
-          </el-select>
-        </el-form-item>
-        <div class="actions">
-          <el-checkbox v-if="enrolling" v-model="filters.available" @change="filter()">只看可选课程</el-checkbox>
-          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
-          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="filter()">
+          <el-tag v-if="filters.cid">课程 {{ filters.cid }} · 重置可查看全部</el-tag>
+          <el-form-item label="课程名称"><el-input v-model.trim="filters.cname" clearable placeholder="输入课程名称" /></el-form-item>
+          <el-form-item v-if="enrolling" label="课程类型">
+            <el-select v-model="filters.ctname" clearable placeholder="全部类型">
+              <el-option v-for="item in types" :key="item.ctname" :value="item.ctname" />
+            </el-select>
+          </el-form-item>
+          <div class="actions">
+            <el-checkbox v-if="enrolling" v-model="filters.available" @change="filter()">只看可选课程</el-checkbox>
+            <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+            <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head"><b>{{ dropping ? '可退课程' : '课程列表' }}</b><small class="muted">共 {{ total }} 条</small>
         <TableTools v-model:hidden="hidden" :title="title" :columns="columns" :rows="rows.map(displayRow)" />
       </div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else @cell-mouse-enter="showPreview" :data="rows" v-loading="loading" stripe :empty-text="dropping ? '暂无可退课程' : '暂无匹配的课程'">
+      <el-table v-else @cell-mouse-enter="showPreview" :data="rows" :aria-busy="loading" v-loading="loading" stripe>
+        <template #empty><EmptyState :description="dropping ? '暂无可退课程' : '暂无匹配的课程'" :loading="loading" /></template>
         <el-table-column v-if="!hidden.includes('cid')" prop="cid" label="编号" width="84" sortable />
         <el-table-column v-if="!hidden.includes('cname')" prop="cname" label="课程名称" min-width="160" />
         <el-table-column v-if="enrolling && !hidden.includes('tname')" prop="tname" label="教学班 · 教师" min-width="145">

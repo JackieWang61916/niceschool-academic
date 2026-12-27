@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { onMounted, ref, shallowRef, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { IconCheck, IconRefresh, IconSearch } from '../icons'
@@ -66,19 +68,21 @@ async function submit() {
       <el-button :icon="IconRefresh" :disabled="loading" @click="load()">刷新</el-button>
     </PageTitle>
     <el-card shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="query()">
-        <el-form-item label="校历学期"><el-select v-model="filters.termId" clearable placeholder="全部学期">
-          <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
-        </el-select></el-form-item>
-        <el-form-item label="申请类别"><el-select v-model="filters.kind" clearable placeholder="全部类别">
-          <el-option value="grade" label="成绩发布" /><el-option value="correction" label="成绩更正" />
-        </el-select></el-form-item>
-        <el-form-item label="关键词"><el-input v-model.trim="filters.keyword" placeholder="学号、姓名、课程或教师" clearable maxlength="80" /></el-form-item>
-        <div class="actions">
-          <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
-          <el-button @click="query(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="query()">
+          <el-form-item label="校历学期"><el-select v-model="filters.termId" clearable placeholder="全部学期">
+            <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
+          </el-select></el-form-item>
+          <el-form-item label="申请类别"><el-select v-model="filters.kind" clearable placeholder="全部类别">
+            <el-option value="grade" label="成绩发布" /><el-option value="correction" label="成绩更正" />
+          </el-select></el-form-item>
+          <el-form-item label="关键词"><el-input v-model.trim="filters.keyword" placeholder="学号、姓名、课程或教师" clearable maxlength="80" /></el-form-item>
+          <div class="actions">
+            <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
+            <el-button @click="query(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head">
@@ -89,7 +93,8 @@ async function submit() {
         </div>
       </div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else v-loading="loading" :data="rows" stripe @selection-change="selected = $event" empty-text="当前没有匹配的待复核成绩">
+      <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows" stripe @selection-change="selected = $event">
+        <template #empty><EmptyState description="当前没有匹配的待复核成绩" :loading="loading" /></template>
         <el-table-column type="selection" width="50" />
         <el-table-column label="学生" min-width="128"><template #default="{row}">
           <b>{{ row.sname }}</b><small>{{ row.stuid }}</small>

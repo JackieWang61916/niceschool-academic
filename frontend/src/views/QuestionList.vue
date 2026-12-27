@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { ref } from 'vue'
@@ -53,7 +54,8 @@ async function remove(elid: number) {
     </PageTitle>
     <el-card shadow="never">
       <LoadError :message="problem" @retry="load()" />
-      <el-table v-if="!problem" v-loading="loading" :data="rows" stripe empty-text="暂无教评题目">
+      <el-table v-if="!problem" :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+        <template #empty><EmptyState description="暂无教评题目" :loading="loading" /></template>
         <el-table-column prop="elid" label="编号" width="80" />
         <el-table-column prop="elcontent" label="题目内容" min-width="200" />
         <el-table-column label="操作" width="135" fixed="right">

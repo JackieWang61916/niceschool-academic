@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { currentTerm } from '../api/calendar'
 import type { Term } from '../api/workspace'
 import { useRoute } from 'vue-router'
@@ -180,10 +181,11 @@ async function remove(row: TeachingAssignment) {
       </el-card>
       <el-card shadow="never">
         <h2 class="section-title">授课安排</h2>
-        <el-empty v-if="!selected" description="选择教师后可查看课程、班级与上课时间" />
+        <EmptyState v-if="!selected" description="选择教师后可查看课程、班级与上课时间" />
         <LoadError v-else-if="problem" :message="problem" @retry="load()" />
         <template v-else>
-          <el-table :data="rows" v-loading="loading" stripe empty-text="该教师暂无授课安排">
+          <el-table :data="rows" :aria-busy="loading" v-loading="loading" stripe>
+            <template #empty><EmptyState description="该教师暂无授课安排" :loading="loading" /></template>
             <el-table-column prop="cname" label="课程" min-width="136" />
             <el-table-column prop="classname" label="班级" min-width="115" />
             <el-table-column prop="gname" label="年级" min-width="90" />
@@ -210,7 +212,8 @@ async function remove(row: TeachingAssignment) {
         </div>
       </el-form>
       <LoadError :message="people.problem.value" @retry="people.load()" />
-      <el-table v-if="!people.problem.value" :data="people.rows.value" v-loading="people.loading.value" stripe empty-text="没有匹配的在职教师">
+      <el-table v-if="!people.problem.value" :data="people.rows.value" :aria-busy="people.loading.value" v-loading="people.loading.value" stripe>
+        <template #empty><EmptyState description="没有匹配的在职教师" :loading="people.loading.value" /></template>
         <el-table-column prop="tchid" label="工号" min-width="120" />
         <el-table-column prop="tname" label="姓名" min-width="96" />
         <el-table-column label="操作" width="76" fixed="right">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { rememberFilters } from '../composables/workspace'
 import { useUnsaved } from '../composables/unsaved'
 import { currentTerm, calendarOptions, type CalendarOption } from '../api/calendar'
@@ -112,12 +113,13 @@ async function remove(item: Article) {
         <h2 class="section-title">{{ draft.title || '内容预览' }}</h2>
         <small class="muted">{{ draft.author }}</small>
         <MarkdownText v-if="draft.content" :text="draft.content" />
-        <el-empty v-else description="输入正文后可预览排版" />
+        <EmptyState v-else description="输入正文后可预览排版" />
       </el-card>
     </div>
     <el-card v-else shadow="never">
       <LoadError :message="problem" @retry="load()" />
-      <el-table v-if="!problem" v-loading="loading" :data="rows" stripe :empty-text="'暂无' + subject">
+      <el-table v-if="!problem" :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+        <template #empty><EmptyState :description="'暂无' + subject" :loading="loading" /></template>
         <el-table-column v-if="!news" prop="termName" label="校历学期" min-width="140" />
         <el-table-column prop="title" label="标题" min-width="190" />
         <el-table-column prop="author" label="作者" min-width="108" />

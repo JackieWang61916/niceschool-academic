@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from './EmptyState.vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { IconBell } from '../icons'
@@ -67,7 +68,7 @@ async function mark(item?: Notice, follow = false) {
         </div>
         <LoadError v-if="problem" :message="problem" @retry="load()" />
         <section v-else v-loading="loading">
-          <el-empty v-if="!rows.length && !loading" :description="onlyUnread ? '没有未读通知' : '暂时没有个人通知'" />
+          <EmptyState v-if="!rows.length && !loading" :description="onlyUnread ? '没有未读通知' : '暂时没有个人通知'" />
           <article v-for="item in rows" :key="item.id">
             <el-tag :type="item.readAt ? 'info' : 'primary'">{{ item.readAt ? '已读' : '未读' }}</el-tag>
             <small class="muted">{{ dateTime(item.createdAt) }}</small>

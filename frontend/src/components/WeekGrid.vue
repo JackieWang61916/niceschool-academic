@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { courseTone } from '../agenda'
 import { computed, onMounted, ref } from 'vue'
 import { getSchedule, type Schedule } from '../api/auth'
 import { weekdays, sameTime, describe, type Block, type Cell } from '../api/planner'
@@ -50,7 +51,7 @@ function drop(target: Cell) {
         <th scope="row">{{ compact ? period.schid : period.label }}</th>
         <td v-for="cell in period.days" :key="cell.target.wid" :class="{ active: cell.active, today: cell.today }"
             @dragover.prevent @drop.prevent="drop(cell.target)">
-          <component :is="editable ? 'button' : 'div'" class="lesson" v-for="item in cell.lessons"
+          <component :is="editable ? 'button' : 'div'" class="lesson" :class="courseTone(item.cid)" v-for="item in cell.lessons"
                      :key="item.tcsid" :draggable="!!editable" :title="cell.caption + ' · ' + item.cname + ' · ' + item.tname + ' · ' + item.classname"
                      @dragstart="dragging = item; $event.dataTransfer?.setData('text/plain', item.cname)" @dragend="dragging = undefined"
                      @click="editable && emit('move', item, cell.target)">
@@ -80,10 +81,11 @@ thead th:first-child { z-index:3; }
 .active { box-shadow:inset 0 0 0 2px var(--brand); }
 .lesson, .vacant { display:block; border:0; width:100%; padding:8px 4px; border-radius:7px; background:var(--brand-soft); color:var(--brand); overflow-wrap:anywhere; font:inherit; }
 .lesson small { display:block; margin-top:4px; font-size:12px; }
+.lesson:not(.ghost) { background:color-mix(in srgb,var(--tone) 10%,var(--surface)); color:var(--tone); }
 button { cursor:pointer; min-height:44px; }
 .vacant { color:var(--muted); background:transparent; }
 .vacant:disabled { background:var(--warning-soft); color:var(--warning); cursor:help; font-size:12px; }
-button:hover:enabled { background:var(--brand-line); }
+button:hover:enabled { box-shadow:inset 0 0 0 1px var(--brand); }
 .ghost { color:var(--success); background:var(--success-soft); border:1px dashed; }
 .clash { color:var(--danger); background:var(--danger-soft); }
 .compact table { min-width:276px; font-size:12px; }

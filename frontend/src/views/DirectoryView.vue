@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import EditorDrawer from '../components/EditorDrawer.vue'
 import PersonView from './PersonView.vue'
 import { rememberFilters } from '../composables/workspace'
@@ -57,21 +59,24 @@ function filter(reset = false) {
       </el-button>
     </PageTitle>
     <el-card shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="filter()">
-        <OrgPicker v-if="!teachers && !withdrawn" v-model="selection" :depth="4" />
-        <el-form-item :label="number"><el-input v-model="login" clearable :placeholder="'输入' + number" /></el-form-item>
-        <el-form-item label="姓名"><el-input v-model="name" clearable placeholder="输入姓名" /></el-form-item>
-        <div class="actions">
-          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
-          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="filters">
+        <el-form class="filters" label-position="top" @submit.prevent="filter()">
+          <OrgPicker v-if="!teachers && !withdrawn" v-model="selection" :depth="4" />
+          <el-form-item :label="number"><el-input v-model="login" clearable :placeholder="'输入' + number" /></el-form-item>
+          <el-form-item label="姓名"><el-input v-model="name" clearable placeholder="输入姓名" /></el-form-item>
+          <div class="actions">
+            <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+            <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head"><b>{{ withdrawn ? '退学记录' : kind + '列表' }}</b><small class="muted">共 {{ total }} 条</small></div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else v-loading="loading" :data="rows"
-                :row-class-name="({row}: {row: {tid?:number; sid?:number}}) => updated && (row.tid ?? row.sid) === updated ? 'saved-row' : ''" stripe empty-text="暂无符合条件的记录">
+      <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows"
+                :row-class-name="({row}: {row: {tid?:number; sid?:number}}) => updated && (row.tid ?? row.sid) === updated ? 'saved-row' : ''" stripe>
+        <template #empty><EmptyState description="暂无符合条件的记录" :loading="loading" /></template>
         <el-table-column :prop="loginKey" :label="number" min-width="115" />
         <el-table-column :prop="nameKey" label="姓名" min-width="100" />
         <el-table-column :prop="teachers ? 'tgender' : 'sgender'" label="性别" width="80" />

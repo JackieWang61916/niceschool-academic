@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { rememberFilters } from '../composables/workspace'
 import { useRoute } from 'vue-router'
 import { ref, watch } from 'vue'
@@ -87,20 +89,22 @@ async function remove(row: Enrollment) {
   <div class="page-shell">
     <PageTitle group="选课管理" title="学生选课管理" subtitle="按组织和学生查询选课记录，办理换课或退课。" />
     <el-card shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="filter()">
-        <OrgPicker v-model="scope" :depth="4" />
-        <el-form-item label="班内学生">
-          <el-select v-model="sid" :disabled="!scope.classid" filterable clearable placeholder="请先选择班级">
-            <el-option v-for="item in people" :key="item.sid" :value="item.sid" :label="item.sname + ' · ' + item.stuid" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="学生姓名"><el-input v-model="sname" placeholder="输入姓名" clearable /></el-form-item>
-        <el-checkbox v-model="pendingOnly">仅看待匹配教学班</el-checkbox>
-        <div class="actions">
-          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
-          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="filter()">
+          <OrgPicker v-model="scope" :depth="4" />
+          <el-form-item label="班内学生">
+            <el-select v-model="sid" :disabled="!scope.classid" filterable clearable placeholder="请先选择班级">
+              <el-option v-for="item in people" :key="item.sid" :value="item.sid" :label="item.sname + ' · ' + item.stuid" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="学生姓名"><el-input v-model="sname" placeholder="输入姓名" clearable /></el-form-item>
+          <el-checkbox v-model="pendingOnly">仅看待匹配教学班</el-checkbox>
+          <div class="actions">
+            <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+            <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head">
@@ -108,7 +112,8 @@ async function remove(row: Enrollment) {
         <TableTools v-model:hidden="hidden" title="学生选课管理" :columns="columns" :rows="rows" />
       </div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else :data="rows" stripe v-loading="loading" empty-text="暂无匹配的选课记录">
+      <el-table v-else :data="rows" stripe :aria-busy="loading" v-loading="loading">
+        <template #empty><EmptyState description="暂无匹配的选课记录" :loading="loading" /></template>
         <el-table-column v-if="!hidden.includes('scid')" prop="scid" label="编号" width="90" sortable />
         <el-table-column v-if="!hidden.includes('stuid')" prop="stuid" label="学号" min-width="110" />
         <el-table-column sortable v-if="!hidden.includes('sname')" prop="sname" label="学生" min-width="105" />

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { useDialogDraft } from '../composables/unsaved'
 import { rememberFilters } from '../composables/workspace'
 import { ref, shallowRef } from 'vue'
@@ -74,19 +76,22 @@ async function save() {
       <el-tabs :model-value="level.kind" @tab-change="router.push({path: '/home/organization', query: { tab: String($event) }})">
         <el-tab-pane v-for="tab in levels" :key="tab.kind" :name="tab.kind" :label="tab.title" />
       </el-tabs>
-      <el-form class="filters" label-position="top" @submit.prevent="filter()">
-        <OrgPicker v-model="selected" :key="pickerVersion" :depth="depth" />
-        <el-form-item :label="level.title + '名称'"><el-input v-model="text" clearable placeholder="输入完整名称" /></el-form-item>
-        <div class="actions">
-          <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
-          <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="filter()">
+          <OrgPicker v-model="selected" :key="pickerVersion" :depth="depth" />
+          <el-form-item :label="level.title + '名称'"><el-input v-model="text" clearable placeholder="输入完整名称" /></el-form-item>
+          <div class="actions">
+            <el-button type="primary" :icon="IconSearch" native-type="submit">查询</el-button>
+            <el-button :icon="IconRefresh" @click="filter(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head"><b>{{ level.title }}列表</b><small class="muted">共 {{ total }} 条</small></div>
       <LoadError :message="problem" @retry="load()" />
-      <el-table v-if="!problem" :data="rows" :row-key="level.id" v-loading="loading" stripe empty-text="没有符合条件的组织">
+      <el-table v-if="!problem" :data="rows" :row-key="level.id" :aria-busy="loading" v-loading="loading" stripe>
+        <template #empty><EmptyState description="没有符合条件的组织" :loading="loading" /></template>
         <el-table-column :prop="level.id" label="编号" width="86" />
         <el-table-column :prop="level.name" :label="level.title + '名称'" min-width="152" />
         <el-table-column v-for="parent in levels.slice(0, depth)" :key="parent.kind"

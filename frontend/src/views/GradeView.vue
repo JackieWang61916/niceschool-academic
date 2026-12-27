@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
@@ -81,34 +83,37 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
       </div>
     </el-card>
     <el-card shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="submit()">
-        <el-form-item label="校历学期">
-          <el-select v-model="filters.termId" clearable placeholder="全部校历学期" @change="!paged && submit()">
-            <el-option v-for="item in calendars" :key="item.id" :value="String(item.id)" :label="item.name" />
-          </el-select>
-        </el-form-item>
-        <template v-if="teacher">
-          <el-form-item label="工号"><el-input v-model="filters.tid" clearable placeholder="输入工号" /></el-form-item>
-          <el-form-item label="教师姓名"><el-input v-model="filters.tname" clearable placeholder="输入姓名" /></el-form-item>
-        </template>
-        <template v-else>
-          <OrgPicker v-if="all" v-model="scope" :depth="4" independent @change="scopeChanged" />
-          <el-form-item label="修读学期">
-            <el-select v-model="term" :clearable="all" placeholder="全部学期" @change="!all && submit()">
-              <el-option v-for="(label, index) in terms" :key="label" :value="index + 1" :label="label" />
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="submit()">
+          <el-form-item label="校历学期">
+            <el-select v-model="filters.termId" clearable placeholder="全部校历学期" @change="!paged && submit()">
+              <el-option v-for="item in calendars" :key="item.id" :value="String(item.id)" :label="item.name" />
             </el-select>
           </el-form-item>
-        </template>
-        <div class="actions">
-          <el-button type="primary" native-type="submit" :icon="IconSearch">查询</el-button>
-          <el-button :icon="IconRefresh" @click="submit(true)">重置</el-button>
-        </div>
-      </el-form>
+          <template v-if="teacher">
+            <el-form-item label="工号"><el-input v-model="filters.tid" clearable placeholder="输入工号" /></el-form-item>
+            <el-form-item label="教师姓名"><el-input v-model="filters.tname" clearable placeholder="输入姓名" /></el-form-item>
+          </template>
+          <template v-else>
+            <OrgPicker v-if="all" v-model="scope" :depth="4" independent @change="scopeChanged" />
+            <el-form-item label="修读学期">
+              <el-select v-model="term" :clearable="all" placeholder="全部学期" @change="!all && submit()">
+                <el-option v-for="(label, index) in terms" :key="label" :value="index + 1" :label="label" />
+              </el-select>
+            </el-form-item>
+          </template>
+          <div class="actions">
+            <el-button type="primary" native-type="submit" :icon="IconSearch">查询</el-button>
+            <el-button :icon="IconRefresh" @click="submit(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <div class="table-head"><b>成绩记录</b><small class="muted">共 {{ total }} 条</small></div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else v-loading="loading" :data="rows" stripe empty-text="暂无匹配的成绩记录">
+      <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+        <template #empty><EmptyState description="暂无匹配的成绩记录" :loading="loading" /></template>
         <el-table-column prop="termName" label="校历学期" min-width="154" />
         <template v-if="teacher">
           <el-table-column prop="tid" label="工号" min-width="120" />
@@ -117,8 +122,8 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
           <el-table-column label="学期" min-width="100">
             <template #default="{row}">{{ ['暑期','第一学期','第二学期'][row.semester] ?? '—' }}</template>
           </el-table-column>
-          <el-table-column prop="pcount" label="教评人数" min-width="105" />
-          <el-table-column prop="exam" label="平均教评分" min-width="120" />
+          <el-table-column align="right" prop="pcount" label="教评人数" min-width="105" />
+          <el-table-column align="right" prop="exam" label="平均教评分" min-width="120" />
         </template>
         <template v-else>
           <el-table-column v-if="all" prop="stuid" label="学号" min-width="120" />
@@ -127,15 +132,15 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
           <el-table-column v-if="!all" prop="cid" label="课程编号" width="118" sortable />
           <el-table-column prop="cname" label="课程名称" min-width="156" />
           <el-table-column prop="type" label="类别 / 修读性质" min-width="160" />
-          <el-table-column prop="ccredit" label="学分" width="72" />
+          <el-table-column align="right" prop="ccredit" label="学分" width="72" />
           <el-table-column label="学期" width="116"><template #default="{row}">{{ termName(row.stime) }}</template></el-table-column>
-          <el-table-column prop="normalexam" label="平时成绩" width="98" />
-          <el-table-column prop="testexam" label="考试成绩" width="98" />
+          <el-table-column align="right" prop="normalexam" label="平时成绩" width="98" />
+          <el-table-column align="right" prop="testexam" label="考试成绩" width="98" />
           <el-table-column v-if="all" label="复核状态" min-width="140"><template #default="{row}">
             <el-tag>{{ publicationLabel(row as Grade) }}</el-tag>
             <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button>
           </template></el-table-column>
-          <el-table-column label="综合成绩" width="108" fixed="right">
+          <el-table-column align="right" label="综合成绩" width="108" fixed="right">
             <template #default="{row}">
               <el-tag v-if="row.sumexam != null" :type="row.sumexam >= 60 ? 'success' : 'danger'">{{ row.sumexam }}</el-tag>
               <span v-else>未录入</span>

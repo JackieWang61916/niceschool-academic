@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { ref } from 'vue'
 import { audit, dateTime } from '../api/activity'
 import { useList } from '../composables/list'
@@ -23,20 +25,23 @@ function query(reset = false) {
       <el-button @click="load()">刷新</el-button>
     </PageTitle>
     <el-card shadow="never">
-      <el-form class="filters" label-position="top" @submit.prevent="query()">
-        <el-form-item label="关键词"><el-input v-model.trim="filters.keyword" clearable maxlength="80" placeholder="账号、动作或对象编号" /></el-form-item>
-        <el-form-item label="处理结果"><el-select v-model="filters.outcome" clearable placeholder="全部结果">
-          <el-option v-for="item in ['成功','部分成功','拒绝','失败','已处理']" :key="item" :value="item" />
-        </el-select></el-form-item>
-        <div class="actions">
-          <el-button native-type="submit" type="primary">查询</el-button>
-          <el-button @click="query(true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" @submit.prevent="query()">
+          <el-form-item label="关键词"><el-input v-model.trim="filters.keyword" clearable maxlength="80" placeholder="账号、动作或对象编号" /></el-form-item>
+          <el-form-item label="处理结果"><el-select v-model="filters.outcome" clearable placeholder="全部结果">
+            <el-option v-for="item in ['成功','部分成功','拒绝','失败','已处理']" :key="item" :value="item" />
+          </el-select></el-form-item>
+          <div class="actions">
+            <el-button native-type="submit" type="primary">查询</el-button>
+            <el-button @click="query(true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <LoadError v-if="problem" :message="problem" @retry="load()" />
-      <el-table v-else v-loading="loading" :data="rows" stripe empty-text="没有匹配的操作记录">
+      <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+        <template #empty><EmptyState description="没有匹配的操作记录" :loading="loading" /></template>
         <el-table-column label="操作时间" min-width="184"><template #default="{row}">{{ dateTime(row.occurredAt) }}</template></el-table-column>
         <el-table-column prop="actor" label="账号" min-width="128" />
         <el-table-column prop="actionName" label="操作" min-width="166" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from './EmptyState.vue'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { adminSlots, type Slot } from '../api/workspace'
@@ -135,7 +136,8 @@ defineExpose({ refresh, manageRooms: () => { showRooms.value = true } })
         <el-input v-model="roomEntry" aria-label="教室名称" maxlength="60" placeholder="例如 教一 203" style="max-width:260px" />
         <el-button native-type="submit" type="primary" :disabled="!roomEntry.trim() || saving">添加或启用</el-button>
       </form>
-      <el-table :data="roomList" max-height="360" empty-text="尚未设置教室，可先添加教室">
+      <el-table :data="roomList" max-height="360">
+        <template #empty><EmptyState description="尚未设置教室，可先添加教室" /></template>
         <el-table-column prop="name" label="名称" />
         <el-table-column label="状态" width="90"><template #default="{row}">{{ row.enabled ? '可用' : '停用' }}</template></el-table-column>
         <el-table-column label="操作" width="88"><template #default="{row}">

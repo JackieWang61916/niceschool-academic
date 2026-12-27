@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
 import { useUnsaved } from '../composables/unsaved'
 import { currentTerm } from '../api/calendar'
 import type { Term } from '../api/workspace'
@@ -70,7 +71,8 @@ async function submit() {
     <el-alert v-if="term" :type="term.survey ? 'info' : 'warning'" :closable="false" :title="term.name + (term.survey ? ' · 教评开放' : ' · 教评未开放')" />
     <el-card shadow="never">
       <LoadError :message="problem" @retry="load()" />
-      <el-table v-if="!problem" :data="teachers" v-loading="loading" stripe empty-text="尚无与本人选课和班级匹配的授课教师">
+      <el-table v-if="!problem" :data="teachers" :aria-busy="loading" v-loading="loading" stripe>
+        <template #empty><EmptyState description="尚无与本人选课和班级匹配的授课教师" :loading="loading" /></template>
         <el-table-column prop="tchid" label="工号" min-width="120" />
         <el-table-column prop="tname" label="教师姓名" min-width="120" />
         <el-table-column prop="cname" label="授课课程" min-width="200" />

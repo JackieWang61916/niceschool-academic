@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EmptyState from '../components/EmptyState.vue'
+import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { rememberFilters } from '../composables/workspace'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -102,39 +104,41 @@ async function saveEdit() {
     <el-alert v-if="calendar" :title="calendar.name + (calendar.grading ? ' · 成绩录入开放' : ' · 成绩录入关闭')" :closable="false" />
     <el-card shadow="never" class="grade-filter">
       <LoadError :message="optionError" @retry="fetchOptions" />
-      <el-form class="filters" label-position="top" :disabled="saving" @submit.prevent="changePage(1, limit, false)">
-        <el-tag v-if="filter.tcid" type="primary">教学班 {{ filter.tcid }} · 重置可查看全部</el-tag>
-        <el-form-item label="授课课程">
-          <el-select v-model="filter.cid" clearable filterable placeholder="全部课程">
-            <el-option v-for="item in options.courses" :key="item.cid" :value="item.cid" :label="item.cname + ' · ' + item.cid" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="班级">
-          <el-select v-model="filter.classid" clearable filterable placeholder="全部班级">
-            <el-option v-for="item in options.classes" :key="item.classid" :value="item.classid" :label="item.classname" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="review" label="年级">
-          <el-select v-model="filter.gname" clearable placeholder="全部年级">
-            <el-option v-for="item in options.grades" :key="item.gid" :value="item.gname" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="review" label="校历学期">
-          <el-select v-model="filter.termId" clearable placeholder="当前学期">
-            <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="review" label="修读学期">
-          <el-select v-model="filter.stime" clearable placeholder="全部学期">
-            <el-option v-for="(label, i) in terms" :key="label" :value="i+1" :label="label" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="学生姓名"><el-input v-model="filter.sname" clearable placeholder="输入姓名" /></el-form-item>
-        <div class="actions">
-          <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
-          <el-button :icon="IconRefresh" @click="changePage(1, limit, true)">重置</el-button>
-        </div>
-      </el-form>
+      <FilterDisclosure :conditions="applied">
+        <el-form class="filters" label-position="top" :disabled="saving" @submit.prevent="changePage(1, limit, false)">
+          <el-tag v-if="filter.tcid" type="primary">教学班 {{ filter.tcid }} · 重置可查看全部</el-tag>
+          <el-form-item label="授课课程">
+            <el-select v-model="filter.cid" clearable filterable placeholder="全部课程">
+              <el-option v-for="item in options.courses" :key="item.cid" :value="item.cid" :label="item.cname + ' · ' + item.cid" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="班级">
+            <el-select v-model="filter.classid" clearable filterable placeholder="全部班级">
+              <el-option v-for="item in options.classes" :key="item.classid" :value="item.classid" :label="item.classname" />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="review" label="年级">
+            <el-select v-model="filter.gname" clearable placeholder="全部年级">
+              <el-option v-for="item in options.grades" :key="item.gid" :value="item.gname" />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="review" label="校历学期">
+            <el-select v-model="filter.termId" clearable placeholder="当前学期">
+              <el-option v-for="item in calendars" :key="item.id" :value="item.id" :label="item.name" />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="review" label="修读学期">
+            <el-select v-model="filter.stime" clearable placeholder="全部学期">
+              <el-option v-for="(label, i) in terms" :key="label" :value="i+1" :label="label" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="学生姓名"><el-input v-model="filter.sname" clearable placeholder="输入姓名" /></el-form-item>
+          <div class="actions">
+            <el-button native-type="submit" type="primary" :icon="IconSearch">查询</el-button>
+            <el-button :icon="IconRefresh" @click="changePage(1, limit, true)">重置</el-button>
+          </div>
+        </el-form>
+      </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
       <LoadError v-if="problem" :message="problem" @retry="load()" />
@@ -155,8 +159,8 @@ async function saveEdit() {
         </el-form>
         <el-alert v-if="!review && locked && calendar" type="warning" title="成绩录入未开放或学期已变化，当前为只读状态" :closable="false" />
         <p v-else-if="!review" class="muted">支持粘贴一列或两列分数。Enter 向下，Shift + Enter 向上，Tab 切换单元格。草稿自动保存，提交后进入复核。</p>
-        <el-table v-loading="loading" :data="rows" stripe
-                  :empty-text="!options.classes.length && !optionError ? '暂无授课班级，请联系教务人员核对排课' : review ? '暂无符合条件的成绩' : '当前班级或课程暂无可录入的学生'">
+        <el-table :aria-busy="loading" v-loading="loading" :data="rows" stripe>
+          <template #empty><EmptyState :description="!options.classes.length && !optionError ? '暂无授课班级，请联系教务人员核对排课' : review ? '暂无符合条件的成绩' : '当前班级或课程暂无可录入的学生'" :loading="loading" /></template>
           <el-table-column v-if="!hidden.includes('stuid')" prop="stuid" label="学号" min-width="104" />
           <el-table-column v-if="!hidden.includes('sname')" prop="sname" label="姓名" min-width="92" />
           <el-table-column v-if="!review && !hidden.includes('classname')" prop="classname" label="班级" min-width="120" />
@@ -166,9 +170,9 @@ async function saveEdit() {
             <el-table-column prop="ccredit" label="学分" width="75" />
             <el-table-column prop="ctname" label="类别" min-width="108" />
             <el-table-column prop="studytype" label="修读性质" min-width="92" />
-            <el-table-column prop="normalexam" label="平时" width="80" />
-            <el-table-column prop="testexam" label="考试" width="80" />
-            <el-table-column prop="sumexam" label="综合" width="80" />
+            <el-table-column align="right" prop="normalexam" label="平时" width="80" />
+            <el-table-column align="right" prop="testexam" label="考试" width="80" />
+            <el-table-column align="right" prop="sumexam" label="综合" width="80" />
             <el-table-column label="状态" min-width="145">
               <template #default="{row}">
                 <el-tag :type="row.publication==='RETURNED' ? 'danger' : row.correcting || row.publication==='SUBMITTED' ? 'warning' : 'success'">{{ publicationLabel(row as Grade) }}</el-tag>
@@ -183,7 +187,7 @@ async function saveEdit() {
           <template v-else>
             <el-table-column v-for="key in (['normal','exam'] as const)" :key="key" :label="key === 'normal' ? '平时成绩' : '考试成绩'" width="126">
               <template #default="{row}">
-                <el-input v-model="drafts[row.scid][key]" inputmode="decimal" placeholder="0–100" :disabled="loading || saving || locked || drafts[row.scid].saved" maxlength="32"
+                <el-input v-model="drafts[row.scid][key]" :aria-invalid="!!drafts[row.scid][key] && score(drafts[row.scid][key]) == null" inputmode="decimal" placeholder="0–100" :disabled="loading || saving || locked || drafts[row.scid].saved" maxlength="32"
                           :aria-label="row.sname + (key === 'normal' ? '平时成绩' : '考试成绩')"
                           :class="['grade-' + key, { invalid: drafts[row.scid][key] && score(drafts[row.scid][key]) == null }]"
                           @paste="paste($event, row.scid, key)" @keydown.enter="nextCell($event as KeyboardEvent, key)"
@@ -249,6 +253,7 @@ async function saveEdit() {
 .grading-rules { margin-bottom: 18px; }
 .grade-filter { position: sticky; top: var(--sticky-offset, 0px); z-index: 5; }
 .save-bar { position: sticky; bottom: calc(var(--bottom-offset, 0px) + 8px); z-index: 5; padding: 14px 20px; justify-content: space-between; }
+.grade-normal :deep(input),.grade-exam :deep(input) { font-variant-numeric:tabular-nums; text-align:right; }
 .invalid :deep(.el-input__wrapper) { box-shadow: 0 0 0 1px var(--danger) inset; }
 .danger { color: var(--danger); }
 @media(max-width: 1100px), (max-height: 720px) { .grade-filter { position: static; } }

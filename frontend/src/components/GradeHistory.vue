@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from './EmptyState.vue'
 import { ref } from 'vue'
 import { gradeHistory, type GradeChange } from '../api/grades'
 import { termName } from '../format'
@@ -26,7 +27,7 @@ defineExpose({show})
   <el-drawer v-model="opened" title="成绩变更记录" size="min(100%, 520px)">
     <LoadError v-if="problem" :message="problem" @retry="show(id)" />
     <div v-else v-loading="busy">
-      <el-empty v-if="!busy && !changes.length" description="暂无变更记录" />
+      <EmptyState v-if="!busy && !changes.length" description="暂无变更记录" />
       <el-timeline>
         <el-timeline-item v-for="(item,i) in changes" :key="i" :timestamp="new Date(item.createdAt).toLocaleString('zh-CN')" placement="top">
           <b>{{ item.actionName }} · {{ item.actor }}</b>

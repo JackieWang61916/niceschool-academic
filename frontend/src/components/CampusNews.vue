@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from './EmptyState.vue'
 import { ref, onMounted } from 'vue'
 import { getNews, type News } from '../api/auth'
 import MarkdownText from './MarkdownText.vue'
@@ -29,7 +30,7 @@ onMounted(() => load(1))
 <template>
   <div class="bulletins" v-loading="busy">
     <LoadError v-if="error" :message="error" @retry="load(page)" />
-    <el-empty v-else-if="!busy && !rows.length" description="暂时没有公告" />
+    <EmptyState v-else-if="!busy && !rows.length" description="暂时没有公告" />
     <button v-for="item in rows" :key="item.nid" type="button" @click="opened = item">
       <strong>{{ item.ntitle }}</strong>
       <small>{{ item.nauthor }} · {{ dateText(item.ntime) }}</small>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from './EmptyState.vue'
 import { onMounted, ref } from 'vue'
 import { IconBell, IconClock } from '../icons'
 import { getSchedule, type Schedule } from '../api/auth'
@@ -23,7 +24,8 @@ onMounted(load)
     <section class="card panel">
       <h2 v-if="!hoursOnly" class="section-title"><el-icon><IconClock /></el-icon>作息时间</h2>
       <LoadError v-if="problem" :message="problem" @retry="load" />
-      <el-table v-else v-loading="loading" :data="schedule" stripe empty-text="暂未公布作息时间">
+      <el-table v-else :aria-busy="loading" v-loading="loading" :data="schedule" stripe>
+        <template #empty><EmptyState description="暂未公布作息时间" :loading="loading" /></template>
         <el-table-column prop="schname" label="节次" min-width="95" />
         <el-table-column prop="timeinterval" label="时段" min-width="86" />
         <el-table-column prop="summer" label="夏季时间" min-width="116" />
