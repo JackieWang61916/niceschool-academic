@@ -90,7 +90,7 @@
     <!-- 修改学生信息 -->
     <update id="updateStudent" parameterType="StudentDB">
        update student set sname=#{sname},sgender=#{sgender},sbirthday=#{sbirthday},pid=#{pid},snation=#{snation},scardid=#{scardid},
-       sphone=#{sphone},saddress=#{saddress},stustate=#{stustate},classid=#{classid} where sid=#{sid}
+       sphone=#{sphone},saddress=#{saddress},stustate=#{stustate},classid=#{classid} where sid=#{sid} and is_del=0 and stustate in (0,1)
     </update>
 
     <!-- 查询学院 -->

@@ -134,13 +134,14 @@ async function submit() {
             <el-date-picker v-model="row.entry" value-format="YYYY-MM-DD" :readonly="!create || !teacher"
                             :placeholder="teacher ? '选择入职日期' : '根据年级自动填写'" />
           </el-form-item>
+          <p v-if="!create && !readonly && !teacher" class="wide muted">离校须从学生名单办理退学。转班前请核对当前教学班及已选课程。</p>
           <el-form-item v-if="create" label="初始密码" required>
             <el-input v-model="password" type="password" autocomplete="new-password" show-password placeholder="至少 6 位" />
           </el-form-item>
           <el-form-item v-else :label="teacher ? '任职状态' : '学籍状态'">
             <el-select v-model="row.state">
               <el-option v-for="(label, i) in (teacher ? teacherStates : studentStates)"
-                         :key="label" :value="i" :label="label" :disabled="teacher && i === 1 && !can('sys:user:lock')" />
+                         :key="label" :value="i" :label="label" :disabled="(!teacher && i === 2) || (teacher && i === 1 && !can('sys:user:lock'))" />
             </el-select>
           </el-form-item>
         </div>

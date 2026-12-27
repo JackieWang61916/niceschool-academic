@@ -147,10 +147,14 @@ CREATE TABLE `schedule` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `stu_course` (
+  tcid int NULL,
+  term_id int NOT NULL DEFAULT 1,
   `scid` int NOT NULL AUTO_INCREMENT,
   `sid` int NOT NULL,
   `cid` int NOT NULL,
   `is_del` int NOT NULL DEFAULT 0,
+  INDEX idx_sc_section (term_id,tcid,is_del,sid),
+  INDEX idx_sc_student_term (sid,term_id,is_del,cid),
   PRIMARY KEY (`scid`),
   INDEX `idx_enrollment_course_active`(`cid`, `is_del`),
   INDEX `idx_enrollment_student_active_course`(`sid`, `is_del`, `cid`),
@@ -188,6 +192,9 @@ CREATE TABLE `dropout` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `tch_course` (
+  room varchar(60) NULL,
+  open_to_all tinyint NOT NULL DEFAULT 0,
+  term_id int NOT NULL DEFAULT 1,
   `tcid` int NOT NULL AUTO_INCREMENT,
   `tid` int NOT NULL,
   `cid` int NOT NULL,
@@ -195,6 +202,8 @@ CREATE TABLE `tch_course` (
   `schid` int NOT NULL,
   `gid` int NOT NULL,
   `is_del` int NOT NULL DEFAULT 0,
+  INDEX idx_tc_time (term_id,wid,schid,is_del),
+  INDEX idx_tc_room (term_id,room,wid,schid,is_del),
   PRIMARY KEY (`tcid`),
   INDEX `idx_teaching_course_active_slot`(`cid`, `is_del`, `wid`, `schid`),
   INDEX `tid`(`tid`),
@@ -227,6 +236,7 @@ CREATE TABLE `tch_class` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `tch_exam` (
+  term_id int NOT NULL DEFAULT 1,
   `teid` int NOT NULL AUTO_INCREMENT,
   `tid` int NOT NULL,
   `exam` decimal(9, 2) NULL DEFAULT NULL,
@@ -246,11 +256,13 @@ CREATE TABLE `evaluate_list` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `evaluate_record` (
+  term_id int NOT NULL DEFAULT 1,
   `erid` int NOT NULL AUTO_INCREMENT,
   `stuid` varchar(20) NOT NULL,
   `tchid` varchar(20) NOT NULL,
   `erexam` int NOT NULL,
   `is_del` int NOT NULL DEFAULT 0,
+  INDEX idx_ev_term (term_id,stuid,tchid,is_del),
   PRIMARY KEY (`erid`),
   INDEX `idx_evaluation_student_teacher_active`(`stuid`, `tchid`, `is_del`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -446,3 +458,16 @@ WHERE id IN ('exams', 'entry', 'revise', 'rating');
 
 INSERT INTO sys_role_menu (role_id, menu_id) SELECT 'student', id FROM sys_menu
 WHERE id IN ('elect', 'enroll', 'drop', 'exams', 'term', 'evaluate', 'survey');
+
+CREATE TABLE academic_term (
+  term_id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name varchar(70) NOT NULL UNIQUE,
+  starts_on date NULL, ends_on date NULL,
+  is_current tinyint DEFAULT NULL UNIQUE,
+  enrollment_open tinyint NOT NULL DEFAULT 1,
+  grading_open tinyint NOT NULL DEFAULT 1,
+  survey_open tinyint NOT NULL DEFAULT 1,
+  CONSTRAINT only_one_active CHECK(is_current IS NULL OR is_current=1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO academic_term(term_id,name,is_current) VALUES (1,'默认学期',1);

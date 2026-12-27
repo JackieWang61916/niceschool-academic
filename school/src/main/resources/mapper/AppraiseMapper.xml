@@ -7,8 +7,8 @@
         from student s
         join stu_course sc on sc.sid = s.sid and sc.is_del = 0
         join course c on c.cid = sc.cid and c.is_del = 0
-        join tch_course tc on tc.cid = c.cid and tc.is_del = 0
-        join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.classid = s.classid and cl.is_del = 0
+        join tch_course tc on tc.cid = c.cid and tc.is_del = 0 and tc.tcid=sc.tcid and tc.term_id=sc.term_id and sc.term_id=(select term_id from academic_term where is_current=1)
+        join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.is_del = 0
         join teacher t on t.tid = tc.tid and t.is_del = 0 and t.tchstate = 0
         where s.stuid = #{stuid} and s.is_del = 0 and s.stustate = 0
     </sql>

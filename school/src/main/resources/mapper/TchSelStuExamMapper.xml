@@ -5,14 +5,14 @@
 <mapper namespace="com.nsapi.niceschoolapi.mapper.TchSelStuExamMapper">
     <select id="selTchClass" resultType="map">
         select distinct c.classid, c.classname from teacher t
-        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0 and tc.term_id=(select term_id from academic_term where is_current=1)
         join tch_class cl on cl.tcid = tc.tcid and cl.tid = t.tid and cl.is_del = 0
         join classinfo c on c.classid = cl.classid
         where t.tchid = #{login} and t.is_del = 0
     </select>
     <select id="selTchCourses" resultType="map">
         select distinct c.cid, c.cname from teacher t
-        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0 and tc.term_id=(select term_id from academic_term where is_current=1)
         join tch_class cl on cl.tcid=tc.tcid and cl.tid=t.tid and cl.is_del=0
         join course c on c.cid=tc.cid
         where t.tchid=#{login} and t.is_del=0 and t.tchstate=0 order by c.cid
@@ -38,7 +38,7 @@
     </select>
     <select id="selTchGrade" resultType="map">
         select distinct g.gid, g.gname from teacher t
-        join tch_course tc on tc.tid = t.tid and tc.is_del = 0
+        join tch_course tc on tc.tid = t.tid and tc.is_del = 0 and tc.term_id=(select term_id from academic_term where is_current=1)
         join grade g on g.gid = tc.gid
         where t.tchid = #{login} and t.is_del = 0
     </select>

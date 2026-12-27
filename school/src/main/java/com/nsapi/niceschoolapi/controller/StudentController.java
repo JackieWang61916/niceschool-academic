@@ -21,6 +21,8 @@ import java.util.Map;
 public class StudentController extends BaseController {
     @Autowired
     private StudentService studentService;
+    @Autowired
+    private com.nsapi.niceschoolapi.service.StudentStatusService statusService;
 
     // 跳转学生查询页面
     @RequestMapping({"/selectStudent", "/selAllStudent"})
@@ -114,10 +116,8 @@ public class StudentController extends BaseController {
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd");
         Date date=format.parse(birthday);
         studentDB.setSbirthday(date);
-        studentService.updateStudent(studentDB);
-        LayuiResult result= new LayuiResult();
-        //删除提示
-        result.setMsg("修改成功！");
+        LayuiResult<StudentDB> result = new LayuiResult<>();
+        result.setMsg(statusService.update(studentDB));
         return result;
     }
 }

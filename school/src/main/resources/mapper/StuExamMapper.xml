@@ -21,7 +21,7 @@
             join tch_course tc on tc.tid = t.tid and tc.is_del = 0
             join tch_class cl on cl.tcid = tc.tcid and cl.tid = tc.tid and cl.is_del = 0
             where t.tchid = #{teacherLogin} and t.is_del = 0 and t.tchstate = 0
-              and tc.cid = sc.cid and cl.classid = s.classid
+              and tc.cid=sc.cid and tc.tcid=sc.tcid and tc.term_id=sc.term_id and sc.term_id=(select term_id from academic_term where is_current=1)
         )
     </sql>
     <select id="selScs" resultType="StuExamVO">

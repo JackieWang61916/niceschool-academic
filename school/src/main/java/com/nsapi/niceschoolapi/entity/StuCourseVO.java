@@ -2,6 +2,20 @@ package com.nsapi.niceschoolapi.entity;
 
 
 public class StuCourseVO {
+    private Integer tcid;
+    private String tname;
+    private String slot;
+    private boolean graded;
+
+    public Integer getTcid() { return tcid; }
+    public void setTcid(Integer tcid) { this.tcid = tcid; }
+    public String getTname() { return tname; }
+    public void setTname(String tname) { this.tname = tname; }
+    public String getSlot() { return slot; }
+    public void setSlot(String slot) { this.slot = slot; }
+    public boolean getGraded() { return graded; }
+    public void setGraded(boolean graded) { this.graded = graded; }
+
     private Integer did;
     private Integer mid;
     private Integer gid;

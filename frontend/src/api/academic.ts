@@ -5,6 +5,7 @@ export interface CourseOption { cid: number; cname: string }
 export interface WeekOption { wid: number; wname: string; walias?: string }
 export interface ScheduleOption { schid: number; schname: string; timeinterval: string; summer: string; winter: string }
 export interface TeachingAssignment {
+  room?: string; openToAll: boolean; cid: number; wid: number; schid: number; classid: number
   tcid: number; tcsid: number; tid: number; tchid: string; tname: string; classname: string
   cname: string; gname: string; dname: string; wname: string; schname: string
 }
@@ -20,4 +21,4 @@ export const getTeachingAssignments = (tid: number, params: Fields) =>
 export const assignTeaching = (values: Fields) =>
   postBoolean(base + 'addonetchcourse', values, '保存失败，请核对班级、教师的上课时间及课程是否重复。')
 export const removeTeaching = (tcsid: number) =>
-  postBoolean(base + 'deltchcourse', { tcsid }, '授课安排已变化，请刷新后重试')
+  postBoolean(base + 'deltchcourse', { tcsid }, '已有学生选课或安排已变化，请先核对选课记录。')

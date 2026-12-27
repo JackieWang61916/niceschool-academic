@@ -17,10 +17,9 @@ public interface SelectCourseMapper {
     Integer lockCourse(Integer cid);
     List<Integer> lockEnrollments(@Param("sid") Integer sid, @Param("cid") Integer cid);
     boolean hasExam(Integer scid);
-    int addCourse(@Param("sid") Integer sid, @Param("cid") Integer cid);
-    int addCourseIfAvailable(@Param("sid") Integer sid, @Param("cid") Integer cid);
+    int addCourse(@Param("sid") Integer sid, @Param("cid") Integer cid, @Param("tcid") Integer tcid, @Param("term") int term);
     int removeCourse(Integer scid);
-    int moveCourse(@Param("scid") Integer scid, @Param("cid") Integer cid);
+    int moveCourse(@Param("scid") Integer scid, @Param("cid") Integer cid, @Param("tcid") Integer tcid);
     boolean canEnroll(@Param("cid") Integer cid, @Param("requireTeacher") boolean requireTeacher);
     int refreshSeatCount(Integer cid);
     int refreshSeatCounts(@Param("ids") List<Integer> ids);

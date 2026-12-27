@@ -37,6 +37,7 @@ public class SelectCourseController {
     @RequestMapping("selectCourse")
     @ResponseBody
     public Object index(Integer page, Integer limit, SelectCourseVo selectCourseVo){
+        selectCourseVo.setStuid(MySysUser.loginName());
         PageHelperFacade.startPage(page, limit);
         List<SelectCourseVo> listAll = selectCourseService.sel(selectCourseVo);
         PageInfo pageInfo = new PageInfo(listAll);
@@ -62,7 +63,7 @@ public class SelectCourseController {
 
     @ResponseBody
     @PostMapping("selcourse")
-    public String selcourse(Integer cid) {
-        return enrollment.enroll(MySysUser.loginName(), cid);
+    public String selcourse(Integer cid, Integer tcid) {
+        return enrollment.enroll(MySysUser.loginName(), cid, tcid);
     }
 }

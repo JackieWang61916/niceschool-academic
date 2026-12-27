@@ -41,8 +41,8 @@
     </select>
     <!--添加教师授课表记录并返回新数据id-->
     <insert id="addOneTchCourse" parameterType="TchCourseVO" useGeneratedKeys="true" keyProperty="tcid">
-        insert into tch_course(tid,cid,wid,schid,gid)
-        select #{tid}, c.cid, w.wid, s.schid, #{gid}
+        insert into tch_course(tid,cid,wid,schid,gid,term_id,room,open_to_all)
+        select #{tid}, c.cid, w.wid, s.schid, #{gid}, #{termId}, #{room}, #{openToAll}
         from course c, weeks w, schedule s
         where c.cid=#{cid} and c.is_del=0 and w.wid=#{wid} and s.schid=#{schid}
     </insert>
@@ -62,16 +62,16 @@
     <select id="hasConflict" resultType="boolean" flushCache="true" useCache="false">
         select exists (
             select 1 from tch_class cl join tch_course tc on tc.tcid=cl.tcid
-            where cl.classid=#{classid} and cl.is_del=0 and tc.is_del=0
+            where cl.classid=#{classid} and cl.is_del=0 and tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1)
               and (tc.cid=#{cid} or (tc.wid=#{wid} and tc.schid=#{schid}))
         ) or exists (
-            select 1 from tch_course tc where tc.tid=#{tid} and tc.is_del=0
+            select 1 from tch_course tc where (tc.tid=#{tid} or (#{room} is not null and tc.room=#{room})) and tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1)
               and tc.wid=#{wid} and tc.schid=#{schid}
         )
     </select>
     <!--查询指定老师教授所有课程-->
     <select id="findCourseByTch" resultType="TchCourseVO">
-        select tc.tcid, cl.tcsid, tc.tid, t.tchid, t.tname, ci.classname, cr.cname,
+        select tc.tcid,cl.classid,tc.cid,tc.wid,tc.schid,tc.term_id,tc.open_to_all,tc.room,cl.tcsid, tc.tid, t.tchid, t.tname, ci.classname, cr.cname,
                g.gname, d.dname, w.wname, s.schname
         from tch_course tc join tch_class cl on cl.tcid=tc.tcid and cl.tid=tc.tid
         join classinfo ci on ci.classid=cl.classid
@@ -81,11 +81,11 @@
         join teacher t on t.tid=tc.tid
         join weeks w on w.wid=tc.wid
         join schedule s on s.schid=tc.schid
-        where tc.tid=#{tid} and cl.is_del=0 and tc.is_del=0
+        where tc.tid=#{tid} and tc.term_id=(select term_id from academic_term where is_current=1) and cl.is_del=0 and tc.is_del=0
         order by tc.wid, tc.schid, cl.tcsid
     </select>
     <select id="lockAssignedCourse" resultType="Integer" flushCache="true" useCache="false">
-        select tcid from tch_course where tcid=(select tcid from tch_class where tcsid=#{tcsid} and is_del=0)
+        select tcid from tch_course where term_id=(select term_id from academic_term where is_current=1) and tcid=(select tcid from tch_class where tcsid=#{tcsid} and is_del=0)
         for update
     </select>
     <update id="removeClassAssignment">

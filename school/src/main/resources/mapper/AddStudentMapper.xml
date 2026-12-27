@@ -40,14 +40,14 @@
         insert into stu_course (sid, cid, is_del) values (#{sid}, #{cid}, 0)
     </insert>
     <insert id="addRequiredCourses">
-        insert into stu_course (sid, cid, is_del)
-        select #{sid}, c.cid, 0
+        insert into stu_course (sid, cid, term_id, is_del)
+        select #{sid}, c.cid, (select term_id from academic_term where is_current=1), 0
         from course c
         where c.studytype = '必修'
           and c.did = #{did}
           and c.cstate = 0
           and c.is_del = 0
-          and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0) &lt; c.cmaxcount
+          and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1)) &lt; c.cmaxcount
         order by c.cid
     </insert>
     <update id="selecteClassinfo" parameterType="int">

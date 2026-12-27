@@ -6,6 +6,38 @@ import java.math.BigDecimal;
  * 课程表，课程类型表，教师授课表，教师表，星期表，作息时间表,学生表
  */
 public class SelectCourseVo {
+    private Integer tcid;
+    private Integer wid;
+    private Integer schid;
+    private Integer termId;
+    private Integer cstate;
+    private String room;
+    private String classname;
+    private String conflict;
+    private boolean openToAll;
+    private boolean includeClosed;
+
+    public Integer getTcid() { return tcid; }
+    public void setTcid(Integer tcid) { this.tcid = tcid; }
+    public Integer getWid() { return wid; }
+    public void setWid(Integer wid) { this.wid = wid; }
+    public Integer getSchid() { return schid; }
+    public void setSchid(Integer schid) { this.schid = schid; }
+    public Integer getTermId() { return termId; }
+    public void setTermId(Integer termId) { this.termId = termId; }
+    public Integer getCstate() { return cstate; }
+    public void setCstate(Integer cstate) { this.cstate = cstate; }
+    public String getRoom() { return room; }
+    public void setRoom(String room) { this.room = room; }
+    public String getClassname() { return classname; }
+    public void setClassname(String classname) { this.classname = classname; }
+    public String getConflict() { return conflict; }
+    public void setConflict(String conflict) { this.conflict = conflict; }
+    public boolean getOpenToAll() { return openToAll; }
+    public void setOpenToAll(boolean openToAll) { this.openToAll = openToAll; }
+    public boolean getIncludeClosed() { return includeClosed; }
+    public void setIncludeClosed(boolean includeClosed) { this.includeClosed = includeClosed; }
+
     private Integer cid;//课程编号
     private String cname;//课程名称
     private BigDecimal ccredit;//学分

@@ -4,18 +4,30 @@
 <mapper namespace="com.nsapi.niceschoolapi.mapper.SelectCourseMapper">
    <!-- 查询开设课程 -->
    <select id="sel" resultType="SelectCourseVo" parameterType="SelectCourseVo">
-       select a.cid,a.cname,a.ccredit,b.ctname,a.studytype,d.tname,
-       coalesce(active.cselcount, 0) as cselcount, a.cmaxcount,g.wname,
-       h.timeinterval,h.schname from
-       course a
-       INNER JOIN course_type b on a.ctid=b.ctid
-       INNER JOIN tch_course c on a.cid=c.cid
-       INNER JOIN teacher d on d.tid=c.tid
-       INNER JOIN weeks g on c.wid=g.wid
-       INNER JOIN schedule h on c.schid=h.schid
-       INNER JOIN department m on a.did=m.did
-       LEFT JOIN (select cid, count(*) as cselcount from stu_course where is_del=0 group by cid) active on active.cid=a.cid
-       where a.is_del = 0 and a.cstate = 0 and c.is_del = 0 and d.is_del = 0 and d.tchstate = 0
+       select a.cid,a.cname,a.ccredit,a.cperiod,b.ctname,a.studytype,d.tname,
+         coalesce(active.cselcount,0) cselcount,a.cmaxcount,g.wname,h.timeinterval,h.schname,
+         c.tcid,c.wid,c.schid,c.room,c.open_to_all,c.term_id,cl.classname,a.cstate,
+         (select min(old.cname) from stu_course mine
+           join tch_course other on other.tcid=mine.tcid and other.term_id=mine.term_id and other.is_del=0
+           join course old on old.cid=mine.cid
+           where mine.sid=s.sid and mine.is_del=0 and mine.term_id=c.term_id and mine.cid&lt;&gt;a.cid
+             and other.wid=c.wid and other.schid=c.schid) conflict
+       from course a
+       join course_type b on a.ctid=b.ctid
+       join tch_course c on a.cid=c.cid and c.term_id=(select term_id from academic_term where is_current=1)
+       join teacher d on d.tid=c.tid
+       join weeks g on c.wid=g.wid
+       join schedule h on c.schid=h.schid
+       join department m on a.did=m.did
+       join student s on s.stuid=#{stuid} and s.is_del=0 and s.stustate=0
+       join (select tcid,tid,min(classid) classid from tch_class where is_del=0 group by tcid,tid) slot
+         on slot.tcid=c.tcid and slot.tid=c.tid
+       join classinfo cl on cl.classid=slot.classid
+       left join (select cid,count(*) cselcount from stu_course where is_del=0 and term_id=(select term_id from academic_term where is_current=1) group by cid) active on active.cid=a.cid
+       where a.is_del=0 and c.is_del=0 and d.is_del=0 and d.tchstate=0
+         and (c.open_to_all=1 or exists(select 1 from tch_class own where own.tcid=c.tcid
+                  and own.tid=c.tid and own.is_del=0 and own.classid=s.classid))
+       <if test="!includeClosed">and a.cstate=0</if>
        <if test="cname != null and cname != ''">and a.cname like concat('%', #{cname}, '%')</if>
        <if test="ctname != null and ctname != ''">
            and b.ctname = #{ctname}
@@ -24,7 +36,7 @@
    </select>
    <select id="selectedCourseIds" resultType="int">
        select distinct sc.cid from student s join stu_course sc on sc.sid=s.sid
-       where s.stuid=#{login} and s.is_del=0 and sc.is_del=0
+       where s.stuid=#{login} and s.is_del=0 and sc.is_del=0 and sc.term_id=(select term_id from academic_term where is_current=1)
        order by sc.cid
    </select>
    <select id="selType" resultType="CourseTypeDB">
@@ -40,39 +52,22 @@
        select cid from course where cid = #{cid} for update
    </select>
    <select id="lockEnrollments" flushCache="true" useCache="false" resultType="int">
-       select scid from stu_course where sid = #{sid} and cid = #{cid} and is_del = 0 for update
+       select scid from stu_course where sid = #{sid} and cid = #{cid} and is_del = 0 and term_id=(select term_id from academic_term where is_current=1) for update
    </select>
    <select id="hasExam" resultType="boolean">
        select exists (select 1 from stu_exam where scid = #{scid})
    </select>
    <insert id="addCourse">
-       insert into stu_course (sid, cid, is_del) values (#{sid}, #{cid}, 0)
-   </insert>
-   <insert id="addCourseIfAvailable">
-       insert into stu_course (sid, cid, is_del)
-       select #{sid}, c.cid, 0
-       from course c
-       where c.cid = #{cid}
-         and c.cstate = 0
-         and c.is_del = 0
-         and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0) &lt; c.cmaxcount
-         and not exists (
-             select 1 from stu_course existing
-             where existing.sid = #{sid} and existing.cid = #{cid} and existing.is_del = 0
-         )
-         and exists (
-             select 1 from tch_course tc join teacher t on t.tid = tc.tid
-             where tc.cid = #{cid} and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0
-         )
+       insert into stu_course(sid,cid,tcid,term_id,is_del) values(#{sid},#{cid},#{tcid},#{term},0)
    </insert>
    <delete id="removeCourse">
        delete from stu_course where scid = #{scid} and is_del = 0
    </delete>
    <update id="moveCourse">
-       update stu_course set cid = #{cid} where scid = #{scid} and is_del = 0
+       update stu_course set cid = #{cid}, tcid=#{tcid} where scid = #{scid} and is_del = 0
    </update>
    <sql id="activeCount">
-       (select count(*) from stu_course sc where sc.cid = course.cid and sc.is_del = 0)
+       (select count(*) from stu_course sc where sc.cid = course.cid and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1))
    </sql>
    <select id="canEnroll" flushCache="true" useCache="false" resultType="boolean">
        select exists (
@@ -80,7 +75,7 @@
              and <include refid="activeCount"/> &lt; cmaxcount
            <if test="requireTeacher">
              and exists (select 1 from tch_course tc join teacher t on t.tid = tc.tid
-                         where tc.cid = #{cid} and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0)
+                         where tc.cid = #{cid} and tc.term_id=(select term_id from academic_term where is_current=1) and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0)
            </if>
        )
    </select>
@@ -89,7 +84,7 @@
    </update>
    <update id="refreshSeatCounts">
        update course c
-       set cselcount = (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0)
+       set cselcount = (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1))
        where c.cid in
        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
    </update>

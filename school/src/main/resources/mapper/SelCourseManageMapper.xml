@@ -18,11 +18,15 @@
         select sid, stuid, sname from student where classid=#{classid} and is_del=0
     </select>
     <select id="selSc" parameterType="com.nsapi.niceschoolapi.entity.StuCourseVO" resultType="com.nsapi.niceschoolapi.entity.StuCourseVO">
-        select sc.*,s.stuid,s.sname,s.classid,c.cname,ci.classname,c.studytype from stu_course sc
+        select sc.*,s.stuid,s.sname,s.classid,c.cname,ci.classname,c.studytype,t.tname,concat(w.wname,sch.schname) slot,
+         exists(select 1 from stu_exam e where e.scid=sc.scid) graded from stu_course sc
+        left join tch_course tc on tc.tcid=sc.tcid and tc.is_del=0
+        left join teacher t on t.tid=tc.tid left join weeks w on w.wid=tc.wid left join schedule sch on sch.schid=tc.schid
         join student s on sc.sid=s.sid join course c on c.cid=sc.cid
         join classinfo ci on ci.classid=s.classid
         join grade g on g.gid=ci.gid join major m on m.mid=g.mid
-        where s.is_del=0 and sc.is_del=0
+        where s.is_del=0 and sc.is_del=0 and sc.term_id=(select term_id from academic_term where is_current=1)
+        <if test="tcid!=null and tcid==0">and tc.tcid is null</if>
         <if test="did!=null">and m.did=#{did}</if>
         <if test="mid!=null">and g.mid=#{mid}</if>
         <if test="gid!=null">and ci.gid=#{gid}</if>

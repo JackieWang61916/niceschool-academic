@@ -44,6 +44,12 @@ public class AppraiseServiceTest {
         db.update("insert into tch_course values(9,8,7,0)");
         db.update("insert into tch_class values(7,50,9,0)");
         db.update("insert into stu_course values(1,8,0),(2,8,0),(3,8,0)");
+        db.execute("create table academic_term(term_id int primary key,is_current int)");
+        db.update("insert into academic_term values(1,1)");
+        db.execute("alter table stu_course add term_id int default 1");
+        db.execute("alter table stu_course add tcid int");
+        db.execute("alter table tch_course add term_id int default 1");
+        db.update("update stu_course set tcid=9 where sid in (1,3)");
         db.update("insert into evaluate_list values(1),(2)");
         db.update("insert into tch_exam values(7,30,3,'2000-01-01',1,0)");
     }

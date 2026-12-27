@@ -15,6 +15,8 @@ import LoadError from '../components/LoadError.vue'
 const selected = ref<TeacherOption>()
 const picker = ref(false)
 const saving = ref(false)
+const openToAll = ref(false)
+const room = ref('')
 const filters = ref({ tchid: '', tname: '' })
 const applied = ref({ ...filters.value })
 const people = useList(paging => getTeachersForSchedule({ ...applied.value, ...paging }), false)
@@ -64,6 +66,8 @@ async function loadCourses() {
 watch(() => path.value.did, loadCourses)
 function reset() {
   path.value = {}
+  room.value = ''
+  openToAll.value = false
   cid.value = wid.value = schid.value = undefined
 }
 async function save() {
@@ -74,7 +78,7 @@ async function save() {
   }
   saving.value = true
   try {
-    await assignTeaching({ tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
+    await assignTeaching({ openToAll: openToAll.value, room: room.value, tid: selected.value.tid, did, mid, gid, classid, cid: cid.value, wid: wid.value, schid: schid.value })
     ElMessage.success('排课已保存')
     reset()
     await search()
@@ -127,6 +131,8 @@ async function remove(row: TeachingAssignment) {
               <el-option v-for="item in times" :key="item.schid" :value="item.schid" :label="item.timeinterval + item.schname" />
             </el-select>
           </el-form-item>
+          <el-form-item label="教室"><el-input v-model.trim="room" maxlength="60" placeholder="可选，例如 教一 203" /></el-form-item>
+          <el-checkbox v-model="openToAll">允许跨班选课</el-checkbox>
           <div class="actions wide">
             <el-button native-type="submit" type="primary" :disabled="!selected" :loading="saving" :icon="Calendar">保存排课</el-button>
             <el-button @click="reset">清空</el-button>
@@ -142,6 +148,7 @@ async function remove(row: TeachingAssignment) {
             <el-table-column prop="cname" label="课程" min-width="136" />
             <el-table-column prop="classname" label="班级" min-width="115" />
             <el-table-column prop="gname" label="年级" min-width="90" />
+            <el-table-column prop="room" label="教室" min-width="100" />
             <el-table-column prop="wname" label="星期" width="85" />
             <el-table-column prop="schname" label="节次" width="85" />
             <el-table-column label="操作" width="90" fixed="right">

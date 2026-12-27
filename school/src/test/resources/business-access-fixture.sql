@@ -74,3 +74,18 @@ alter table major add mname varchar(30);
 alter table department add dname varchar(30);
 update major set mname='Science' where mid=1;
 insert into major (mid, did, mname) values (2, 1, 'Arts');
+create table academic_term(term_id int primary key,name varchar(60),is_current int,starts_on date,ends_on date,
+    enrollment_open int default 1,grading_open int default 1,survey_open int default 1);
+insert into academic_term(term_id,name,is_current) values(1,'Test',1);
+alter table stu_course add term_id int default 1;
+alter table stu_course add tcid int;
+alter table tch_course add term_id int default 1;
+alter table tch_course add open_to_all int default 0;
+alter table tch_course add room varchar(60);
+
+alter table tch_course add wid int default 1;
+alter table tch_course add schid int default 1;
+update tch_course set open_to_all=1, wid=2 where cid=31;
+update tch_course set wid=3 where cid=32;
+update stu_course set tcid=40 where scid=50;
+update stu_course set tcid=41 where scid=51;

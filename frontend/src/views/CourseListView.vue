@@ -35,11 +35,11 @@ const dialog = ref(false)
 const draft = ref<Draft>({})
 const occupied = ref(0)
 const { rows, page, total, limit, loading, problem, load, search } =
-  useList(paging => courseRows(url, { ...paging, ...applied.value }))
+  useList(paging => courseRows(url, { ...paging, ...applied.value, includeClosed: enrolling || undefined }))
 rememberFilters({ page, limit, filters, applied, hidden })
 const state = (row: Course) => courseState(row, selected.value, !admin)
 const stateType = (value: string) => {
-  if (value === '已满') return 'warning'
+  if (value === '已满' || value === '时间冲突') return 'warning'
   if (value === '已删除' || value === '停开') return 'info'
   return value === '已选' ? 'primary' : 'success'
 }
@@ -89,12 +89,13 @@ async function save() {
 }
 async function act(row: Course) {
   const action = enrolling ? '选择' : dropping ? '退选' : row.isdel === 1 ? '恢复' : '删除'
-  if (busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》吗？')) return
+  const details = enrolling ? [row.tname, row.wname, row.schname, row.room].filter(Boolean).join(' · ') : ''
+  if (busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》' + details + '吗？')) return
   busy.value = true
   try {
     if (admin) await changeAvailability(row)
     else if (dropping) await drop(row.cid)
-    else await enroll(row.cid)
+    else await enroll(row.cid, row.tcid)
     ElMessage.success('《' + row.cname + '》' + action + '成功')
   } catch (err) { report(err) }
   finally {
@@ -134,7 +135,9 @@ async function act(row: Course) {
       <el-table v-else :data="rows" v-loading="loading" stripe :empty-text="dropping ? '暂无可退课程' : '暂无匹配的课程'">
         <el-table-column v-if="!hidden.includes('cid')" prop="cid" label="编号" width="84" sortable />
         <el-table-column v-if="!hidden.includes('cname')" prop="cname" label="课程名称" min-width="160" />
-        <el-table-column v-if="enrolling && !hidden.includes('tname')" prop="tname" label="教师" min-width="110" />
+        <el-table-column v-if="enrolling && !hidden.includes('tname')" prop="tname" label="教学班 · 教师" min-width="145">
+          <template #default="{row}">{{ row.tname }} · {{ row.tcid }}<div class="muted">{{ row.openToAll ? '允许跨班' : row.classname }}</div></template>
+        </el-table-column>
         <el-table-column v-if="!enrolling && !hidden.includes('dname')" prop="dname" label="开设学院" min-width="148" />
         <el-table-column v-if="!hidden.includes('ctname')" prop="ctname" sortable label="课程类别" min-width="145">
           <template #default="{ row }">{{ row.ctname }} · {{ row.studytype }}</template>
@@ -144,6 +147,8 @@ async function act(row: Course) {
         <el-table-column v-if="!dropping && !hidden.includes('schedule')" label="上课时间" min-width="146">
           <template #default="{ row }">
             <div v-for="(day, i) in row.wname?.split('、')" :key="i">{{ day }} {{ row.schname?.split('、')[i] }}</div>
+            <small v-if="row.room">{{ row.room }}</small>
+            <small v-if="row.conflict" class="conflict">与《{{ row.conflict }}》冲突</small>
             <span v-if="!row.wname" class="muted">未排课</span>
           </template>
         </el-table-column>
@@ -208,6 +213,7 @@ async function act(row: Course) {
 </template>
 
 <style scoped>
+.conflict { display:block; color:#b91c1c; }
 .selection-summary { display: flex; justify-content: space-between; align-items: center; position: sticky; bottom: 12px; z-index: 4; padding: 12px 20px; }
 @media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: 0; z-index: 5; } }
 </style>

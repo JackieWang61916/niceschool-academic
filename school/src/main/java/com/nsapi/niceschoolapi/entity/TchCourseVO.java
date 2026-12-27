@@ -6,6 +6,17 @@ import java.util.Date;
 
 
 public class TchCourseVO implements Serializable {
+    private String room;
+    private boolean openToAll;
+    private Integer termId;
+
+    public String getRoom() { return room; }
+    public void setRoom(String room) { this.room = room; }
+    public boolean getOpenToAll() { return openToAll; }
+    public void setOpenToAll(boolean openToAll) { this.openToAll = openToAll; }
+    public Integer getTermId() { return termId; }
+    public void setTermId(Integer termId) { this.termId = termId; }
+
     private Integer cid; //课目编号
     private String cname; //课目名称
     private String dname; //学院名称

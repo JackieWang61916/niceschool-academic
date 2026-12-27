@@ -29,6 +29,10 @@ public class DeleteController {
     @ResponseBody
     public LayuiResult<Map> delStudent(String stuid,String drreason){
         LayuiResult<Map> result = new LayuiResult<>();
+        if (drreason == null || drreason.isBlank()) {
+            result.setMsg("请输入退学原因");
+            return result;
+        }
         boolean withdrawn = deleteService.withdrawStudent(stuid, drreason);
         result.setMsg(withdrawn ? "操作成功" : "没有可退学的学生记录");
         return result;

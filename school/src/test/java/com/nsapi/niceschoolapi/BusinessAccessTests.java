@@ -96,6 +96,24 @@ public class BusinessAccessTests {
 
     @Test
     @Transactional
+    public void enrollmentUsesOnlyEligibleSectionsAndRejectsConflicts() {
+        db.update("update tch_course set open_to_all=0 where tcid=42");
+        assertEquals("请选择有效且向本班开放的教学班", enrollment.enroll("S001", 31, 42));
+        db.update("update tch_course set open_to_all=1,wid=1 where tcid=42");
+        assertEquals("与已选课程上课时间冲突", enrollment.enroll("S001", 31, 42));
+        db.update("update tch_course set wid=4 where tcid=42");
+        assertEquals("已选择", enrollment.enroll("S001", 31, 42));
+        assertEquals(42, count("select tcid from stu_course where sid=10 and cid=31"));
+        var filter = new StuExamVO();
+        filter.setTeacherLogin("T001");
+        filter.setCid(31);
+        assertEquals(1, exams.selScs(filter).size());
+        filter.setTeacherLogin("T002");
+        assertTrue(exams.selScs(filter).isEmpty());
+    }
+
+    @Test
+    @Transactional
     public void teacherCanOnlyReadAndRecordGradesForTheAssignedClassAndCourse() {
         StuExamVO exam = new StuExamVO();
         exam.setTeacherLogin("T001");

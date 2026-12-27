@@ -92,7 +92,7 @@ public class SelCourseManController {
 
     @PostMapping("changesCou")
     @ResponseBody
-    public String changesCou(Integer ccd, Integer sid, Integer cid) {
-        return enrollment.transfer(sid, cid, ccd);
+    public String changesCou(Integer ccd, Integer sid, Integer cid, Integer tcid) {
+        return enrollment.transfer(sid, cid, ccd, tcid);
     }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { rememberFilters } from '../composables/workspace'
+import { useRoute } from 'vue-router'
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -18,7 +19,8 @@ const columns = { scid: '编号', stuid: '学号', sname: '学生', classname: '
 const scope = ref<OrgPath>({})
 const sid = ref<number>()
 const sname = ref('')
-const applied = ref<Fields>({})
+const pendingOnly = ref(useRoute().query.pending === '1')
+const applied = ref<Fields>({ tcid: pendingOnly.value ? 0 : undefined })
 const people = ref<{sid: number; stuid: string; sname: string}[]>([])
 const courses = ref<Awaited<ReturnType<typeof transferOptions>>>([])
 const { rows, total, loading, problem, page, limit, load, search } = useList(
@@ -26,7 +28,7 @@ const { rows, total, loading, problem, page, limit, load, search } = useList(
 const changing = ref<Enrollment>()
 const next = ref<number>()
 const busy = ref(false)
-rememberFilters({ page, limit, scope, sid, sname, applied, hidden })
+rememberFilters({ page, limit, scope, sid, sname, applied, pendingOnly, hidden })
 watch(() => scope.value.classid, async (classid, previous) => {
   if (previous != null) sid.value = undefined
   people.value = []
@@ -41,15 +43,16 @@ function filter(clear = false) {
     scope.value = {}
     sid.value = undefined
     sname.value = ''
+    pendingOnly.value = false
   }
-  applied.value = { ...scope.value, sid: sid.value, sname: sname.value.trim() }
+  applied.value = { ...scope.value, tcid: pendingOnly.value ? 0 : undefined, sid: sid.value, sname: sname.value.trim() }
   void search()
 }
 async function open(row: Enrollment) {
   if (busy.value) return
   busy.value = true
   try {
-    courses.value = (await transferOptions()).filter(item => !item.isDel && item.cstate === 0 && item.cid !== row.cid)
+    courses.value = (await transferOptions(row.sid)).filter(item => item.tcid !== row.tcid)
     next.value = undefined
     changing.value = row
   } catch (err) { report(err) }
@@ -59,7 +62,9 @@ async function save() {
   if (!changing.value || !next.value || busy.value) return
   busy.value = true
   try {
-    await transfer(changing.value, next.value)
+    const target = courses.value.find(item => item.tcid === next.value)
+    if (!target) return
+    await transfer(changing.value, target)
     changing.value = undefined
     ElMessage.success('换课成功')
     await load()
@@ -90,6 +95,7 @@ async function remove(row: Enrollment) {
           </el-select>
         </el-form-item>
         <el-form-item label="学生姓名"><el-input v-model="sname" placeholder="输入姓名" clearable /></el-form-item>
+        <el-checkbox v-model="pendingOnly">仅看待匹配教学班</el-checkbox>
         <div class="actions">
           <el-button type="primary" :icon="Search" native-type="submit">查询</el-button>
           <el-button :icon="Refresh" @click="filter(true)">重置</el-button>
@@ -109,10 +115,17 @@ async function remove(row: Enrollment) {
         <el-table-column v-if="!hidden.includes('classname')" prop="classname" label="班级" min-width="125" />
         <el-table-column sortable v-if="!hidden.includes('cname')" prop="cname" label="课程" min-width="150" />
         <el-table-column sortable v-if="!hidden.includes('studytype')" prop="studytype" label="修读类型" min-width="100" />
+        <el-table-column label="当前教学班" min-width="184">
+          <template #default="{ row }">
+            <span v-if="row.tname">{{ row.tname }} · {{ row.slot }}</span>
+            <el-tag v-else type="warning">待匹配教学班</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="124" fixed="right">
           <template #default="{row}">
-            <el-button link type="primary" :disabled="busy" @click="open(row as Enrollment)">换课</el-button>
-            <el-button link type="danger" :disabled="busy" @click="remove(row as Enrollment)">退课</el-button>
+            <span v-if="row.graded" class="muted">已有成绩</span>
+            <el-button v-else link type="primary" :disabled="busy" @click="open(row as Enrollment)">{{ row.tcid ? '换课' : '匹配' }}</el-button>
+            <el-button v-if="!row.graded" link type="danger" :disabled="busy" @click="remove(row as Enrollment)">退课</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -122,7 +135,7 @@ async function remove(row: Enrollment) {
                :show-close="!busy" :close-on-press-escape="!busy" @close="changing = undefined">
       <p v-if="changing">{{ changing.sname }}（{{ changing.stuid }}） · 原课程《{{ changing.cname }}》</p>
       <el-select v-model="next" filterable placeholder="选择新课程" aria-label="新课程">
-        <el-option v-for="item in courses" :key="item.cid" :label="item.cname + ' · ' + item.cid" :value="item.cid" />
+        <el-option v-for="item in courses" :key="item.tcid" :label="[item.cname, item.tname, item.slot, item.room].filter(Boolean).join(' · ')" :value="item.tcid" />
       </el-select>
       <template #footer>
         <el-button :disabled="busy" @click="changing = undefined">取消</el-button>

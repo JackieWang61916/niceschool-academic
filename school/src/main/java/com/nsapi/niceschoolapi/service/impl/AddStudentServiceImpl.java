@@ -4,17 +4,24 @@ import com.nsapi.niceschoolapi.mapper.SelectCourseMapper;
 import com.nsapi.niceschoolapi.entity.StudentVO;
 import com.nsapi.niceschoolapi.mapper.AddStudentMapper;
 import com.nsapi.niceschoolapi.service.AddStudentService;
+import com.nsapi.niceschoolapi.service.SectionService;
+import com.nsapi.niceschoolapi.service.TermService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AddStudentServiceImpl implements AddStudentService {
+    private final SectionService sections;
+    private final TermService terms;
     private final AddStudentMapper records;
     private final SchoolAccountRegistration accounts;
     private final SelectCourseMapper courses;
 
-    public AddStudentServiceImpl(AddStudentMapper records, SchoolAccountRegistration accounts, SelectCourseMapper courses) {
+    public AddStudentServiceImpl(AddStudentMapper records, SchoolAccountRegistration accounts, SelectCourseMapper courses,
+                                 SectionService sections, TermService terms) {
+        this.sections = sections;
+        this.terms = terms;
         this.records = records;
         this.accounts = accounts;
         this.courses = courses;
@@ -23,6 +30,7 @@ public class AddStudentServiceImpl implements AddStudentService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public String register(StudentVO student, String initialPassword) {
+        var term = terms.forWork();
         String roleId = records.lockRoleId();
         if (roleId == null) {
             throw new IllegalArgumentException("系统缺少有效的学生角色");
@@ -45,6 +53,7 @@ public class AddStudentServiceImpl implements AddStudentService {
                 throw new IllegalArgumentException("该班级的必修课程名额不足");
             }
             courses.refreshSeatCounts(requiredCourses);
+            sections.linkPending(term.id(), student.getSid(), null);
         }
         records.selecteClassinfo(student.getClassid());
         records.selecteGrade(hierarchy.getGid());

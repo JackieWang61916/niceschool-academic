@@ -11,84 +11,83 @@ import java.util.List;
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class CourseEnrollmentService {
     private final SelectCourseMapper courses;
+    private final SectionService sections;
+    private final TermService terms;
 
-    public CourseEnrollmentService(SelectCourseMapper courses) {
+    public CourseEnrollmentService(SelectCourseMapper courses, SectionService sections, TermService terms) {
         this.courses = courses;
+        this.sections = sections;
+        this.terms = terms;
     }
 
-    public String enroll(String studentLogin, Integer cid) {
-        Integer sid = courses.studentId(studentLogin);
-        if (sid == null || cid == null || courses.lockCourse(cid) == null) {
-            return "学生或课程不可用";
-        }
-        if (!courses.lockEnrollments(sid, cid).isEmpty()) {
-            return "您已选择过该课程";
-        }
-        if (courses.addCourseIfAvailable(sid, cid) != 1) {
-            return "该课程已满或未开放";
-        }
+    public String enroll(String login, Integer cid) { return enroll(login, cid, null); }
+
+    public String enroll(String login, Integer cid, Integer tcid) {
+        var term = terms.forWork();
+        if (!term.enrollment()) return "当前学期未开放选退课";
+        Integer sid = courses.studentId(login);
+        if (sid == null || cid == null || courses.lockCourse(cid) == null) return "学生或课程不可用";
+        if (!courses.lockEnrollments(sid, cid).isEmpty()) return "您已选择过该课程";
+        if (!courses.canEnroll(cid, true)) return "该课程已满或未开放";
+        var slot = sections.resolve(term.id(), sid, cid, tcid);
+        if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (sections.conflict(term.id(), sid, cid, slot)) return "与已选课程上课时间冲突";
+        requireOne(courses.addCourse(sid, cid, slot.tcid(), term.id()));
         courses.refreshSeatCount(cid);
         return "已选择";
     }
 
-    public String dropOwnCourse(String studentLogin, Integer cid) {
-        return dropLockedStudent(courses.studentId(studentLogin), cid);
+    public String dropOwnCourse(String login, Integer cid) {
+        if (!terms.forWork().enrollment()) return "当前学期未开放选退课";
+        return dropLockedStudent(courses.studentId(login), cid);
     }
 
     public String dropCourse(Integer sid, Integer cid) {
+        terms.forWork();
         return dropLockedStudent(courses.lockStudentId(sid), cid);
     }
 
     private String dropLockedStudent(Integer sid, Integer cid) {
-        if (sid == null || cid == null || courses.lockCourse(cid) == null) {
-            return "退课失败";
-        }
+        if (sid == null || cid == null || courses.lockCourse(cid) == null) return "退课失败";
         Integer scid = ungradedEnrollment(sid, cid);
-        if (scid == null) {
-            return "没有可退的选课记录";
-        }
+        if (scid == null) return "没有可退的选课记录";
         requireOne(courses.removeCourse(scid));
         courses.refreshSeatCount(cid);
         return "退课成功";
     }
 
     public String transfer(Integer sid, Integer oldCid, Integer newCid) {
-        if (oldCid == null || newCid == null || oldCid.equals(newCid)) {
-            return "请选择不同的课程";
-        }
-        if (courses.lockStudentId(sid) == null) {
-            return "学生不存在";
-        }
-        // Lock course rows in the same order for transfers in either direction.
+        return transfer(sid, oldCid, newCid, null);
+    }
+
+    public String transfer(Integer sid, Integer oldCid, Integer newCid, Integer tcid) {
+        var term = terms.forWork();
+        if (oldCid == null || newCid == null || (oldCid.equals(newCid) && tcid == null)) return "请选择不同的课程";
+        if (sid == null || courses.lockStudentId(sid) == null) return "学生不存在";
         Integer first = courses.lockCourse(Math.min(oldCid, newCid));
         Integer second = courses.lockCourse(Math.max(oldCid, newCid));
-        if (first == null || second == null) {
-            return "课程不存在";
-        }
+        if (first == null || second == null) return "课程不存在";
         Integer scid = ungradedEnrollment(sid, oldCid);
-        if (scid == null || !courses.lockEnrollments(sid, newCid).isEmpty()) {
+        if (scid == null || (!oldCid.equals(newCid) && !courses.lockEnrollments(sid, newCid).isEmpty())) {
             return "原课程无法调换或目标课程已选";
         }
-        if (!courses.canEnroll(newCid, true)) {
-            return "目标课程已满或未开放";
-        }
-        requireOne(courses.moveCourse(scid, newCid));
-        courses.refreshSeatCount(newCid);
+        if (!oldCid.equals(newCid) && !courses.canEnroll(newCid, true)) return "目标课程已满或未开放";
+        var slot = sections.resolve(term.id(), sid, newCid, tcid);
+        if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";
+        requireOne(courses.moveCourse(scid, newCid, slot.tcid()));
         courses.refreshSeatCount(oldCid);
+        if (!oldCid.equals(newCid)) courses.refreshSeatCount(newCid);
         return "换课成功";
     }
 
     private Integer ungradedEnrollment(Integer sid, Integer cid) {
         List<Integer> ids = courses.lockEnrollments(sid, cid);
-        if (ids.size() != 1 || courses.hasExam(ids.get(0))) {
-            return null;
-        }
+        if (ids.size() != 1 || courses.hasExam(ids.get(0))) return null;
         return ids.get(0);
     }
 
     private static void requireOne(int changed) {
-        if (changed != 1) {
-            throw new IllegalStateException("选课记录写入失败");
-        }
+        if (changed != 1) throw new IllegalStateException("选课记录写入失败");
     }
 }

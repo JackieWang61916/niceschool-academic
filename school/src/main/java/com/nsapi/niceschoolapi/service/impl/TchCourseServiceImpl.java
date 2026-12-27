@@ -3,6 +3,8 @@ package com.nsapi.niceschoolapi.service.impl;
 import com.nsapi.niceschoolapi.entity.*;
 import com.nsapi.niceschoolapi.mapper.TchCourseMapper;
 import com.nsapi.niceschoolapi.service.TchCourseService;
+import com.nsapi.niceschoolapi.service.TermService;
+import com.nsapi.niceschoolapi.service.SectionService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +16,11 @@ import java.util.List;
 public class TchCourseServiceImpl implements TchCourseService {
     private final TchCourseMapper tchCourseMapper;
 
-    public TchCourseServiceImpl(TchCourseMapper tchCourseMapper) {
+    private final TermService terms;
+    private final SectionService sections;
+    public TchCourseServiceImpl(TchCourseMapper tchCourseMapper, TermService terms, SectionService sections) {
+        this.terms = terms;
+        this.sections = sections;
         this.tchCourseMapper = tchCourseMapper;
     }
 
@@ -53,6 +59,13 @@ public class TchCourseServiceImpl implements TchCourseService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean assign(TchCourseVO assignment) {
+        var term = terms.forChange();
+        assignment.setTermId(term.id());
+        if (assignment.getRoom() != null) {
+            String room = assignment.getRoom().strip();
+            if (room.length() > 60) return false;
+            assignment.setRoom(room.isEmpty() ? null : room);
+        }
         // Both resources have a row to lock even when their timetable is still empty.
         if (tchCourseMapper.lockActiveTeacher(assignment.getTid()) == null
                 || tchCourseMapper.lockActiveClass(assignment) == null
@@ -65,6 +78,7 @@ public class TchCourseServiceImpl implements TchCourseService {
         if (tchCourseMapper.addOneTchClass(assignment) != 1) {
             throw new IllegalStateException("无法保存授课班级");
         }
+        sections.linkPending(term.id(), null, assignment.getCid());
         return true;
     }
 
@@ -75,8 +89,9 @@ public class TchCourseServiceImpl implements TchCourseService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean removeAssignment(Integer classAssignmentId) {
+        terms.forChange();
         Integer tcid = tchCourseMapper.lockAssignedCourse(classAssignmentId);
-        if (tcid == null || tchCourseMapper.removeClassAssignment(classAssignmentId) != 1) {
+        if (tcid == null || sections.hasStudents(tcid) || tchCourseMapper.removeClassAssignment(classAssignmentId) != 1) {
             return false;
         }
         tchCourseMapper.retireUnusedAssignment(tcid);
