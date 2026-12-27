@@ -249,7 +249,7 @@ async function saveEdit() {
 .grading-rules { margin-bottom: 18px; }
 .grade-filter { position: sticky; top: 0; z-index: 5; }
 .save-bar { position: sticky; bottom: 8px; z-index: 5; padding: 14px 20px; justify-content: space-between; }
-.invalid :deep(.el-input__wrapper) { box-shadow: 0 0 0 1px #dc2626 inset; }
-.danger { color: #b91c1c; }
+.invalid :deep(.el-input__wrapper) { box-shadow: 0 0 0 1px var(--danger) inset; }
+.danger { color: var(--danger); }
 @media(max-width: 1100px), (max-height: 720px) { .grade-filter { position: static; } }
 </style>

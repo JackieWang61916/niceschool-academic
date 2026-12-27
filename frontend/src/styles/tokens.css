@@ -1,0 +1,107 @@
+/* Each palette keeps its own opaque header and accessible solid action color. */
+:root, :root[data-skin="campus"] {
+  --seed: #2563eb;
+  --masthead-base: #14356c;
+  --mark-base: #bcd9ff;
+}
+:root[data-skin="jade"] {
+  --seed: #08796b;
+  --masthead-base: #103e38;
+  --mark-base: #a4e9d6;
+}
+:root[data-skin="violet"] {
+  --seed: #7042c1;
+  --masthead-base: #362866;
+  --mark-base: #dfcdff;
+}
+:root[data-skin="amber"] {
+  --seed: #a84c0d;
+  --masthead-base: #54331f;
+  --mark-base: #ffd894;
+}
+:root[data-skin="rose"] {
+  --seed: #b12d5d;
+  --masthead-base: #58253f;
+  --mark-base: #ffc2d7;
+}
+:root[data-skin="graphite"] {
+  --seed: #44566d;
+  --masthead-base: #222f41;
+  --mark-base: #d6e6f3;
+}
+
+:root {
+  color-scheme: light;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 18px;
+  --icon-stroke: 1.8;
+  --gutter: clamp(16px, 2.2vw, 36px);
+  --content-width: 1496px;
+  --header-height: 68px;
+  --control-height: 40px;
+  --row-space: 12px;
+  --cell-space: 12px;
+  --table-font: 14px;
+  --motion: 160ms;
+  --ease: cubic-bezier(.2,.65,.3,1);
+
+  --masthead: var(--masthead-base);
+  --on-masthead: #fff;
+  --nav-muted: color-mix(in srgb, white 86%, var(--masthead));
+  --nav-hover: color-mix(in srgb, white 10%, var(--masthead));
+  --nav-active: color-mix(in srgb, white 16%, var(--masthead));
+  --nav-accent: var(--mark-base);
+  --surface: #fff;
+  --paper: color-mix(in srgb, var(--seed) 2.8%, #fafbfc);
+  --surface-subtle: color-mix(in srgb, var(--seed) 2.3%, #fcfcfd);
+  --heading: color-mix(in srgb, var(--seed) 10%, #0c1626);
+  --text: color-mix(in srgb, var(--seed) 7%, #213043);
+  --muted: color-mix(in srgb, var(--seed) 6%, #536275);
+  --placeholder: #667489;
+  --line: color-mix(in srgb, var(--seed) 4%, #e9edf2);
+  --line-strong: #c7d1dd;
+  --brand: var(--seed);
+  --solid: var(--seed);
+  --solid-hover: color-mix(in srgb, var(--solid) 85%, black);
+  --brand-soft: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  --brand-line: color-mix(in srgb, var(--brand) 25%, var(--surface));
+  --ring: color-mix(in srgb, var(--brand) 22%, transparent);
+  --success: #107148;
+  --warning: #984810;
+  --danger: #be2936;
+  --teal: #08756b;
+  --violet: #6840b1;
+  --blue: #225cc0;
+  --success-soft: color-mix(in srgb, var(--success) 10%, var(--surface));
+  --warning-soft: color-mix(in srgb, var(--warning) 9%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  --shadow: 0 3px 12px rgb(15 23 42 / 3%);
+  --lift: 0 6px 22px rgb(15 23 42 / 8%);
+  --shadow-pop: 0 16px 48px rgb(15 23 42 / 14%);
+}
+:root[data-density="compact"] { --row-space: 6px; --cell-space: 9px; --table-font: 13px; }
+:root[data-density="relaxed"] { --row-space: 17px; --cell-space: 14px; --table-font: 15px; }
+:root[data-headings="sans"] { --font-heading: var(--font-body); }
+:root[data-headings="system"] {
+  --font-body: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --font-numeric: var(--font-body);
+}
+
+.tone-brand { --tone: var(--brand); }
+.tone-sky { --tone: var(--blue); }
+.tone-mint { --tone: var(--teal); }
+.tone-iris { --tone: var(--violet); }
+.tone-gold { --tone: var(--warning); }
+.tone-rose { --tone: var(--danger); }
+@media(max-width:760px) {
+  :root { --gutter: 14px; --header-height: 58px; --control-height: 44px; }
+}

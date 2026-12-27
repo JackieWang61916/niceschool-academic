@@ -17,9 +17,9 @@ const safe = computed(() => DOMPurify.sanitize(marked.parse(props.text || '', { 
 </template>
 
 <style scoped>
-.markdown { overflow: auto; overflow-wrap: anywhere; line-height: 1.85; color: #334155; }
+.markdown { overflow: auto; overflow-wrap: anywhere; line-height: 1.85; color: var(--text); }
 .markdown :deep(img) { max-width: 100%; }
 .markdown :deep(a) { color: var(--brand); text-decoration: underline; }
-.markdown :deep(blockquote), .markdown :deep(pre) { margin: 12px 0; padding: 12px 16px; border-left: 3px solid #60a5fa; background: #f1f5f9; overflow: auto; }
+.markdown :deep(blockquote), .markdown :deep(pre) { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--brand); background: var(--paper); overflow: auto; }
 .markdown :deep(td), .markdown :deep(th) { padding: 6px 10px; border: 1px solid var(--line); }
 </style>

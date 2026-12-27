@@ -134,9 +134,9 @@ async function submit() {
   </div>
 </template>
 <style scoped>
-small { display:block; color:#475569; margin-top:4px; overflow-wrap:anywhere; }
-.original { color:#64748b; text-decoration:line-through; }
-.revised { color:#1d4ed8; }
+small { display:block; color:var(--muted); margin-top:4px; overflow-wrap:anywhere; }
+.original { color:var(--muted); text-decoration:line-through; }
+.revised { color:var(--brand); }
 .review-list { overflow:auto; max-height:32vh; }
 .el-alert { margin-bottom:16px; }
 </style>

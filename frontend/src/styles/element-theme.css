@@ -1,0 +1,65 @@
+/* Import after Element Plus base styles. Apply on html for popovers teleported outside #app. */
+html:root {
+  --el-font-family: var(--font-body);
+  --el-color-primary: var(--brand);
+  --el-color-primary-dark-2: var(--solid-hover);
+  --el-color-primary-light-3: color-mix(in srgb, var(--brand) 70%, var(--surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--brand) 50%, var(--surface));
+  --el-color-primary-light-7: var(--brand-line);
+  --el-color-primary-light-8: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  --el-color-primary-light-9: var(--brand-soft);
+  --el-color-success: var(--success);
+  --el-color-success-light-9: var(--success-soft);
+  --el-color-warning: var(--warning);
+  --el-color-warning-light-9: var(--warning-soft);
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: var(--danger-soft);
+  --el-color-error: var(--danger);
+  --el-color-error-light-9: var(--danger-soft);
+  --el-color-info: var(--muted);
+  --el-color-info-light-9: var(--surface-subtle);
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: var(--surface);
+  --el-bg-color-page: var(--paper);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--paper);
+  --el-fill-color-lighter: var(--surface-subtle);
+  --el-border-color: var(--line-strong);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-border-color-extra-light: var(--line);
+  --el-text-color-primary: var(--heading);
+  --el-text-color-regular: var(--text);
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: var(--placeholder);
+  --el-border-radius-base: var(--radius-sm);
+  --el-border-radius-small: 6px;
+  --el-box-shadow-light: var(--lift);
+  --el-box-shadow: var(--shadow-pop);
+  --el-transition-duration: .2s;
+  --el-transition-duration-fast: .14s;
+}
+html .el-button--primary:not(.is-link,.is-text,.is-plain) {
+  --el-button-bg-color: var(--solid);
+  --el-button-text-color: white;
+  --el-button-border-color: var(--solid);
+  --el-button-hover-bg-color: var(--solid-hover);
+  --el-button-hover-border-color: var(--solid-hover);
+  --el-button-hover-text-color: white;
+  --el-button-active-bg-color: var(--solid-hover);
+  --el-button-active-border-color: var(--solid-hover);
+}
+html .el-table {
+  --el-table-header-bg-color: var(--surface-subtle);
+  --el-table-header-text-color: var(--muted);
+  --el-table-row-hover-bg-color: var(--brand-soft);
+  --el-table-border-color: var(--line);
+  --el-table-current-row-bg-color: var(--brand-soft);
+  --el-table-bg-color: var(--surface);
+  --el-table-tr-bg-color: var(--surface);
+  --el-table-text-color: var(--text);
+  --el-table-expanded-cell-bg-color: var(--surface-subtle);
+}
+.el-input__wrapper.is-focus, .el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 3px var(--ring);
+}

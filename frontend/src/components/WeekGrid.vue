@@ -69,23 +69,23 @@ function drop(target: Cell) {
   </div>
 </template>
 <style scoped>
-.week { overflow:auto; max-height:62vh; border:1px solid #e5e7eb; border-radius:10px; }
+.week { overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:10px; }
 table { width:100%; min-width:800px; table-layout:fixed; border-spacing:0; text-align:center; font-size:13px; }
-th,td { padding:3px; background:white; border-bottom:1px solid #edf0f5; border-right:1px solid #edf0f5; }
-th { height:36px; background:#f5f7fb; font-weight:600; color:#475569; }
+th,td { padding:3px; background:var(--surface); border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+th { height:36px; background:var(--surface-subtle); font-weight:600; color:var(--muted); }
 th:first-child { position:sticky; left:0; width:74px; z-index:1; }
 thead th { position:sticky; top:0; z-index:2; }
 thead th:first-child { z-index:3; }
-.today { background:#f0fdfa; color:#0f766e; }
-.active { box-shadow:inset 0 0 0 2px #2563eb; }
-.lesson, .vacant { display:block; border:0; width:100%; padding:8px 4px; border-radius:7px; background:#eaf2ff; color:#1e429f; overflow-wrap:anywhere; font:inherit; }
+.today { background:var(--success-soft); color:var(--teal); }
+.active { box-shadow:inset 0 0 0 2px var(--brand); }
+.lesson, .vacant { display:block; border:0; width:100%; padding:8px 4px; border-radius:7px; background:var(--brand-soft); color:var(--brand); overflow-wrap:anywhere; font:inherit; }
 .lesson small { display:block; margin-top:4px; font-size:12px; }
 button { cursor:pointer; min-height:44px; }
-.vacant { color:#64748b; background:transparent; }
-.vacant:disabled { background:#fff7ed; color:#92400e; cursor:help; font-size:12px; }
-button:hover:enabled { background:#dbeafe; }
-.ghost { color:#047857; background:#d1fae5; border:1px dashed; }
-.clash { color:#b91c1c; background:#fef2f2; }
+.vacant { color:var(--muted); background:transparent; }
+.vacant:disabled { background:var(--warning-soft); color:var(--warning); cursor:help; font-size:12px; }
+button:hover:enabled { background:var(--brand-line); }
+.ghost { color:var(--success); background:var(--success-soft); border:1px dashed; }
+.clash { color:var(--danger); background:var(--danger-soft); }
 .compact table { min-width:276px; font-size:12px; }
 .compact th { height:20px; }
 .compact th:first-child { width:30px; }

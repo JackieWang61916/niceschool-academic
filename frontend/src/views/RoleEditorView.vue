@@ -82,7 +82,7 @@ async function submit() {
   </div>
 </template>
 <style scoped>
-.preview { margin:16px 0; padding:16px; border-radius:10px; background:#f5f7fb; overflow-wrap:anywhere; }
+.preview { margin:16px 0; padding:16px; border-radius:10px; background:var(--surface-subtle); overflow-wrap:anywhere; }
 summary { cursor:pointer; padding:12px 0; }
 .el-tree { --el-tree-node-content-height: 44px; max-height: 50vh; overflow: auto; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; }
 small { color: var(--muted); margin-left: 6px; }

@@ -115,11 +115,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
   </el-dialog>
 </template>
 <style scoped>
-.quick-search { margin-left:auto; color:#475569; background:#f5f7fb; }
+.quick-search { margin-left:auto; color:var(--muted); background:var(--surface-subtle); }
 .matches { overflow:auto; max-height:49vh; }
 .match { display:flex; align-items:center; padding:0 8px; border-radius:8px; }
-.match.selected, .match:hover { background:#eff6ff; }
-.link { flex:1; background:transparent; color:#111827; min-height:46px; text-align:left; border:0; cursor:pointer; }
-.link small { display:inline-block; color:#475569; min-width:48px; }
+.match.selected, .match:hover { background:var(--brand-soft); }
+.link { flex:1; background:transparent; color:var(--heading); min-height:46px; text-align:left; border:0; cursor:pointer; }
+.link small { display:inline-block; color:var(--muted); min-width:48px; }
 @media(max-width:820px) { .quick-search { padding:0; width:44px; height:44px; } .quick-search span { display:none; } }
 </style>

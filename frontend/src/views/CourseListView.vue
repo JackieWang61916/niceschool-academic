@@ -242,7 +242,7 @@ async function act(row: Course) {
 </template>
 
 <style scoped>
-.conflict { display:block; color:#b91c1c; }
+.conflict { display:block; color:var(--danger); }
 .selection-summary { display:grid; gap:8px; max-height:48vh; overflow:auto; position:sticky; bottom: 12px; z-index: 4; padding: 12px 20px; }
 @media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: 0; z-index: 5; } }
 </style>
