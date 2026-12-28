@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMedia } from '../composables/media'
 import EmptyState from '../components/EmptyState.vue'
 import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { onMounted, ref, shallowRef, watch } from 'vue'
@@ -15,6 +16,7 @@ import GradeHistory from '../components/GradeHistory.vue'
 import LoadError from '../components/LoadError.vue'
 import ListPager from '../components/ListPager.vue'
 
+const narrow = useMedia('(max-width: 820px)')
 const calendars = ref<CalendarOption[]>([])
 const filters = ref<{ termId?:number; keyword:string; kind:string }>({ keyword:'',kind:'' })
 const applied = ref({ ...filters.value })
@@ -96,25 +98,45 @@ async function submit() {
       <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows" stripe @selection-change="selected = $event">
         <template #empty><EmptyState description="当前没有匹配的待复核成绩" :loading="loading" /></template>
         <el-table-column type="selection" width="50" />
-        <el-table-column label="学生" min-width="128"><template #default="{row}">
-          <b>{{ row.sname }}</b><small>{{ row.stuid }}</small>
-        </template></el-table-column>
-        <el-table-column label="课程与教师" min-width="155"><template #default="{row}">
-          {{ row.cname }}<small>{{ row.tname }} · {{ row.termName }}</small>
-        </template></el-table-column>
-        <el-table-column label="成绩（平时 / 考试 / 综合）" min-width="226"><template #default="{row}">
-          <div :class="{ original:row.reason }">{{ termName(row.stime) }} · {{ row.normalexam }} / {{ row.testexam }} / <b>{{ row.sumexam }}</b></div>
-          <div v-if="row.reason" class="revised">{{ termName(row.newStime) }} · {{ row.newNormal }} / {{ row.newExam }} / <b>{{ row.newTotal }}</b></div>
-        </template></el-table-column>
-        <el-table-column label="类别与原因" min-width="176"><template #default="{row}">
-          <el-tag :type="row.reason ? 'warning' : 'primary'">{{ row.reason ? '更正申请' : '成绩发布' }}</el-tag>
-          <small v-if="row.reason">{{ row.reason }}</small>
-        </template></el-table-column>
-        <el-table-column label="操作" fixed="right" width="150"><template #default="{row}">
-          <el-button link type="primary" @click="decide(true,[row as QueueItem])">通过</el-button>
-          <el-button link type="danger" @click="decide(false,[row as QueueItem])">退回</el-button>
-          <el-button link @click="history?.show(row.seid)">历史</el-button>
-        </template></el-table-column>
+        <el-table-column v-if="narrow" label="学生 · 成绩复核" min-width="158">
+          <template #default="{row}">
+            <div class="review-summary">
+              <strong>{{ row.sname }} · {{ row.stuid }}</strong>
+              <span>{{ row.cname }} · {{ row.tname }}</span>
+              <small>{{ row.termName }} · {{ row.reason ? '更正申请' : '成绩发布' }}</small>
+              <small>平时 / 考试 / 综合</small>
+              <div :class="{ original:row.reason }">{{ termName(row.stime) }} · {{ row.normalexam }} / {{ row.testexam }} / <b>{{ row.sumexam }}</b></div>
+              <div v-if="row.reason" class="revised">{{ termName(row.newStime) }} · {{ row.newNormal }} / {{ row.newExam }} / <b>{{ row.newTotal }}</b></div>
+              <p v-if="row.reason">原因 · {{ row.reason }}</p>
+              <div class="actions">
+                <el-button link type="primary" @click="decide(true,[row as QueueItem])">通过</el-button>
+                <el-button link type="danger" @click="decide(false,[row as QueueItem])">退回</el-button>
+                <el-button link @click="history?.show(row.seid)">历史</el-button>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <template v-else>
+          <el-table-column label="学生" min-width="128"><template #default="{row}">
+            <b>{{ row.sname }}</b><small>{{ row.stuid }}</small>
+          </template></el-table-column>
+          <el-table-column label="课程与教师" min-width="155"><template #default="{row}">
+            {{ row.cname }}<small>{{ row.tname }} · {{ row.termName }}</small>
+          </template></el-table-column>
+          <el-table-column label="成绩（平时 / 考试 / 综合）" min-width="226"><template #default="{row}">
+            <div :class="{ original:row.reason }">{{ termName(row.stime) }} · {{ row.normalexam }} / {{ row.testexam }} / <b>{{ row.sumexam }}</b></div>
+            <div v-if="row.reason" class="revised">{{ termName(row.newStime) }} · {{ row.newNormal }} / {{ row.newExam }} / <b>{{ row.newTotal }}</b></div>
+          </template></el-table-column>
+          <el-table-column label="类别与原因" min-width="176"><template #default="{row}">
+            <el-tag :type="row.reason ? 'warning' : 'primary'">{{ row.reason ? '更正申请' : '成绩发布' }}</el-tag>
+            <small v-if="row.reason">{{ row.reason }}</small>
+          </template></el-table-column>
+          <el-table-column label="操作" fixed="right" width="150"><template #default="{row}">
+            <el-button link type="primary" @click="decide(true,[row as QueueItem])">通过</el-button>
+            <el-button link type="danger" @click="decide(false,[row as QueueItem])">退回</el-button>
+            <el-button link @click="history?.show(row.seid)">历史</el-button>
+          </template></el-table-column>
+        </template>
       </el-table>
       <ListPager :page="page" :limit="limit" :total="total" @change="load" />
     </el-card>
@@ -139,6 +161,10 @@ async function submit() {
   </div>
 </template>
 <style scoped>
+.review-summary { display:grid; gap:5px; overflow-wrap:anywhere; }
+.review-summary .actions { gap:8px; }
+.review-summary strong { font-size:15px; }
+.review-summary p { color:var(--text); }
 small { display:block; color:var(--muted); margin-top:4px; overflow-wrap:anywhere; }
 .original { color:var(--muted); text-decoration:line-through; }
 .revised { color:var(--brand); }

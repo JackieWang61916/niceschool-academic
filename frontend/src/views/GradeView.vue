@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useMedia } from '../composables/media'
+import ScoreSummary from '../components/ScoreSummary.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { rememberFilters } from '../composables/workspace'
@@ -18,6 +20,7 @@ import LoadError from '../components/LoadError.vue'
 import ListPager from '../components/ListPager.vue'
 import OrgPicker from '../components/OrgPicker.vue'
 
+const narrow = useMedia('(max-width: 820px)')
 const { query } = useRoute()
 const all = query.mode === 'all'
 const teacher = query.mode === 'teacher'
@@ -110,42 +113,58 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
       </FilterDisclosure>
     </el-card>
     <el-card shadow="never">
-      <div class="table-head"><b>成绩记录</b><small class="muted">共 {{ total }} 条</small></div>
+      <div class="table-head"><b>成绩记录</b><el-tag v-if="!paged && term">{{ termName(term) }}</el-tag><small class="muted">共 {{ total }} 条</small></div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
       <el-table v-else :aria-busy="loading" v-loading="loading" :data="rows" stripe>
         <template #empty><EmptyState description="暂无匹配的成绩记录" :loading="loading" /></template>
-        <el-table-column prop="termName" label="校历学期" min-width="154" />
-        <template v-if="teacher">
-          <el-table-column prop="tid" label="工号" min-width="120" />
-          <el-table-column prop="tname" label="教师" min-width="120" />
-          <el-table-column prop="tetime" label="年度" min-width="90" />
-          <el-table-column label="学期" min-width="100">
-            <template #default="{row}">{{ ['暑期','第一学期','第二学期'][row.semester] ?? '—' }}</template>
-          </el-table-column>
-          <el-table-column align="right" prop="pcount" label="教评人数" min-width="105" />
-          <el-table-column align="right" prop="exam" label="平均教评分" min-width="120" />
-        </template>
+        <el-table-column v-if="narrow && teacher" label="教评记录" min-width="190">
+          <template #default="{row}">
+            <strong>{{ row.tname }} · {{ row.tid }}</strong>
+            <p class="muted">{{ row.termName }} · {{ row.tetime }} · {{ ['暑期','第一学期','第二学期'][row.semester] ?? '—' }}</p>
+            <span>教评人数 {{ row.pcount }} · 平均教评分 {{ row.exam }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column v-else-if="narrow" prop="cid" :label="all ? '成绩与复核状态' : '课程（按编号排序）'" :sortable="!all" min-width="188">
+          <template #default="{row}">
+            <ScoreSummary :row="row as Grade" :show-student="all" :show-status="all">
+              <template v-if="all" #default><el-button link type="primary" @click="history?.show(row.seid)">历史</el-button></template>
+            </ScoreSummary>
+          </template>
+        </el-table-column>
         <template v-else>
-          <el-table-column v-if="all" prop="stuid" label="学号" min-width="120" />
-          <el-table-column v-if="all" prop="sname" label="姓名" min-width="100" />
-          <el-table-column v-if="all" prop="classname" label="班级" min-width="110" />
-          <el-table-column v-if="!all" prop="cid" label="课程编号" width="118" sortable />
-          <el-table-column prop="cname" label="课程名称" min-width="156" />
-          <el-table-column prop="type" label="类别 / 修读性质" min-width="160" />
-          <el-table-column align="right" prop="ccredit" label="学分" width="72" />
-          <el-table-column label="学期" width="116"><template #default="{row}">{{ termName(row.stime) }}</template></el-table-column>
-          <el-table-column align="right" prop="normalexam" label="平时成绩" width="98" />
-          <el-table-column align="right" prop="testexam" label="考试成绩" width="98" />
-          <el-table-column v-if="all" label="复核状态" min-width="140"><template #default="{row}">
-            <el-tag>{{ publicationLabel(row as Grade) }}</el-tag>
-            <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button>
-          </template></el-table-column>
-          <el-table-column align="right" label="综合成绩" width="108" fixed="right">
-            <template #default="{row}">
-              <el-tag v-if="row.sumexam != null" :type="row.sumexam >= 60 ? 'success' : 'danger'">{{ row.sumexam }}</el-tag>
-              <span v-else>未录入</span>
-            </template>
-          </el-table-column>
+          <el-table-column prop="termName" label="校历学期" min-width="154" />
+          <template v-if="teacher">
+            <el-table-column prop="tid" label="工号" min-width="120" />
+            <el-table-column prop="tname" label="教师" min-width="120" />
+            <el-table-column prop="tetime" label="年度" min-width="90" />
+            <el-table-column label="学期" min-width="100">
+              <template #default="{row}">{{ ['暑期','第一学期','第二学期'][row.semester] ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column align="right" prop="pcount" label="教评人数" min-width="105" />
+            <el-table-column align="right" prop="exam" label="平均教评分" min-width="120" />
+          </template>
+          <template v-else>
+            <el-table-column v-if="all" prop="stuid" label="学号" min-width="120" />
+            <el-table-column v-if="all" prop="sname" label="姓名" min-width="100" />
+            <el-table-column v-if="all" prop="classname" label="班级" min-width="110" />
+            <el-table-column v-if="!all" prop="cid" label="课程编号" width="118" sortable />
+            <el-table-column prop="cname" label="课程名称" min-width="156" />
+            <el-table-column prop="type" label="类别 / 修读性质" min-width="160" />
+            <el-table-column align="right" prop="ccredit" label="学分" width="72" />
+            <el-table-column label="学期" width="116"><template #default="{row}">{{ termName(row.stime) }}</template></el-table-column>
+            <el-table-column align="right" prop="normalexam" label="平时成绩" width="98" />
+            <el-table-column align="right" prop="testexam" label="考试成绩" width="98" />
+            <el-table-column v-if="all" label="复核状态" min-width="140"><template #default="{row}">
+              <el-tag>{{ publicationLabel(row as Grade) }}</el-tag>
+              <el-button link type="primary" @click="history?.show(row.seid)">历史</el-button>
+            </template></el-table-column>
+            <el-table-column align="right" label="综合成绩" width="108" fixed="right">
+              <template #default="{row}">
+                <el-tag v-if="row.sumexam != null" :type="row.sumexam >= 60 ? 'success' : 'danger'">{{ row.sumexam }}</el-tag>
+                <span v-else>未录入</span>
+              </template>
+            </el-table-column>
+          </template>
         </template>
       </el-table>
       <ListPager v-if="paged" :page="page" :limit="limit" :total="total" @change="load" />

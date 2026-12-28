@@ -30,7 +30,7 @@ export function weekOverview(items: Slot[], today: number, isoDate: string) {
 }
 
 export function lessonTime(item:Slot, startOnly=false) {
-  const display = (time?:string) => startOnly ? time?.split('-')[0] : time
+  const display = (time?:string) => startOnly ? time?.split(/[-–—~]/)[0].trim() : time
   const summer = display(item.summer)
   const winter = display(item.winter)
   if (summer && winter && summer!==winter) return '夏 '+summer+' · 冬 '+winter

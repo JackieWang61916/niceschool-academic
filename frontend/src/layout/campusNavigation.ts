@@ -35,7 +35,8 @@ export function primaryLinks(user: Session, groups: Navigation[]) {
 export function menuStrip(user: Session, groups: Navigation[], limit: number, mobile: boolean) {
   const useShortcuts = mobile || (!can('管理员',user) && can('教师|学生',user))
   const items = useShortcuts ? [desk, ...primaryLinks(user,groups)] : groups
-  const otherLinks = links(groups).some(link => !links(items).some(item => item.to === link.to))
+  const shown = new Set(links(items).map(item=>item.to))
+  const otherLinks = links(groups).some(link=>!shown.has(link.to))
   const more = otherLinks || items.length > limit
   return { visible: items.slice(0, Math.max(1,limit - Number(more))), more }
 }

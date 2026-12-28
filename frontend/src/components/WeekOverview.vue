@@ -30,7 +30,7 @@ const person = (item:Slot) => props.teacher ? item.classname : item.tname
           {{ day.weekday }} <b>{{ day.date }}</b><span v-if="day.today" class="sr-only">今天</span>
         </div>
         <template v-for="p in week.periods" :key="p.id">
-          <div class="period">{{ p.label }}<small>{{ p.time }}</small></div>
+          <div class="period">{{ p.label }}<small v-if="p.time">{{ p.time }}</small></div>
           <div v-for="cell in p.cells" :key="cell.day.wid" class="week-cell" :class="{ 'current-day':cell.day.today }">
             <button v-for="item in cell.items" :key="item.tcsid" type="button" class="lecture" :class="courseTone(item.cid)"
                     :aria-label="[item.wname,item.schname,item.cname,person(item),item.room].filter(Boolean).join(' · ')" @click="selected=item">
@@ -75,7 +75,7 @@ const person = (item:Slot) => props.teacher ? item.classname : item.tname
 <style scoped>
 .week-overview { min-width:0; container-type:inline-size; display:flex; flex-direction:column; padding:clamp(16px,1.7vw,24px); }
 .week-matrix {
-  display:grid; grid-template-columns:72px repeat(5,minmax(0,1fr)); grid-auto-rows:minmax(94px,1fr);
+  display:grid; grid-template-columns:72px repeat(5,minmax(0,1fr)); grid-auto-rows:minmax(80px,1fr);
   grid-template-rows:auto; gap:8px; flex:1; margin-top:14px; font-variant-numeric:tabular-nums;
 }
 .week-matrix.seven { grid-template-columns:72px repeat(7,minmax(0,1fr)); }
@@ -89,13 +89,15 @@ small { font-size:12px; line-height:1.5; }
 .week-cell { min-width:0; border-radius:9px; display:flex; flex-direction:column; gap:6px; background:var(--surface-subtle); }
 .week-cell.current-day { background:color-mix(in srgb,var(--brand) 4%,var(--surface)); }
 .lecture {
-  border:none; border-radius:9px; padding:12px 10px; cursor:pointer; text-align:left; flex:1; width:100%;
+  border:none; border-radius:9px; padding:10px; cursor:pointer; text-align:left; flex:1; width:100%;
   color:var(--tone); background:color-mix(in srgb,var(--tone) 10%,var(--surface)); display:flex;
   flex-direction:column; gap:6px; overflow-wrap:anywhere; transition:box-shadow var(--motion),background var(--motion);
 }
 .lecture b { line-height:1.45; }
 .lecture span { display:flex; align-items:center; gap:3px; font-size:12px; margin-top:auto; }
 .lecture:hover { box-shadow:inset 0 0 0 1px var(--tone); background:color-mix(in srgb,var(--tone) 14%,var(--surface)); }
+.no-lessons { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; min-height:218px; padding:20px; }
+.no-lessons svg { color:var(--brand); }
 footer { margin-top:14px; font-size:12px; color:var(--muted); }
 .week-agenda { display:none; }
 .day-row { display:grid; grid-template-columns:54px 1fr; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }

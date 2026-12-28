@@ -172,7 +172,8 @@ async function signOut() {
 .nickname { max-width:98px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13px; }
 .page-tabs { background:var(--surface); border-bottom:1px solid var(--line); }
 .tabs-inner { gap:var(--space-3); }
-.tab-strip { display:flex; flex:1; position:relative; overflow:auto; scrollbar-width:thin; gap:8px; }
+.tab-strip { display:flex; flex:1; position:relative; overflow:auto; scrollbar-width:none; gap:8px; }
+.tab-strip::-webkit-scrollbar { display:none; }
 .tab-strip>div { display:flex; align-items:center; flex:none; border-bottom:2px solid transparent; color:var(--muted); }
 .tab-strip .current { color:var(--brand); border-color:currentColor; font-weight:600; }
 .tab-strip a { font-size:13px; display:inline-flex; align-items:center; min-height:44px; padding:0 9px; }
@@ -182,6 +183,7 @@ async function signOut() {
 .tab-options .tabler-icon { margin-left:5px; }
 @media(max-width:1250px) {
   .masthead-inner { gap:10px; }
+  .mast-actions .profile-menu>svg { display:none; }
   .nickname { display:none; }
   .brand { font-size:17px; gap:7px; }
 }

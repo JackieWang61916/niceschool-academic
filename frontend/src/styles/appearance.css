@@ -54,6 +54,10 @@ html.dark .el-calendar-table .el-calendar-day:hover { background:var(--brand-sof
 html.dark .el-button--primary.is-plain:not(.is-disabled):hover,
 html.dark .el-date-table td.current:not(.disabled) .el-date-table-cell__text { background:var(--solid); color:white; }
 html.dark .el-button.is-disabled:not(.is-link,.is-text) { --el-button-disabled-text-color:var(--muted); --el-button-disabled-bg-color:var(--surface-subtle); --el-button-disabled-border-color:var(--line); }
+html.dark .el-button.is-disabled.is-plain {
+  color:var(--muted);
+  border-color:var(--line-strong);
+}
 html.dark .el-tag:not(.el-tag--dark) { --el-tag-border-color:transparent; }
 html.dark .el-progress-bar__inner { background-color:var(--brand); }
 html.dark .el-overlay { background-color:rgb(3 7 16 / 65%); }

@@ -42,3 +42,22 @@ npm run build
 - `WeekGrid` 复用于选课预览、个人课表和排课。拖放操作也能通过按钮和表单完成。
 - `useGradeWorkbook` 维护每行草稿版本，在页码或修读学期变更前完成同步。正式成绩由服务端计算。
 - [业务验收说明](../docs/workflows.md)列出角色、状态转换及关键回归场景。
+
+## 外观与移动端
+
+- 点击右上角调色板即可预览和保存。默认校园蓝、跟随系统、宋体标题、标准表格密度及图标线宽。自定义浅色会适当加深实心按钮底色。选择“恢复默认”仅影响当前账号或当前公开页面。
+- 偏好按账号存入同源浏览器的 `localStorage`，同一账号的多个标签页会同步。浏览器禁止存储时只在本次页面内生效。新设备或不同访问地址的设置互相独立。
+- 横向导航根据可用宽度收纳功能。手机端保留常用入口，其他菜单从“全部”打开。菜单内容仍来自原权限树和已授权的课表入口。
+- 首页周课表在有周末课程时扩展为七天。课表下方仍可查看成绩、公告和作息。点击“完整课表”查看全部节次。
+- 选退课可切换卡片或表格视图。窄屏学生端默认卡片。卡片沿用筛选、列显示、名额和冲突校验，切回表格可以按列排序。
+- 手机上点“筛选条件”展开表单。成绩录入保留一套输入控件和草稿，按学生重排为双列输入，成绩复核保留多选和更正前后对照。
+
+### 本地资源与主题开发
+
+配色及偏好逻辑见 [appearance.ts](src/composables/appearance.ts)，公共样式在 [styles](src/styles) 下。表格、抽屉、弹窗和图标都使用同一组主题变量，新增页面请优先使用语义颜色，避免硬编码背景色。图标从 [icons.ts](src/icons.ts) 按需导入单个 [Tabler Icons Vue](https://github.com/tabler/tabler-icons/tree/main/packages/icons-vue) 模块。
+
+[Inter](https://github.com/rsms/inter) 用于西文和等宽数字。[Noto Sans SC 与 Noto Serif SC](https://github.com/notofonts/noto-cjk) 的界面字形根据前端静态文案生成本地 WOFF2 子集，分别用于正文和标题，罕见字和动态内容由系统字体补齐。字体与图标的原始许可保存在 [public/licenses](public/licenses)。前端运行时不依赖第三方字体或图标 CDN。
+
+常规构建直接使用已提交的资源。更换字体或大幅调整中文文案时，可按 [subset-fonts.py](tools/subset-fonts.py) 文件头的版本说明，在安装 FontTools 和 Brotli 的环境中重新生成字形与许可文件。字体清单不读取业务库、日志或表单数据。
+
+登录和门户使用同一个 [CampusPhoto](src/components/CampusPhoto.vue) 组件，视口宽度不超过 800px 时优先加载小图。两档 WebP 和字体会带构建指纹并使用静态缓存，JPEG 保留作兼容回退。

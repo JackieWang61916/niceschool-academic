@@ -96,7 +96,7 @@ onBeforeUnmount(() => { version++; clearInterval(timer) })
 
 <template>
   <div class="page-shell home">
-    <header class="desk-heading">
+    <header class="desk-heading" :class="{ single:roles.length <= 1 }">
       <div>
         <p class="term-line">{{ semester }}</p>
         <div class="heading-row">
@@ -112,7 +112,7 @@ onBeforeUnmount(() => { version++; clearInterval(timer) })
         <el-radio-group v-if="roles.length>1" v-model="role" aria-label="切换工作台">
           <el-radio-button v-for="name in roles" :key="name" :value="name">{{ name }}</el-radio-button>
         </el-radio-group>
-        <el-button v-if="role" :icon="IconRefresh" :loading="loading" aria-label="刷新工作台" @click="load">刷新</el-button>
+        <el-button v-if="role" :icon="IconRefresh" :loading="loading" aria-label="刷新工作台" class="refresh-desk" @click="load"><span>刷新</span></el-button>
       </div>
     </header>
     <LoadError :message="problem" @retry="load" />

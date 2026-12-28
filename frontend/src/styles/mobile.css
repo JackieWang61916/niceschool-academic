@@ -1,20 +1,52 @@
 @media (max-width: 760px) {
-  .page-head h1 { font-size: 23px; }
-  .page-head { margin-bottom: 16px; }
+  .page-head { margin-bottom: 14px; }
+  .page-head h1 { font-size:22px; }
+  .page-head .actions { gap:8px; }
+  .page-head p { font-size:13px; }
+  .page-shell .el-card__body:has(>.filter-panel:only-child) { padding-block:6px; }
+  .page-shell .el-card__body:has(>.filter-panel .revealed) { padding-bottom:16px; }
+  .page-shell .table-head { gap:6px 10px; }
+  .table-head>.actions { margin-left:0; }
+  .page-shell .table-tools { margin-left:auto; gap:0; }
+  .page-shell .table-tools .el-button { font-size:13px; padding-inline:5px; }
+  .page-shell .table-tools .el-button .el-icon { font-size:16px; }
+  .el-table .el-table__empty-text { max-width:calc(100vw - 60px); }
+  .el-drawer .el-drawer__body { padding:16px; }
+  .el-drawer .el-drawer__header, .el-dialog .el-dialog__header { padding:13px 16px; }
+  .el-dialog .el-dialog__body { padding:16px; }
+  .el-dialog .el-dialog__footer { padding:12px 16px; }
+  .el-dialog .el-dialog__headerbtn { right:4px; top:4px; }
+  .el-form .el-input__inner, .el-form .el-textarea__inner, .el-form .el-select__input { font-size:16px; }
+  .el-form-item__content { min-width:0; }
+  .el-form-item__content>.el-input-number { max-width:100%; }
+  .el-checkbox, .el-radio { max-width:100%; }
+  .el-checkbox__label, .el-radio__label { white-space:normal; overflow-wrap:anywhere; }
+  .week .vacant, .week .lesson[draggable=true] { min-height:44px; }
+  .el-radio-button .el-radio-button__inner { min-height:44px; display:inline-flex; align-items:center; }
+  .el-dropdown-menu .el-dropdown-menu__item { min-height:44px; }
+  html .el-input-number .el-input-number__increase,html .el-input-number .el-input-number__decrease { width:42px; }
+  .el-input-number:not(.is-controls-right) .el-input__wrapper { padding-inline:44px; }
+  .el-table .cell .el-button.is-link + .el-button.is-link { margin-left:0; }
+  .el-pagination .el-pagination__jump .el-input { width:54px; }
+  .el-dialog .el-radio-group { flex-wrap:wrap; }
+  .edit-drawer .el-drawer__body { padding:14px; }
   .page-shell .el-card { --el-card-padding: 14px; }
   .fields, .filters.el-form, .filter-panel .filters.el-form, .filter-panel .filters.el-form:not(:has(> :nth-child(4))) { grid-template-columns:minmax(0, 1fr); }
   .filters>.actions:has(.el-checkbox) { grid-column:auto; }
   .pagination { justify-content: flex-start; }
   .el-button:not(.is-link), .el-button.is-link, .page-shell .el-table .el-button.is-link, .mast-actions .profile-menu,
   .el-dialog .el-dialog__headerbtn, .el-drawer .el-drawer__close-btn { min-height: 44px; min-width: 44px; }
-  .el-table .cell > .el-button.is-link + .el-button.is-link { margin-left: 0; }
   .el-table td.el-table-fixed-column--right .cell { padding-inline: 6px; }
+  .el-table .el-table-column--selection .cell { padding-inline:0; text-align:center; }
+  .el-table .el-table-column--selection .el-checkbox {
+    display:inline-flex; justify-content:center; width:44px; height:44px; margin:0;
+  }
   .el-table th.is-sortable .cell { display:flex; align-items:center; min-height:44px; position:relative; padding-right:24px; }
   .el-table th.is-sortable .caret-wrapper { position:absolute; inset:0; width:100%; height:100%; }
   .el-table th.is-sortable .sort-caret { left:auto; right:6px; }
   .el-table th.is-sortable .sort-caret.ascending { top:calc(50% - 11px); }
   .el-table th.is-sortable .sort-caret.descending { bottom:calc(50% - 11px); }
-  .el-input__wrapper, .el-select__wrapper, .pagination .el-select__wrapper,
+  html .el-input__wrapper, html .el-select .el-select__wrapper, html .pagination .el-select__wrapper,
   .el-dropdown-menu .el-dropdown-menu__item, .el-tabs .el-tabs__item, .el-radio, .el-checkbox { min-height: 44px; }
   .el-pagination .btn-next, .el-pagination .btn-prev, .el-pagination .el-pager li { min-height: 44px; min-width: 44px; }
   .pagination .el-pagination__sizes { flex: 1 1 48%; margin-right: 0; }
@@ -23,4 +55,62 @@
   .pagination .el-pagination { width: 100%; justify-content: space-between; }
   .pagination .el-pagination__jump { margin: 0; }
   .el-dialog { --el-dialog-margin-top: 6vh; }
+}
+
+@media (max-width:820px) {
+  html { scroll-padding-block:84px calc(96px + env(safe-area-inset-bottom)); }
+  .workspace :is(input,textarea,select) { scroll-margin-block:80px 108px; }
+  .desk-heading.single { position:relative; display:block; }
+  .desk-heading.single .actions { position:absolute; right:0; top:19px; }
+  .desk-heading.single .refresh-desk { min-width:44px; min-height:44px; padding:0; }
+  .desk-heading.single .refresh-desk>span { display:none; }
+  .desk-heading.single .heading-row { padding-right:52px; }
+  .desk-heading .term-line { font-size:12px; }
+  .masthead .brand { font-size:17px; }
+  .masthead .masthead-inner { padding-inline:10px; }
+  .tab-strip .current { font-weight:600; }
+}
+@media(max-width:360px) {
+  .page-shell { --gutter:10px; }
+  .masthead .brand { font-size:14px; }
+  .masthead .masthead-inner { padding-inline:6px; }
+  .page-shell .table-tools .el-button { font-size:12px; padding-inline:4px; }
+  .el-dialog .el-dialog__body { padding:12px; }
+  .page-shell .el-card { --el-card-padding:12px; }
+}
+
+/* Preserve a single editable table, including the keyboard and clipboard event targets.
+   On small screens one record becomes a short grid with visible field labels. */
+@media(max-width:920px) {
+  .page-shell .score-sheet .el-table__header-wrapper { display:none; }
+  .page-shell .score-sheet .el-table__body { display:block; width:100%!important; }
+  .page-shell .score-sheet .el-table__body>colgroup { display:none; }
+  .page-shell .score-sheet .el-table__body>tbody { display:grid; gap:12px; }
+  .page-shell .score-sheet .el-table__row {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; padding:14px;
+    border:1px solid var(--line); border-radius:var(--radius); text-align:left;
+  }
+  .page-shell .score-sheet .el-table__body td.el-table__cell {
+    display:block; height:auto; min-width:0; padding:0; border:0; background:var(--surface)!important;
+  }
+  .score-sheet .el-table__body .cell { padding:0; font-size:14px; }
+  .score-sheet .score-student .cell, .score-sheet .score-subject .cell { font-weight:600; }
+  .score-sheet .score-class .cell, .score-sheet .score-number .cell { color:var(--muted); font-size:13px; }
+  .score-sheet .score-normal { grid-column:1; }
+  .score-sheet .score-normal .cell::before, .score-sheet .score-exam .cell::before,
+  .score-sheet .score-total .cell::before { font-size:13px; color:var(--muted); }
+  .score-sheet .score-normal .cell::before { content:'平时成绩'; display:block; margin-bottom:4px; }
+  .score-sheet .score-exam .cell::before { content:'考试成绩'; display:block; margin-bottom:4px; }
+  .score-sheet .score-total .cell::before { content:'综合成绩  '; }
+  .score-sheet .score-total,.score-sheet .score-status { grid-column:1/-1; }
+  .score-sheet .score-total .cell { color:var(--brand); font-weight:600; }
+  .score-sheet .score-status .cell { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+  .score-sheet .el-table__inner-wrapper::before { display:none; }
+  .score-sheet .el-input__inner { font-size:16px; }
+  .score-sheet .el-table__empty-block { width:100%!important; }
+}
+
+@media(max-width:800px) {
+  .login-page .public-tools { top:10px; right:10px; }
+  .login-page:has(.public-tools) { padding-top:62px; }
 }

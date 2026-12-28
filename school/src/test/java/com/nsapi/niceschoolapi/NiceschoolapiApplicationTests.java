@@ -49,6 +49,30 @@ public class NiceschoolapiApplicationTests {
     }
 
     @Test
+    public void campusFontsAndResponsivePhotosShipWithTheApplication() throws Exception {
+        var resolver = new org.springframework.core.io.support.PathMatchingResourcePatternResolver();
+        var fonts = resolver.getResources("classpath*:/static/ui/assets/*.woff2");
+        var photos = resolver.getResources("classpath*:/static/ui/assets/campus-*.webp");
+        org.junit.Assert.assertTrue("Missing local fonts", fonts.length >= 4);
+        org.junit.Assert.assertTrue("Missing responsive campus images", photos.length >= 2);
+        for (var asset : java.util.stream.Stream.concat(java.util.Arrays.stream(fonts),
+                java.util.Arrays.stream(photos)).toList()) {
+            var name = asset.getFilename();
+            byte[] bytes = web.perform(get("/static/ui/assets/" + name))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")))
+                    .andReturn().getResponse().getContentAsByteArray();
+            boolean font = name.endsWith(".woff2");
+            assertEquals(font ? "wOF2" : "WEBP",
+                    new String(bytes, font ? 0 : 8, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        }
+        for (String license : java.util.List.of("inter-OFL", "noto-sans-sc-OFL", "noto-serif-sc-OFL", "tabler-icons-MIT")) {
+            web.perform(get("/static/ui/licenses/" + license + ".txt")).andExpect(status().isOk());
+        }
+        web.perform(get("/static/ui/img/login-background.jpg")).andExpect(status().isOk());
+    }
+
+    @Test
     public void loginChallengeIsADecodableImage() throws Exception {
         byte[] image = web.perform(get("/getCaptcha")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();

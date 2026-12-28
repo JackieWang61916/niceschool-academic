@@ -15,8 +15,15 @@ const root = ref<HTMLElement>()
 const drawer = ref(false)
 const width = ref(700)
 const groups = computed(() => session.value ? campusMenu(session.value) : [])
+const slots = computed(() => {
+  if (props.mobile) return 5
+  // Unnested student and teacher links take less space than menu groups with carets.
+  const grouped = groups.value.some(g => g.children.length > 0) &&
+    !session.value?.account.roles.every(r=>r.name==='教师' || r.name==='学生')
+  return Math.max(2, Math.floor((width.value + (grouped ? 42 : 34)) / (grouped ? 115 : 105)))
+})
 const menu = computed(() => session.value
-  ? menuStrip(session.value,groups.value,props.mobile ? 5 : Math.max(2,Math.floor(width.value / 116)),!!props.mobile)
+  ? menuStrip(session.value,groups.value,slots.value,!!props.mobile)
   : { visible: [], more: false })
 const activeItem = (item:Navigation) => item.to===props.active || links(item.children).some(child => child.to===props.active)
 const overflowActive = computed(() => menu.value.more && !menu.value.visible.some(activeItem)
@@ -83,7 +90,7 @@ function choose(path: string) {
   color:var(--nav-muted); min-width:0; height:44px; gap:6px; padding:0 10px; border:0;
   background:transparent; border-radius:9px; cursor:pointer; font-size:14px; font-weight:500;
 }
-.nav-choice span { white-space:nowrap; max-width:7em; overflow:hidden; text-overflow:ellipsis; }
+.nav-choice span { white-space:nowrap; max-width:6.5em; overflow:hidden; text-overflow:ellipsis; }
 .nav-choice svg { flex:none }
 .nav-choice:hover { color:var(--on-masthead); background:var(--nav-hover); }
 .nav-choice.chosen { background:var(--nav-active); color:var(--on-masthead); font-weight:650; }

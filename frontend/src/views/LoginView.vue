@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppearancePanel from '../components/AppearancePanel.vue'
+import CampusPhoto from '../components/CampusPhoto.vue'
 import CampusMark from '../components/CampusMark.vue'
 import { IconUser, IconLock, IconKey, IconRefresh } from '../icons'
 import { login } from '../api/auth'
@@ -44,7 +45,7 @@ async function submit() {
   <main class="login-page">
     <div class="public-tools"><AppearancePanel /></div>
     <div class="login-panel">
-      <div class="campus" aria-hidden="true"></div>
+      <div class="campus"><CampusPhoto /></div>
       <section>
         <h1><CampusMark />学生选课系统</h1>
         <el-form @submit.prevent="submit">
@@ -85,7 +86,7 @@ async function submit() {
   min-height:clamp(552px,72dvh,722px); border-radius:22px; overflow:hidden;
   background:var(--surface); box-shadow:var(--shadow-pop); border:1px solid var(--line);
 }
-.campus { background:url('/img/login-background.jpg') center/cover; }
+.campus { position:relative; background:var(--surface-subtle); }
 section { padding:clamp(30px,4.1vw,56px); min-width:0; display:flex; flex-direction:column; justify-content:center; }
 h1 { display:flex; align-items:center; gap:12px; font-size:clamp(22px,2.1vw,28px); margin:0 0 32px; }
 h1 .campus-mark { width:39px; height:39px; }
@@ -102,7 +103,7 @@ h1 .campus-mark { width:39px; height:39px; }
 .back:hover { color:var(--brand); }
 @media (max-width:800px) {
   .login-panel { grid-template-columns:1fr; min-height:0; max-width:470px; }
-  .campus { height:clamp(120px,24dvh,212px); background-position:center 48%; }
+  .campus { height:clamp(120px,24dvh,212px); }
   section { padding:26px clamp(18px,6vw,32px) 14px; }
   h1 { margin-bottom:22px; }
 }

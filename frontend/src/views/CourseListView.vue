@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import CourseCards from '../components/CourseCards.vue'
+import { useMedia } from '../composables/media'
 import EmptyState from '../components/EmptyState.vue'
 import FilterDisclosure from '../components/FilterDisclosure.vue'
 import { useDialogDraft } from '../composables/unsaved'
@@ -6,7 +8,7 @@ import { rememberFilters } from '../composables/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { IconRefresh, IconSearch, IconPlus } from '../icons'
+import { IconRefresh, IconSearch, IconPlus, IconLayoutGrid, IconLayoutList } from '../icons'
 import { courseRows, selectedIds, enroll, drop, courseTypes, courseState, saveCourse, changeAvailability,
   courseDraft, type Draft, type CourseType, type Course } from '../api/courses'
 import { getOptions, type OrgRow } from '../api/organization'
@@ -22,6 +24,9 @@ const path = useRoute().path
 const enrolling = path === '/home/enroll'
 const dropping = path === '/home/drop'
 const admin = !enrolling && !dropping
+const small = useMedia('(max-width: 900px)')
+const layout = ref<'cards'|'table'>()
+const cards = computed(() => !admin && (layout.value ? layout.value==='cards' : small.value))
 const url = enrolling ? '/course/selectCourse' : dropping ? '/seld' : '/sel'
 const title = enrolling ? '在线选课' : dropping ? '退课' : '课程管理'
 const hidden = ref<string[]>([])
@@ -50,7 +55,7 @@ const occupied = ref(0)
 const cancelDialog = useDialogDraft(dialog,() => draft.value,busy)
 const { rows, page, total, limit, loading, problem, load, search } =
   useList(paging => courseRows(url, { ...paging, ...applied.value, includeClosed: enrolling || undefined }))
-rememberFilters({ page, limit, filters, applied, hidden })
+rememberFilters({ page, limit, filters, applied, hidden, layout })
 function state(row: Course) {
   const assigned = enrolling && desk.value?.slots?.find(slot => slot.cid === row.cid)
   if (assigned && assigned.tcid !== row.tcid) return '已选其他班'
@@ -153,9 +158,16 @@ async function act(row: Course) {
     </el-card>
     <el-card shadow="never">
       <div class="table-head"><b>{{ dropping ? '可退课程' : '课程列表' }}</b><small class="muted">共 {{ total }} 条</small>
+        <div v-if="!admin" class="view-choices" role="group" aria-label="课程视图">
+          <button type="button" aria-label="卡片视图" :aria-pressed="cards" @click="layout='cards'"><IconLayoutGrid :size="19" /></button>
+          <button type="button" aria-label="表格视图" :aria-pressed="!cards" @click="layout='table'"><IconLayoutList :size="19" /></button>
+        </div>
         <TableTools v-model:hidden="hidden" :title="title" :columns="columns" :rows="rows.map(displayRow)" />
       </div>
       <LoadError v-if="problem" :message="problem" @retry="load()" />
+      <CourseCards v-else-if="cards" :rows="rows" :hidden="hidden" :dropping="dropping" :loading="loading"
+          :blocked="busy || closed || !!issue" :state="state" :state-type="stateType"
+          @preview="showPreview($event); expanded=true" @choose="act" />
       <el-table v-else @cell-mouse-enter="showPreview" :data="rows" :aria-busy="loading" v-loading="loading" stripe>
         <template #empty><EmptyState :description="dropping ? '暂无可退课程' : '暂无匹配的课程'" :loading="loading" /></template>
         <el-table-column v-if="!hidden.includes('cid')" prop="cid" label="编号" width="84" sortable />
@@ -247,6 +259,17 @@ async function act(row: Course) {
 </template>
 
 <style scoped>
+.view-choices { display:flex; background:var(--surface-subtle); padding:2px; border-radius:var(--radius-sm); }
+.view-choices button { background:transparent; color:var(--muted); cursor:pointer; border:0; border-radius:7px; height:34px; width:38px; }
+.view-choices button[aria-pressed=true] { color:var(--brand); box-shadow:var(--shadow); background:var(--surface); }
+@media(max-width:760px) {
+  .view-choices { margin-left:auto; }
+  .view-choices button { height:44px; width:44px; }
+  .page-shell .selection-summary { padding:8px 12px; gap:4px; max-height:43dvh; }
+  .selection-summary .actions { gap:4px 8px; justify-content:space-between; font-size:13px; }
+  .selection-summary .actions :deep(.el-button) { font-size:13px; }
+  .selection-summary>span { font-size:12px; }
+}
 .conflict { display:block; color:var(--danger); }
 .selection-summary { display:grid; gap:8px; max-height:48vh; overflow:auto; position:sticky; bottom: calc(var(--bottom-offset, 0px) + 12px); z-index: 4; padding: 12px 20px; }
 @media (min-height: 720px) and (min-width: 761px) { .pinned { position: sticky; top: var(--sticky-offset, 0px); z-index: 5; } }

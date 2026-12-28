@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppearancePanel from '../components/AppearancePanel.vue'
+import CampusPhoto from '../components/CampusPhoto.vue'
 import CampusMark from '../components/CampusMark.vue'
 import { IconArrowRight } from '../icons'
 import CampusInfo from '../components/CampusInfo.vue'
@@ -9,6 +10,7 @@ import { session } from '../session'
 <template>
   <main class="portal page-shell">
     <header>
+      <CampusPhoto />
       <h1><CampusMark />学生选课系统</h1>
       <div class="actions">
         <AppearancePanel />
@@ -27,8 +29,12 @@ header {
   display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:226px;
   border-radius:var(--radius-lg); padding:clamp(20px,4vw,46px); margin-bottom:24px;
   --mark-fill:var(--nav-accent); --mark-ink:var(--masthead);
-  background:linear-gradient(95deg,color-mix(in srgb,var(--masthead) 92%,transparent),transparent 115%),
-    url('/img/login-background.jpg') center 48% / cover;
+  position:relative; isolation:isolate; overflow:hidden; background:var(--masthead);
+}
+header :deep(picture) { z-index:-2; }
+header::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(95deg,color-mix(in srgb,var(--masthead) 92%,transparent),transparent 115%);
 }
 h1, a { display:flex; align-items:center; gap:12px; }
 h1 { color:white; font-size:clamp(22px,3vw,32px); }

@@ -93,7 +93,7 @@ onMounted(() => window.addEventListener('keydown',hotkey))
 onBeforeUnmount(() => window.removeEventListener('keydown',hotkey))
 </script>
 <template>
-  <el-button class="quick-search header-tool" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="IconSearch" @click="show">
+  <el-button class="quick-search header-tool" title="搜索功能和收藏（Ctrl K）" text aria-label="搜索功能和收藏" aria-keyshortcuts="Control+k Meta+k" :icon="IconSearch" @click="show">
     <span>搜索</span><kbd>Ctrl K</kbd>
   </el-button>
   <el-dialog v-model="visible" title="快捷访问" width="600px" append-to-body class="search-dialog" destroy-on-close @opened="search?.focus()">

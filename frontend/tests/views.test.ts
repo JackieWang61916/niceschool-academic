@@ -316,3 +316,45 @@ it('设置抽屉能实时换肤并恢复默认值，不会丢掉当前输入',as
   button(panel,'完成').click()
   await go('/home')
 },15000)
+
+it('学生能在卡片和表格之间切换，已满或冲突时禁用选课，预览不提交', async()=>{
+  session.value=client
+  responses['/api/workspace']={term:{id:1,name:'秋季',enrollment:true},today:3,stats:{courses:0},slots:[]}
+  responses['/api/courses/selected']=[]
+  const common={tcid:1,cid:2,cname:'高等数学',tname:'周老师',ctname:'学科课',studytype:'选修',ccredit:3,
+    cselcount:2,cmaxcount:2,wid:2,schid:3,wname:'周二',schname:'第三节'}
+  responses['/course/selectCourse']={count:3,data:[common,{...common,cid:3,tcid:2,cname:'物理',cmaxcount:4,conflict:'英语'},
+    {...common,cid:4,tcid:3,cname:'化学',cmaxcount:4}]}
+  await go('/home/enroll')
+  await wait(()=>!!main().querySelector('[aria-label="卡片视图"]'))
+  main().querySelector<HTMLButtonElement>('[aria-label="卡片视图"]')!.click()
+  await wait(()=>main().querySelectorAll('.course-cards article').length===3)
+  const records=main().querySelectorAll('.course-cards article')
+  expect(button(records[0],'选课').disabled).toBe(true)
+  expect(button(records[1],'选课').disabled).toBe(true)
+  expect(button(records[2],'选课').disabled).toBe(false)
+  expect(records[1].textContent).toContain('与《英语》冲突')
+  requests.mockClear()
+  button(records[2],'预览').click()
+  await wait(()=>!!main().querySelector('.selection-summary .ghost'))
+  expect(requests.mock.calls.some(([url])=>url==='/course/selcourse')).toBe(false)
+  main().querySelector<HTMLButtonElement>('[aria-label="表格视图"]')!.click()
+  await wait(()=>!!main().querySelector('.el-table'))
+  await go('/home')
+},15000)
+
+it('已发布历史成绩仍能按原规则申请更正，录入期关闭不会锁住更正占比',async()=>{
+  session.value={...client,account:{...account,roles:[{id:'t',name:'教师'}]}}
+  responses['/api/terms/current']={id:2,name:'新学期',grading:false}
+  responses['/tchSelStuExam']={count:1,data:[{scid:11,tcid:2,seid:16,stime:1,termId:1,
+    isCurrent:false,sname:'学生甲',cname:'数据库',publication:'PUBLISHED',normalexam:80,testexam:86,sumexam:83,gradeVersion:3}]}
+  await go('/home/grade-review?termId=1')
+  await wait(()=>!!button(main(),'申请更正'))
+  button(main(),'申请更正').click()
+  await wait(()=>!!button(document,'提交更正申请'))
+  const dialog=button(document,'提交更正申请').closest('.el-dialog')!
+  expect(dialog.querySelector<HTMLInputElement>('.el-input-number input')?.disabled).toBe(false)
+  expect(button(dialog,'提交更正申请').disabled).toBe(true)
+  button(dialog,'取消').click()
+  await go('/home')
+},15000)
