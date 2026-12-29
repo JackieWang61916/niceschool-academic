@@ -20,6 +20,8 @@ import PageTitle from '../components/PageTitle.vue'
 import ListPager from '../components/ListPager.vue'
 import LoadError from '../components/LoadError.vue'
 
+import { query, send } from '../api/academy'
+import type { Waitlist } from '../api/registration'
 import { meetingLabel } from '../api/workspace'
 const path = useRoute().path
 const enrolling = path === '/home/enroll'
@@ -38,10 +40,11 @@ if (!dropping) { columns.schedule = '上课时间'; columns.state = '状态' }
 const filters = ref<{cid?:number;cname:string;ctname:string;available?:boolean}>({ cname: '', ctname: '', cid: admin ? Number(useRoute().query.cid) || undefined : undefined })
 const applied = ref({ ...filters.value })
 const selected = ref<number[]>([])
+const queue = ref<Waitlist>()
 const desk = ref<Desk>()
 const preview = ref<Course>()
 const expanded = ref(false)
-const closed = computed(() => !admin && !desk.value?.term.enrollment)
+const closed = computed(() => !admin && (!desk.value?.term.enrollment || (enrolling && !!queue.value?.block)))
 const credits = computed(() => desk.value?.stats.credits ?? 0)
 function showPreview(row: Course) {
   if (enrolling) preview.value = row
@@ -59,11 +62,12 @@ const { rows, page, total, limit, loading, problem, load, search } =
 rememberFilters({ page, limit, filters, applied, hidden, layout })
 function state(row: Course) {
   const assigned = enrolling && desk.value?.slots?.find(slot => slot.cid === row.cid)
+  if (enrolling && queue.value?.rows.some(w=>w.tcid===row.tcid && w.state==='WAITING')) return '候补中'
   if (assigned && assigned.tcid !== row.tcid) return '已选其他班'
   return courseState(admin ? {...row,cselcount:row.sharedCount ?? row.cselcount} : row, selected.value, !admin)
 }
 const stateType = (value: string) => {
-  if (value === '已满' || value === '时间冲突') return 'warning'
+  if (['已满','候补中','递补中','时间冲突'].includes(value)) return 'warning'
   if (value === '已删除' || value === '停开' || value === '已选其他班') return 'info'
   return value === '已选' ? 'primary' : 'success'
 }
@@ -75,7 +79,9 @@ async function loadOptions() {
     else {
       ;[selected.value, desk.value] = await Promise.all([selectedIds(), dashboard('学生')])
       preview.value = undefined
-      if (enrolling) types.value = await courseTypes(true)
+      if (enrolling) {
+        [types.value, queue.value] = await Promise.all([courseTypes(true),query<Waitlist>('waitlist')])
+      }
     }
   } catch (err) { issue.value = err instanceof Error ? err.message : '选项获取失败' }
 }
@@ -113,15 +119,18 @@ async function save() {
   finally { busy.value = false }
 }
 async function act(row: Course) {
-  const action = enrolling ? '选择' : dropping ? '退选' : row.isdel === 1 ? '恢复' : '删除'
+  const wait = enrolling && ['已满','递补中'].includes(state(row))
+  const action = wait ? '候补' : enrolling ? '选择' : dropping ? '退选' : row.isdel === 1 ? '恢复' : '删除'
   const details = enrolling ? [row.tname, meetingLabel(row)].filter(Boolean).join(' · ') : ''
-  if (closed.value || busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》' + details + '吗？')) return
+  const prompt = '确定' + action + '《' + row.cname + '》' + details + '吗？'
+  if (closed.value || busy.value || !await confirmAction(prompt+(wait?' 递补成功后将自动加入个人课表。':''))) return
   busy.value = true
   try {
     if (admin) await changeAvailability(row)
-    else if (dropping) await drop(row.cid,row.scid)
-    else await enroll(row.cid, row.tcid)
-    ElMessage.success('《' + row.cname + '》' + action + '成功')
+    else if (dropping) await drop(row.cid,row.scid,desk.value?.term.id)
+    else if (wait) await send('waitlist',{term:desk.value?.term.id,cid:row.cid,tcid:row.tcid})
+    else await enroll(row.cid, row.tcid,desk.value?.term.id)
+    ElMessage.success(wait?'已加入候补，可在我的候补查看排队位置':'《' + row.cname + '》' + action + '成功')
   } catch (err) { report(err) }
   finally {
     await Promise.all([load(), admin ? undefined : loadOptions()])
@@ -136,8 +145,9 @@ async function act(row: Course) {
                :subtitle="dropping ? '仅展示可退课程，已录入成绩的课程不可退选。' : undefined">
       <el-button v-if="admin" type="primary" :icon="IconPlus" @click="edit()">新增课程</el-button>
       <el-button v-else @click="$router.push(dropping ? '/home/enroll' : '/home/drop')">{{ dropping ? '继续选课' : '查看可退课程' }}</el-button>
+      <el-button v-if="enrolling" @click="$router.push('/home/waitlist')">我的候补</el-button>
     </PageTitle>
-    <el-alert v-if="desk && closed" type="warning" :title="desk.term.name + '选退课未开放'" :closable="false" />
+    <el-alert v-if="desk && closed" type="warning" :title="queue?.block || desk.term.name + '选退课未开放'" :closable="false" />
     <LoadError :message="issue" @retry="loadOptions" />
     <el-card shadow="never" :class="{ pinned: enrolling }">
       <FilterDisclosure :conditions="applied">
@@ -209,8 +219,8 @@ async function act(row: Course) {
             <el-button link type="primary" v-if="enrolling" @focus="showPreview(row as Course)" @click="showPreview(row as Course); expanded = true">预览</el-button>
             <el-button link type="primary" v-if="admin" @click="edit(row as Course)">编辑</el-button>
             <el-button link :type="dropping || (admin && !row.isdel) ? 'danger' : 'primary'"
-                       :disabled="busy || closed || (enrolling && (!!issue || state(row as Course) !== '可选'))" @click="act(row as Course)">
-              {{ admin ? (row.isdel ? '恢复' : '删除') : dropping ? '退课' : '选课' }}
+                       :disabled="busy || closed || (enrolling && (!!issue || !['可选','已满','递补中'].includes(state(row as Course))))" @click="act(row as Course)">
+              {{ admin ? (row.isdel ? '恢复' : '删除') : dropping ? '退课' : ['已满','递补中'].includes(state(row as Course)) ? '候补' : '选课' }}
             </el-button>
           </template>
         </el-table-column>

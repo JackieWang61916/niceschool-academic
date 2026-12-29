@@ -16,7 +16,7 @@ import static org.junit.Assert.assertEquals;
 @RunWith(SpringRunner.class)
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_academic_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
-        "school.bootstrap-admin=false"
+        "school.bootstrap-admin=false", "school.seat-recovery=false"
 })
 @Transactional
 public abstract class AcademicFixture {

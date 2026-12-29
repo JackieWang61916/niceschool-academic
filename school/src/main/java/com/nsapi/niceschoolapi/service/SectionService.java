@@ -74,7 +74,9 @@ public class SectionService {
     }
 
     public boolean hasStudents(int section) {
-        return db.queryForObject("select exists(select 1 from stu_course where tcid=? and is_del=0)",
-                Boolean.class, section);
+        return db.queryForObject("""
+                select exists(select 1 from stu_course where tcid=? and is_del=0)
+                    or exists(select 1 from seat_wait where tcid=? and live=1)
+                """,Boolean.class, section,section);
     }
 }

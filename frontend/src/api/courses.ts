@@ -1,7 +1,8 @@
+import { requestId } from './registration'
 import { get, list, postText, type Fields } from './http'
 
 export interface Course {
-  scid?: number; sharedCount?: number; meetings?: import('./workspace').Meeting[]
+  scid?: number; sharedCount?: number; waiting?: number; meetings?: import('./workspace').Meeting[]
   cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
   cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
   tcid?: number; wid?: number; schid?: number; classname?: string; conflict?: string; room?: string; openToAll?: boolean
@@ -21,6 +22,7 @@ export function courseState(item: Course, selected: number[], student: boolean) 
   if (item.cstate === 1) return '停开'
   if (student && item.conflict) return '时间冲突'
   if (item.cselcount >= item.cmaxcount) return '已满'
+  if (student && item.waiting) return '递补中'
   return student ? '可选' : '正常'
 }
 
@@ -32,8 +34,8 @@ export function courseDraft(row?: Course): Draft {
 
 export const courseRows = (path: string, params: Fields) => list<Course>(path, params)
 export const selectedIds = () => get<number[]>('/api/courses/selected')
-export const enroll = (cid: number, tcid?: number) => postText('/course/selcourse', { cid, tcid }, '已选择')
-export const drop = (cid: number,scid?: number) => postText('/dropcou', { cid,scid }, '退课成功')
+export const enroll = (cid: number, tcid?: number,termId?:number) => postText('/course/selcourse', { cid, tcid, termId, nonce:requestId() }, '已选择')
+export const drop = (cid: number,scid?: number,termId?:number) => postText('/dropcou', { cid,scid,termId,nonce:requestId() }, '退课成功')
 export const courseTypes = async (student: boolean) => student
   ? (await list<CourseType>('/course/seltype')).data : await get<CourseType[]>('/selCoutu')
 export const saveCourse = (draft: Draft) =>

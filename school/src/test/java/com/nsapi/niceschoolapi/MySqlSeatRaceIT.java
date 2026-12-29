@@ -17,19 +17,24 @@ import java.util.concurrent.*;
 import java.util.function.IntFunction;
 
 import static org.junit.Assert.*;
+import com.nsapi.niceschoolapi.academic.SeatQueue;
+import com.nsapi.niceschoolapi.academic.EnrollmentCommands;
+import static org.awaitility.Awaitility.await;
 
 /** Opt in on the empty integration schema only. Competing transactions must see committed fixtures. */
 @RunWith(SpringRunner.class)
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_academic_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
         "spring.datasource.hikari.maximum-pool-size=8", "spring.datasource.hikari.minimum-idle=1",
-        "school.bootstrap-admin=false"
+        "school.bootstrap-admin=false", "school.seat-recovery=true"
 })
 public class MySqlSeatRaceIT {
     private static final int CLIENTS = 64;
     private static final int CAPACITY = 7;
     private static final int KEY = -9701;
     @Autowired private JdbcTemplate db;
+    @Autowired private EnrollmentCommands commands;
+    @Autowired private SeatQueue queue;
     @Autowired private CourseEnrollmentService enrollment;
     @Autowired private PlatformTransactionManager manager;
 
@@ -54,6 +59,32 @@ public class MySqlSeatRaceIT {
             assertEquals(1,Collections.frequency(duplicates,"已选择"));
             assertEquals(CLIENTS-1,Collections.frequency(duplicates,"您已选择过该课程"));
             verifyCounts(CAPACITY);
+        } finally {
+            transaction.executeWithoutResult(status -> cleanup());
+        }
+    }
+
+    @Test
+    public void duplicateCommandsAndCompetingDropsPromoteOnlyOneWaiter() throws Exception {
+        assertEquals("niceschool_academic_it",db.queryForObject("select database()",String.class));
+        for (String table : List.of("sys_user","department","course","teacher","student","stu_course","seat_wait"))
+            assertEquals(0,db.queryForObject("select count(*) from "+table,Integer.class).intValue());
+        var transaction = new TransactionTemplate(manager);
+        transaction.executeWithoutResult(status -> seed());
+        try {
+            var duplicate=race(i->commands.command("it-student-0",KEY,KEY,false,"same-key-1",1));
+            assertEquals(CLIENTS,Collections.frequency(duplicate,"已选择"));
+            verifyCounts(1);
+            for (int i=1;i<CAPACITY;i++) assertEquals("已选择",enrollment.enroll("it-student-"+i,KEY,KEY));
+            for (int i=CAPACITY;i<CAPACITY+3;i++) queue.join("it-student-"+i,new SeatQueue.Join(1,KEY,KEY));
+            var drops=race(i->enrollment.dropOwnCourse("it-student-0",KEY));
+            assertEquals(1,Collections.frequency(drops,"退课成功"));
+            await().atMost(20,TimeUnit.SECONDS).untilAsserted(()->{
+                verifyCounts(CAPACITY);
+                assertEquals(List.of("PROMOTED","WAITING","WAITING"),
+                        db.queryForList("select state from seat_wait where cid=? order by ticket",String.class,KEY));
+            });
+            assertEquals(1,db.queryForObject("select count(*) from enrollment_receipt where sid=?",Integer.class,KEY).intValue());
         } finally {
             transaction.executeWithoutResult(status -> cleanup());
         }
@@ -108,6 +139,8 @@ public class MySqlSeatRaceIT {
              """,KEY-i,"it-student-"+i,KEY);
     }
     private void cleanup() {
+        db.update("delete from seat_wait where cid=?",KEY);
+        db.update("delete from enrollment_receipt where sid between ? and ?",KEY-CLIENTS+1,KEY);
         db.update("delete from stu_course where tcid=? and cid=?",KEY,KEY);
         db.update("delete from student where classid=? and sid between ? and ?",KEY,KEY-CLIENTS+1,KEY);
         db.update("delete from tch_class where tcsid=?",KEY);

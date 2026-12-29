@@ -102,3 +102,4 @@ FROM academic_slot a JOIN academic_slot b ON b.term_id=a.term_id AND a.tcid<>b.t
  AND (GREATEST(a.first_week,b.first_week)<LEAST(a.last_week,b.last_week)
    OR (a.parity=0 AND b.parity=0)
    OR MOD(GREATEST(a.first_week,b.first_week),2)=MOD(GREATEST(a.parity,b.parity),2));
+create table seat_wait(tcid int, live int);

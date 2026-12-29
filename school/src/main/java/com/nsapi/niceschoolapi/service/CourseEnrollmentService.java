@@ -1,5 +1,7 @@
 package com.nsapi.niceschoolapi.service;
 
+import com.nsapi.niceschoolapi.academic.RegistrationRules;
+import com.nsapi.niceschoolapi.academic.SeatQueue;
 import com.nsapi.niceschoolapi.mapper.SelectCourseMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -14,8 +16,13 @@ public class CourseEnrollmentService {
     private final SectionService sections;
     private final TermService terms;
     private final ActivityService activity;
+    private final RegistrationRules rules;
+    private final SeatQueue queue;
 
-    public CourseEnrollmentService(SelectCourseMapper courses, SectionService sections, TermService terms, ActivityService activity) {
+    public CourseEnrollmentService(SelectCourseMapper courses, SectionService sections, TermService terms,
+                                   ActivityService activity, RegistrationRules rules, SeatQueue queue) {
+        this.rules=rules;
+        this.queue=queue;
         this.courses = courses;
         this.sections = sections;
         this.terms = terms;
@@ -33,10 +40,16 @@ public class CourseEnrollmentService {
         if (!courses.canEnroll(cid, true)) return "该课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, cid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        String window=rules.window(term.id(),sid);
+        if (window!=null) return window;
+        String blocked=rules.check(term.id(),sid,cid,0);
+        if (blocked!=null) return blocked;
         if (!sections.hasSeat(term.id(),slot,0)) return "该课程已满或未开放";
         if (sections.conflict(term.id(), sid, cid, slot)) return "与已选课程上课时间冲突";
+        if (queue.head(queue.pool(term.id(),cid,slot.tcid()))!=null) return "已有候补学生，请加入候补队列";
         requireOne(courses.addCourse(sid, cid, slot.tcid(), term.id()));
         courses.refreshSeatCount(cid);
+        queue.selected(term.id(),sid,cid);
         activity.notifyStudent(sid, "选课成功，课程编号 " + cid, "/home/timetable");
         return "已选择";
     }
@@ -61,7 +74,9 @@ public class CourseEnrollmentService {
         if (scid == null) return "没有可退的选课记录";
         if (expectedScid!=null && !expectedScid.equals(scid)) return "原选课记录已变化，请刷新";
         if (courses.hasDraft(scid)) return "教师已录入成绩草稿，请联系教师核对后再退选";
+        var previous=queue.previous(scid);
         requireOne(courses.removeCourse(scid));
+        queue.released(previous);
         courses.refreshSeatCount(cid);
         activity.notifyStudent(sid, "已退选课程，课程编号 " + cid, "/home/timetable");
         return "退课成功";
@@ -93,7 +108,14 @@ public class CourseEnrollmentService {
         if (slot == null) return "请选择有效且向本班开放的教学班";
         if (!sections.hasSeat(term.id(),slot,scid)) return "目标课程已满或未开放";
         if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";
+        String blocked=rules.check(term.id(),sid,newCid,scid);
+        if (blocked!=null) return blocked;
+        var previous=queue.previous(scid);
+        var next=queue.pool(term.id(),newCid,slot.tcid());
+        if (!previous.equals(next) && queue.head(next)!=null) return "该教学班正在按候补顺序递补";
         requireOne(courses.moveCourse(scid, newCid, slot.tcid()));
+        queue.selected(term.id(),sid,newCid);
+        if (!previous.equals(next)) queue.released(previous);
         courses.refreshSeatCount(oldCid);
         if (!oldCid.equals(newCid)) courses.refreshSeatCount(newCid);
         activity.notifyStudent(sid, "选课安排已变更，目标课程编号 " + newCid, "/home/timetable");

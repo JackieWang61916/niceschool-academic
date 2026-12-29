@@ -1,7 +1,7 @@
 package com.nsapi.niceschoolapi.controller;
 
 import com.nsapi.niceschoolapi.common.annotation.SysLog;
-import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
+import com.nsapi.niceschoolapi.academic.EnrollmentCommands;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -26,7 +26,7 @@ import java.util.Map;
 @RequestMapping("course")
 public class SelectCourseController {
     @Autowired
-    private CourseEnrollmentService enrollment;
+    private EnrollmentCommands commands;
 
     @Autowired
     private SelectCourseService selectCourseService;
@@ -65,7 +65,7 @@ public class SelectCourseController {
     @ResponseBody
     @SysLog("选课")
     @PostMapping("selcourse")
-    public String selcourse(Integer cid, Integer tcid) {
-        return enrollment.enroll(MySysUser.loginName(), cid, tcid);
+    public String selcourse(Integer cid, Integer tcid, String nonce, Integer termId) {
+        return commands.command(MySysUser.loginName(),cid,tcid,false,nonce,termId);
     }
 }

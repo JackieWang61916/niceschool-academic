@@ -267,3 +267,47 @@ FROM academic_slot a JOIN academic_slot b ON b.term_id=a.term_id AND a.tcid<>b.t
  AND (GREATEST(a.first_week,b.first_week)<LEAST(a.last_week,b.last_week)
    OR (a.parity=0 AND b.parity=0)
    OR MOD(GREATEST(a.first_week,b.first_week),2)=MOD(GREATEST(a.parity,b.parity),2));
+CREATE TABLE enrollment_round (
+  round_id INT AUTO_INCREMENT PRIMARY KEY,
+  term_id INT NOT NULL,
+  title VARCHAR(80) NOT NULL,
+  begins_at DATETIME NOT NULL,
+  ends_at DATETIME NOT NULL,
+  gid INT NULL,
+  mid INT NULL,
+  enabled INT NOT NULL DEFAULT 1,
+  FOREIGN KEY(term_id) REFERENCES academic_term(term_id),
+  FOREIGN KEY(gid) REFERENCES grade(gid),
+  FOREIGN KEY(mid) REFERENCES major(mid)
+);
+
+CREATE TABLE seat_wait (
+  ticket BIGINT AUTO_INCREMENT PRIMARY KEY,
+  term_id INT NOT NULL,
+  sid INT NOT NULL,
+  cid INT NOT NULL,
+  tcid INT NOT NULL,
+  pool_id INT NOT NULL,
+  state VARCHAR(18) NOT NULL DEFAULT 'WAITING',
+  live INT DEFAULT 1,
+  note VARCHAR(240) NOT NULL DEFAULT '',
+  queued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolved_at TIMESTAMP NULL,
+  UNIQUE(term_id,sid,cid,live),
+  CHECK ((state='WAITING' AND live=1 AND live IS NOT NULL) OR (state<>'WAITING' AND live IS NULL)),
+  FOREIGN KEY(sid) REFERENCES student(sid),
+  FOREIGN KEY(tcid) REFERENCES tch_course(tcid),
+  FOREIGN KEY(term_id) REFERENCES academic_term(term_id),
+  FOREIGN KEY(cid) REFERENCES course(cid)
+);
+CREATE INDEX idx_fifo_seat ON seat_wait(term_id,cid,pool_id,live,ticket);
+
+CREATE TABLE enrollment_receipt (
+  sid INT NOT NULL,
+  term_id INT NOT NULL,
+  nonce VARCHAR(64) NOT NULL,
+  fingerprint VARCHAR(120) NOT NULL,
+  outcome VARCHAR(200) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(sid,term_id,nonce)
+);

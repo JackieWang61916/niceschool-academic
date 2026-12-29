@@ -1,7 +1,7 @@
 package com.nsapi.niceschoolapi.controller;
 
 import com.nsapi.niceschoolapi.common.annotation.SysLog;
-import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
+import com.nsapi.niceschoolapi.academic.EnrollmentCommands;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
 import org.apache.shiro.authz.annotation.RequiresRoles;
 import com.nsapi.niceschoolapi.common.pagination.PageHelperFacade;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @RequiresRoles(SchoolRoles.STUDENT)
 public class DropCourseController {
     @Autowired
-    private CourseEnrollmentService enrollment;
+    private EnrollmentCommands commands;
 
     @Autowired
     private DropCourseService dropCourseService;
@@ -39,7 +39,7 @@ public class DropCourseController {
     @SysLog("退课")
     @PostMapping("dropcou")
     @ResponseBody
-    public String dropcou(Integer cid, Integer scid) {
-        return enrollment.dropOwnCourse(MySysUser.loginName(), cid, scid);
+    public String dropcou(Integer cid, Integer scid, String nonce, Integer termId) {
+        return commands.command(MySysUser.loginName(),cid,scid,true,nonce,termId);
     }
 }

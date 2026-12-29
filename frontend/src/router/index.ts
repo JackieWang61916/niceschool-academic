@@ -58,6 +58,8 @@ export const router = createRouter({
         { path: 'programs', component: () => import('../views/academic/ProgramsView.vue') },
         { path: 'progress', component: () => import('../views/academic/ProgressView.vue') },
         { path: 'sections', component: () => import('../views/academic/TeachingView.vue') },
+        { path: 'rounds', component: () => import('../views/academic/RoundsView.vue') },
+        { path: 'waitlist', component: () => import('../views/academic/WaitlistView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],
     },

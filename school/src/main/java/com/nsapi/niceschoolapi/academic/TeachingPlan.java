@@ -201,6 +201,8 @@ public class TeachingPlan {
                 Integer.class,input.taskId(),term);
         for (int section:sectionsForTask) {
             require(!sections.hasStudents(section),"已有学生选课，不能撤销");
+            require(db.queryForObject("select count(*) from seat_wait where tcid=? and live=1",Integer.class,section)==0,
+                    "仍有候补学生，不能撤销");
             db.update("update tch_class set is_del=1 where tcid=?",section);
             db.update("update tch_course set is_del=1 where tcid=?",section);
         }

@@ -17,6 +17,8 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/rounds': { rounds:[],pools:[],term:{id:1,name:'测试学期',enrollment:true},cohorts:[],majors:[] },
+  '/api/academic/waitlist': { windows:[],rows:[],block:'',term:{id:1,name:'测试学期'} },
   '/api/academic/programs': { plans:[], cohorts:[], courses:[] },
   '/api/academic/progress': { plan:null, earned:0, inProgress:0, outside:0, modules:[], courses:[], gaps:['未分配'], eligible:false },
   '/api/academic/sections': { tasks:[], rooms:[], term:{id:1,name:'测试学期'}, busy:[], teachers:[], courses:[], groups:[] },
@@ -320,7 +322,7 @@ it('设置抽屉能实时换肤并恢复默认值，不会丢掉当前输入',as
   await go('/home')
 },15000)
 
-it('学生能在卡片和表格之间切换，已满或冲突时禁用选课，预览不提交', async()=>{
+it('学生能在卡片和表格之间切换，满员时仅开放候补，冲突时禁止选课，预览不提交', async()=>{
   session.value=client
   responses['/api/workspace']={term:{id:1,name:'秋季',enrollment:true},today:3,stats:{courses:0},slots:[]}
   responses['/api/courses/selected']=[]
@@ -333,7 +335,9 @@ it('学生能在卡片和表格之间切换，已满或冲突时禁用选课，�
   main().querySelector<HTMLButtonElement>('[aria-label="卡片视图"]')!.click()
   await wait(()=>main().querySelectorAll('.course-cards article').length===3)
   const records=main().querySelectorAll('.course-cards article')
-  expect(button(records[0],'选课').disabled).toBe(true)
+  expect(button(records[0],'选课')).toBeUndefined()
+  expect(button(records[0],'加入候补').disabled).toBe(false)
+  expect(button(records[1],'加入候补')).toBeUndefined()
   expect(button(records[1],'选课').disabled).toBe(true)
   expect(button(records[2],'选课').disabled).toBe(false)
   expect(records[1].textContent).toContain('与《英语》冲突')

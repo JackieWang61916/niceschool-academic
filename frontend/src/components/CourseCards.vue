@@ -53,8 +53,8 @@ defineEmits<{ preview:[row:Course]; choose:[row:Course] }>()
         <div class="actions">
           <el-button v-if="!dropping" @click="$emit('preview', course)">预览</el-button>
           <el-button :type="dropping?'danger':'primary'" :plain="dropping"
-                     :disabled="blocked || (!dropping && state(course)!=='可选')" @click="$emit('choose',course)">
-            {{ dropping?'退课':'选课' }}
+                     :disabled="blocked || (!dropping && !['可选','已满','递补中'].includes(state(course)))" @click="$emit('choose',course)">
+            {{ dropping?'退课':['已满','递补中'].includes(state(course))?'加入候补':'选课' }}
           </el-button>
         </div>
       </footer>

@@ -7,6 +7,8 @@ import {
 
 // Prefer the route over the menu title: operators can rename or regroup menus.
 const icons = new Map([
+  ['/home/waitlist', IconChecklist],
+  ['/home/rounds', IconCalendarEvent],
   ['/home/sections', IconCalendarStats],
   ['/home/progress', IconAward],
   ['/home/programs', IconBooks],
