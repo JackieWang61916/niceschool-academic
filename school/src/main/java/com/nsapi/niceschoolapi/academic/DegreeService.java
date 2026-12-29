@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nsapi.niceschoolapi.service.ActivityService;
 import com.nsapi.niceschoolapi.service.TermService;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,28 +31,39 @@ public class DegreeService {
     private record Review(int id,int sid,int term,int version,String state,String evidence) {}
 
     private final JdbcTemplate db;
+    private final NamedParameterJdbcTemplate named;
     private final Academics data;
     private final CreditLedger credits;
     private final ObjectMapper json;
     private final TermService terms;
     private final ActivityService activity;
-    public DegreeService(JdbcTemplate db, Academics data,CreditLedger credits,ObjectMapper json,
+    public DegreeService(JdbcTemplate db,NamedParameterJdbcTemplate named,Academics data,CreditLedger credits,ObjectMapper json,
                          TermService terms,ActivityService activity) {
-        this.db=db; this.data=data; this.credits=credits; this.json=json; this.terms=terms; this.activity=activity;
+        this.db=db; this.named=named; this.data=data; this.credits=credits; this.json=json; this.terms=terms; this.activity=activity;
     }
 
     private final static String ROSTER="""
             from student s join classinfo b on b.classid=s.classid join grade g on b.gid=g.gid
             join major m on g.mid=m.mid join department d on m.did=d.did
             """;
-    private Student getStudent(int sid) {
-        var people=db.query("""
-            select s.sid,s.stuid,s.sname,s.stustate,concat(d.dname,' · ',m.mname,' · ',g.gname),b.classname,g.gid
-            """+ROSTER+" where s.sid=? and s.is_del=0",
-                (r,i)->new Student(r.getInt(1),r.getString(2),r.getString(3),r.getInt(4),
-                        r.getString(5),r.getString(6),r.getInt(7)),sid);
-        require(people.size()==1,"找不到有效学籍");
-        return people.get(0);
+    private record Subject(Student student,int pending) {}
+
+    private List<Subject> subjects(Set<Integer> ids) {
+        // Independent counts avoid multiplying corrections, applications, exams and waitlist rows.
+        var people=named.query("""
+                select s.sid,s.stuid,s.sname,s.stustate,concat(d.dname,' · ',m.mname,' · ',g.gname) cohort,b.classname,g.gid,
+                  (select count(*) from stu_exam e left join grade_correction p on p.seid=e.seid
+                   where e.sid=s.sid and e.is_del=0 and (e.publication<>'PUBLISHED' or p.seid is not null))
+                + (select count(*) from academic_case where sid=s.sid and live=1)
+                + (select count(*) from exam_seat x join exam_session ex on ex.exam_id=x.exam_id
+                   where x.sid=s.sid and ex.active=1 and ex.exam_kind in ('MAKEUP','DEFERRED') and x.publication<>'PUBLISHED')
+                + (select count(*) from seat_wait w join academic_term t on w.term_id=t.term_id
+                   where w.sid=s.sid and w.live=1 and t.is_current=1) pending
+                """+ROSTER+" where s.sid in (:ids) and s.is_del=0 order by s.sid",Map.of("ids",ids),
+                (r,i)->new Subject(new Student(r.getInt("sid"),r.getString("stuid"),r.getString("sname"),
+                        r.getInt("stustate"),r.getString("cohort"),r.getString("classname"),r.getInt("gid")),r.getInt("pending")));
+        require(people.size()==ids.size(),"找不到有效学籍");
+        return people;
     }
 
     public Map<String,Object> roster(int page,Integer gid,String input) {
@@ -70,30 +82,25 @@ public class DegreeService {
         return Map.of("cohorts",data.cohorts(),"count",count,"rows",rows);
     }
 
+    @Transactional(readOnly=true)
     public Report inspect(int sid) {
-        Student student=getStudent(sid);
-        var progress=credits.progress(sid);
-        var marks=db.query("""
-                select x.record_id,x.revision,x.term_id,t.name,x.title,x.score,x.credit,x.source_type
-                from published_attempt x join academic_term t on x.term_id=t.term_id
-                where x.sid=? order by coalesce(t.starts_on,'1000-01-01'),t.term_id,x.cid,x.source_type,x.record_id
-                """,(r,i)->new Mark(r.getInt(1),r.getInt(2),r.getInt(3),r.getString(4),r.getString(5),
-                r.getBigDecimal(6),r.getBigDecimal(7),r.getString(8)),sid);
+        var ids=Set.of(sid);
+        return report(subjects(ids).get(0),credits.read(ids));
+    }
+
+    private Report report(Subject subject,CreditLedger.Records records) {
+        var student=subject.student();
+        var progress=records.progress(student.sid());
+        var marks=records.marks(student.sid()).stream().filter(m->m.termName()!=null)
+                .map(m->new Mark(m.recordId(),m.revision(),m.term(),m.termName(),m.grade().title(),
+                        m.grade().score(),m.grade().credit(),m.type())).toList();
         List<String> alerts=new ArrayList<>(),blockers=new ArrayList<>(progress.gaps());
         var plan=progress.plan();
         BigDecimal pass=plan==null?BigDecimal.valueOf(60):plan.passMark();
         if (student.status()!=0) blockers.add("学籍状态不在读");
         if (plan!=null && plan.gid()!=student.gid()) blockers.add("专业或年级已变更，请核对培养方案");
         if (progress.inProgress().signum()>0) blockers.add("本学期仍有未结课的修读记录");
-        int pending=db.queryForObject("""
-                select (select count(*) from stu_exam e left join grade_correction p on p.seid=e.seid
-                        where e.sid=? and e.is_del=0 and (e.publication<>'PUBLISHED' or p.seid is not null))
-                     + (select count(*) from academic_case where sid=? and live=1)
-                     + (select count(*) from exam_seat x join exam_session e on e.exam_id=x.exam_id
-                        where x.sid=? and e.active=1 and e.exam_kind in ('MAKEUP','DEFERRED') and x.publication<>'PUBLISHED')
-                     + (select count(*) from seat_wait w join academic_term t on w.term_id=t.term_id
-                        where w.sid=? and w.live=1 and t.is_current=1)
-                """,Integer.class,sid,sid,sid,sid);
+        int pending=subject.pending();
         if (pending>0) blockers.add("尚有 "+pending+" 项成绩、申请或候补待处理");
         var failed=new LinkedHashMap<Integer,Boolean>();
         for (var m:marks) failed.merge(m.term(),m.score().compareTo(pass)<0,Boolean::logicalOr);
@@ -148,20 +155,63 @@ public class DegreeService {
         require(input.students()!=null && !input.students().isEmpty() && input.students().size()<=100
                 && input.students().stream().noneMatch(Objects::isNull),"请选择 1 至 100 名学生");
         int term=terms.forChange().id();
+        var ids=new TreeSet<>(input.students());
+        var locked=named.queryForList("""
+                select sid from student where sid in (:ids) and is_del=0 and stustate in (0,1)
+                order by sid for update
+                """,Map.of("ids",ids),Integer.class);
+        require(locked.size()==ids.size(),"已离校或已归档学籍不能再次预审");
+        var people=subjects(ids);
+        var records=credits.read(ids);
+        Map<Integer,String> notices=new LinkedHashMap<>();
         int ready=0;
-        for (Integer sid:new TreeSet<>(input.students())) {
-            data.id("select sid from student where sid=? and is_del=0 and stustate in (0,1) for update",sid,"已离校或已归档学籍不能再次预审");
-            var report=inspect(sid);
-            var academic=report.progress();
+        var snapshots=new ReviewWriter(term,actor);
+        for (var person:people) {
+            var review=report(person,records);
+            snapshots.add(review);
+            notices.put(person.student().sid(),review.ready()?"毕业预审通过，等待教务终审":"毕业预审有待补项目，请核对学业明细");
+            if (review.ready()) ready++;
+        }
+        snapshots.flush();
+        activity.notifyStudents(notices,"/home/progress");
+        return ready;
+    }
+
+    // Bound the text kept for a single insert. All inserts and notices still share the same transaction.
+    private final class ReviewWriter {
+        private static final int TEXT_LIMIT=128*1024;
+        private static final String ROW="(?,?,?,?,?,?,?,?,?,?)";
+        private final int term;
+        private final String actor;
+        private final List<Object> values=new ArrayList<>();
+        private int characters;
+        private int rows;
+
+        ReviewWriter(int term,String actor) {
+            this.term=term;
+            this.actor=actor;
+        }
+
+        void add(Report review) {
+            String evidence=encode(review);
+            if (characters+evidence.length()>TEXT_LIMIT) flush();
+            var progress=review.progress();
+            Collections.addAll(values,review.student().sid(),progress.plan()==null?null:progress.plan().id(),term,
+                    review.ready()?1:0,review.alerts().size(),progress.earned(),progress.average().gpa(),
+                    evidence,review.ready()?"READY":"INCOMPLETE",actor);
+            characters+=evidence.length();
+            rows++;
+        }
+
+        void flush() {
+            if (rows==0) return;
             db.update("""
                     insert into degree_review(sid,plan_id,term_id,eligible,risk_count,earned,average_point,evidence,state,created_by)
-                    values(?,?,?,?,?,?,?,?,?,?)
-                    """,sid,academic.plan()==null?null:academic.plan().id(),term,report.ready()?1:0,report.alerts().size(),
-                    academic.earned(),academic.average().gpa(),encode(report),report.ready()?"READY":"INCOMPLETE",actor);
-            activity.notifyStudent(sid,report.ready()?"毕业预审通过，等待教务终审":"毕业预审有待补项目，请核对学业明细","/home/progress");
-            if (report.ready()) ready++;
+                    values
+                    """+String.join(",",Collections.nCopies(rows,ROW)),values.toArray());
+            values.clear();
+            characters=rows=0;
         }
-        return ready;
     }
 
     @Transactional(isolation=Isolation.READ_COMMITTED)

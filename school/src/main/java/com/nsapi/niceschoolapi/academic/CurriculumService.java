@@ -2,6 +2,8 @@ package com.nsapi.niceschoolapi.academic;
 
 import com.nsapi.niceschoolapi.service.ActivityService;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,21 +30,27 @@ public class CurriculumService {
     public record Decision(int id, boolean approve) {}
 
     private final JdbcTemplate db;
+    private final NamedParameterJdbcTemplate named;
     private final Academics data;
     private final ActivityService activity;
 
-    public CurriculumService(JdbcTemplate db, Academics data, ActivityService activity) {
+    public CurriculumService(JdbcTemplate db, NamedParameterJdbcTemplate named, Academics data, ActivityService activity) {
+        this.named=named;
         this.db=db;
         this.data=data;
         this.activity=activity;
     }
 
+    private static final String PLAN_COLUMNS =
+            "c.plan_id,c.gid,c.edition,c.title,c.state,c.min_credits,c.term_limit,c.pass_mark,c.created_by,"+
+            "c.gpa_scale,c.repeat_rule,c.min_gpa";
+    private static final RowMapper<Plan> PLAN = (r,i) -> new Plan(r.getInt("plan_id"),r.getInt("gid"),
+            r.getInt("edition"),r.getString("title"),r.getString("state"),r.getBigDecimal("min_credits"),
+            r.getBigDecimal("term_limit"),r.getBigDecimal("pass_mark"),r.getString("created_by"),
+            r.getInt("gpa_scale"),r.getString("repeat_rule"),r.getBigDecimal("min_gpa"));
+
     private List<Plan> plans(String where, Object... args) {
-        return db.query("""
-                select plan_id,gid,edition,title,state,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule,min_gpa
-                from curriculum
-                """ + where, (r,i) -> new Plan(r.getInt(1),r.getInt(2),r.getInt(3),r.getString(4),
-                r.getString(5),r.getBigDecimal(6),r.getBigDecimal(7),r.getBigDecimal(8),r.getString(9),r.getInt(10),r.getString(11),r.getBigDecimal(12)), args);
+        return db.query("select "+PLAN_COLUMNS+" from curriculum c "+where,PLAN,args);
     }
 
     public List<Plan> list() { return plans("order by plan_id desc"); }
@@ -55,14 +63,57 @@ public class CurriculumService {
     public Detail detail(int id) {
         var rows=plans("where plan_id=?",id);
         require(rows.size()==1,"培养方案不存在");
-        var modules=db.query("select module_name,minimum from curriculum_module where plan_id=? order by module_name",
-                (r,i)->new Module(r.getString(1),r.getBigDecimal(2)),id);
-        var units=db.query("""
-                select cid,module_name,semester,required_course,prerequisite,substitute
-                from curriculum_course where plan_id=? order by semester,cid
-                """, (r,i)->new Unit(r.getInt(1),r.getString(2),r.getInt(3),r.getBoolean(4),
-                r.getObject(5,Integer.class),r.getObject(6,Integer.class)),id);
-        return new Detail(rows.get(0),modules,units);
+        return requirements(rows).get(id).detail();
+    }
+
+    record Requirements(Detail detail, Map<Integer,String> titles, Map<Integer,BigDecimal> targets) {}
+
+    /** Share each pinned edition only within this read. No cache to invalidate after a reassignment. */
+    Map<Integer,Requirements> requirementsFor(Collection<Integer> students) {
+        Map<Integer,Integer> bindings=new HashMap<>();
+        Map<Integer,Plan> editions=new HashMap<>();
+        named.query("select b.sid,"+PLAN_COLUMNS+
+                        " from student_curriculum b join curriculum c on c.plan_id=b.plan_id where b.sid in (:students)",
+                Map.of("students",students),r->{
+                    int id=r.getInt("plan_id");
+                    bindings.put(r.getInt("sid"),id);
+                    if (!editions.containsKey(id)) editions.put(id,PLAN.mapRow(r,0));
+                });
+        var byEdition=requirements(editions.values());
+        Map<Integer,Requirements> result=new HashMap<>();
+        bindings.forEach((sid,id)->result.put(sid,byEdition.get(id)));
+        return result;
+    }
+
+    private Map<Integer,Requirements> requirements(Collection<Plan> plans) {
+        Map<Integer,Requirements> result=new HashMap<>();
+        for (Plan plan:plans) {
+            var detail=new Detail(plan,new ArrayList<>(),new ArrayList<>());
+            result.put(plan.id(),new Requirements(detail,new HashMap<>(),new HashMap<>()));
+        }
+        if (result.isEmpty()) return result;
+        var args=Map.of("plans",result.keySet());
+        named.query("""
+                select plan_id,module_name,minimum from curriculum_module
+                where plan_id in (:plans) order by plan_id,module_name
+                """,args,r->{
+            var detail=result.get(r.getInt("plan_id")).detail();
+            detail.modules().add(new Module(r.getString("module_name"),r.getBigDecimal("minimum")));
+        });
+        named.query("""
+                select i.plan_id,i.cid,i.module_name,i.semester,i.required_course,i.prerequisite,i.substitute,
+                       i.planned_credit,c.cname
+                from curriculum_course i join course c on c.cid=i.cid
+                where i.plan_id in (:plans) order by i.plan_id,i.semester,i.cid
+                """,args,r->{
+            var rules=result.get(r.getInt("plan_id"));
+            int cid=r.getInt("cid");
+            rules.detail().units().add(new Unit(cid,r.getString("module_name"),r.getInt("semester"),
+                    r.getBoolean("required_course"),r.getObject("prerequisite",Integer.class),r.getObject("substitute",Integer.class)));
+            rules.titles().put(cid,r.getString("cname"));
+            rules.targets().put(cid,r.getBigDecimal("planned_credit"));
+        });
+        return result;
     }
 
     @Transactional

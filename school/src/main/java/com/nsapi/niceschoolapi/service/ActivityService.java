@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import static com.nsapi.niceschoolapi.common.exception.WorkflowException.require;
@@ -37,6 +38,24 @@ public class ActivityService {
                 where s.sid=? and u.del_flag=false and s.is_del=0
                 """,shortTitle(title),destination,sid);
     }
+    public void notifyStudents(Map<Integer,String> titles, String destination) {
+        if (titles.isEmpty()) return;
+        List<Object> args=new ArrayList<>();
+        titles.forEach((sid,title)->{
+            args.add(sid);
+            args.add(shortTitle(title));
+        });
+        args.add(destination);
+        args.addAll(titles.keySet());
+        String cases="when ? then ? ".repeat(titles.size());
+        String ids=String.join(",",Collections.nCopies(titles.size(),"?"));
+        db.update("""
+                insert into user_notice(user_id,title,destination)
+                select u.id,case s.sid %s end,? from student s join sys_user u on s.stuid=u.login_name
+                where s.sid in (%s) and u.del_flag=false and s.is_del=0 order by s.sid
+                """.formatted(cases,ids),args.toArray());
+    }
+
     public void scheduleChanged(int section) {
         db.update("""
                 insert into user_notice(user_id,title,destination)

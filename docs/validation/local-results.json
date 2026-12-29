@@ -1,13 +1,13 @@
 {
   "surefire": {
     "unit": {
+      "CurriculumTest": 2,
+      "LocalGuideWriterTest": 1,
       "AppraiseServiceTest": 5,
       "AvatarUploadTest": 3,
       "BusinessAccessTests": 14,
       "CourseScheduleTest": 7,
-      "CurriculumTest": 2,
       "GradePublicationTest": 4,
-      "LocalGuideWriterTest": 1,
       "LoginFlowTest": 3,
       "LoginSecurityTest": 1,
       "NiceschoolapiApplicationTests": 5,
@@ -21,17 +21,18 @@
       "VuePortalTest": 4
     },
     "integration": {
+      "AdminOverviewIT": 2,
       "AdvisorIT": 2,
       "AffairsIT": 4,
       "CampusHttpIT": 1,
-      "DegreeIT": 2,
+      "DegreeIT": 5,
       "ExamOfficeIT": 2,
-      "MigrationIT": 2,
-      "MySqlSeatRaceIT": 2,
-      "MySqlWorkflowIT": 2,
       "RegistrationIT": 3,
       "SolverIT": 2,
-      "TeachingPlanIT": 2
+      "TeachingPlanIT": 2,
+      "MySqlSeatRaceIT": 2,
+      "MySqlWorkflowIT": 2,
+      "MigrationIT": 2
     }
   },
   "browser": {
@@ -501,6 +502,476 @@
         "sampleMs": 10,
         "backlog": 1024
       }
+    },
+    {
+      "run": "workspace-degree",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 247.6,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 863.82,
+        "p(95)": 1876.93,
+        "p(99)": 2329.12,
+        "max": 3383.38
+      },
+      "write_ms": {
+        "med": 1195.26,
+        "p(95)": 2191.68,
+        "p(99)": 2700.42,
+        "max": 3032.05
+      },
+      "retry_ms": {
+        "med": 793.11,
+        "p(95)": 1994.8,
+        "p(99)": 2319.79,
+        "max": 2562.54
+      },
+      "read_ms": {
+        "med": 842.66,
+        "p(95)": 1813.86,
+        "p(99)": 2252.8,
+        "max": 3383.38
+      },
+      "server": {
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 154,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4
+      }
+    },
+    {
+      "run": "workspace-degree",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 281.94,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 683.86,
+        "p(95)": 1764.95,
+        "p(99)": 2292.25,
+        "max": 3646.37
+      },
+      "write_ms": {
+        "med": 285.51,
+        "p(95)": 1294.73,
+        "p(99)": 1977.04,
+        "max": 2654.27
+      },
+      "retry_ms": {
+        "med": 339.22,
+        "p(95)": 1363.43,
+        "p(99)": 1935.52,
+        "max": 2491.3
+      },
+      "read_ms": {
+        "med": 731.84,
+        "p(95)": 1835.52,
+        "p(99)": 2319.59,
+        "max": 3646.37
+      },
+      "server": {
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 148,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4
+      }
+    },
+    {
+      "run": "paired-before",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 351.23,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 346.07,
+        "p(95)": 2708.17,
+        "p(99)": 3249.43,
+        "max": 4590.57
+      },
+      "write_ms": {
+        "med": 1324.48,
+        "p(95)": 1815.06,
+        "p(99)": 1838.22,
+        "max": 1857.29
+      },
+      "retry_ms": {
+        "med": 574.0,
+        "p(95)": 1276.08,
+        "p(99)": 1529.41,
+        "max": 1582.98
+      },
+      "read_ms": {
+        "med": 243.81,
+        "p(95)": 2764.98,
+        "p(99)": 3305.79,
+        "max": 4590.57
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 155,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
+      }
+    },
+    {
+      "run": "paired-after",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 199.59,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 929.32,
+        "p(95)": 3193.75,
+        "p(99)": 4007.23,
+        "max": 4745.71
+      },
+      "write_ms": {
+        "med": 1181.86,
+        "p(95)": 1808.48,
+        "p(99)": 1956.27,
+        "max": 2084.09
+      },
+      "retry_ms": {
+        "med": 723.42,
+        "p(95)": 1598.02,
+        "p(99)": 2242.3,
+        "max": 3273.86
+      },
+      "read_ms": {
+        "med": 926.09,
+        "p(95)": 3467.27,
+        "p(99)": 4035.52,
+        "max": 4745.71
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 156,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
+      }
+    },
+    {
+      "run": "paired-before",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 323.48,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 588.88,
+        "p(95)": 1582.39,
+        "p(99)": 2032.88,
+        "max": 3514.37
+      },
+      "write_ms": {
+        "med": 464.9,
+        "p(95)": 645.83,
+        "p(99)": 796.73,
+        "max": 1092.33
+      },
+      "retry_ms": {
+        "med": 328.36,
+        "p(95)": 827.93,
+        "p(99)": 1329.67,
+        "max": 1383.29
+      },
+      "read_ms": {
+        "med": 647.86,
+        "p(95)": 1639.21,
+        "p(99)": 2083.47,
+        "max": 3514.37
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 148,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
+      }
+    },
+    {
+      "run": "paired-after",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 300.98,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 639.96,
+        "p(95)": 1571.03,
+        "p(99)": 2042.37,
+        "max": 3002.96
+      },
+      "write_ms": {
+        "med": 364.32,
+        "p(95)": 1430.24,
+        "p(99)": 1685.51,
+        "max": 1799.2
+      },
+      "retry_ms": {
+        "med": 431.82,
+        "p(95)": 1382.02,
+        "p(99)": 1649.22,
+        "max": 1915.2
+      },
+      "read_ms": {
+        "med": 680.84,
+        "p(95)": 1595.44,
+        "p(99)": 2114.96,
+        "max": 3002.96
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 148,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
+      }
+    },
+    {
+      "run": "paired-before-reverse",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 215.72,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 831.6,
+        "p(95)": 3001.95,
+        "p(99)": 3910.41,
+        "max": 5748.0
+      },
+      "write_ms": {
+        "med": 1340.66,
+        "p(95)": 2060.07,
+        "p(99)": 2129.93,
+        "max": 2236.44
+      },
+      "retry_ms": {
+        "med": 626.66,
+        "p(95)": 2562.12,
+        "p(99)": 3534.06,
+        "max": 3950.51
+      },
+      "read_ms": {
+        "med": 811.83,
+        "p(95)": 3130.82,
+        "p(99)": 3951.03,
+        "max": 5748.0
+      },
+      "server": {
+        "k6Processors": 4,
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 152,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10
+      }
+    },
+    {
+      "run": "paired-after-reverse",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 219.95,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 903.59,
+        "p(95)": 2525.96,
+        "p(99)": 3056.25,
+        "max": 4177.77
+      },
+      "write_ms": {
+        "med": 1019.01,
+        "p(95)": 1700.18,
+        "p(99)": 2163.3,
+        "max": 2390.42
+      },
+      "retry_ms": {
+        "med": 872.46,
+        "p(95)": 1651.85,
+        "p(99)": 2334.13,
+        "max": 2891.88
+      },
+      "read_ms": {
+        "med": 881.17,
+        "p(95)": 2584.19,
+        "p(99)": 3126.74,
+        "max": 4177.77
+      },
+      "server": {
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4,
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 154,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160
+      }
+    },
+    {
+      "run": "paired-before-reverse",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 313.25,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 625.95,
+        "p(95)": 1536.43,
+        "p(99)": 1988.38,
+        "max": 2726.7
+      },
+      "write_ms": {
+        "med": 398.15,
+        "p(95)": 1015.48,
+        "p(99)": 1137.64,
+        "max": 1602.45
+      },
+      "retry_ms": {
+        "med": 409.69,
+        "p(95)": 945.3,
+        "p(99)": 1638.17,
+        "max": 2140.3
+      },
+      "read_ms": {
+        "med": 712.09,
+        "p(95)": 1597.09,
+        "p(99)": 2012.34,
+        "max": 2726.7
+      },
+      "server": {
+        "k6Processors": 4,
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 148,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10
+      }
+    },
+    {
+      "run": "paired-after-reverse",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 335.32,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 568.86,
+        "p(95)": 1413.95,
+        "p(99)": 1906.37,
+        "max": 2469.09
+      },
+      "write_ms": {
+        "med": 359.11,
+        "p(95)": 1276.25,
+        "p(99)": 1989.64,
+        "max": 2289.49
+      },
+      "retry_ms": {
+        "med": 331.08,
+        "p(95)": 1229.47,
+        "p(99)": 1598.18,
+        "max": 1834.9
+      },
+      "read_ms": {
+        "med": 613.15,
+        "p(95)": 1434.71,
+        "p(99)": 1927.83,
+        "max": 2469.09
+      },
+      "server": {
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4,
+        "javaProcessors": 4,
+        "peakJdbcWaiting": 148,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160
+      }
     }
   ],
   "frontend": {
@@ -630,5 +1101,22 @@
         0
       ]
     }
-  ]
+  ],
+  "dataChecks": {
+    "migration_failures": 0,
+    "invalid_current_term": 0,
+    "missing_course_version": 0,
+    "duplicate_enrollment": 0,
+    "seat_counter_mismatch": 0,
+    "shared_capacity": 0,
+    "section_capacity": 0,
+    "mismatched_section": 0,
+    "incomplete_meetings": 0,
+    "student_conflicts": 0,
+    "teaching_conflicts": 0,
+    "invalid_waiting_state": 0,
+    "overlapping_exams": 0,
+    "multiple_active_plans": 0,
+    "invalid_archive": 0
+  }
 }

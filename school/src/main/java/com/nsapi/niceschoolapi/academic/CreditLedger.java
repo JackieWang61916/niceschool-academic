@@ -1,6 +1,5 @@
 package com.nsapi.niceschoolapi.academic;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,38 +21,35 @@ public class CreditLedger {
                            BigDecimal outside, List<Module> modules, List<Course> courses,
                            List<String> gaps, boolean eligible, Average average) {}
 
-    private final JdbcTemplate db;
+    private final TranscriptReader transcripts;
     private final CurriculumService plans;
 
-    public CreditLedger(JdbcTemplate db,CurriculumService plans) { this.db=db; this.plans=plans; }
-
-    public List<Attempt> attempts(int sid) {
-        return db.query("""
-                select cid,title,credit,score from published_attempt where sid=?
-                order by term_id,scid,case when source_type='COURSE' then 0 else 1 end,record_id
-                """,(r,i)->new Attempt(r.getInt(1),r.getString(2),r.getBigDecimal(3),r.getBigDecimal(4),false),sid);
+    public CreditLedger(TranscriptReader transcripts,CurriculumService plans) {
+        this.transcripts=transcripts;
+        this.plans=plans;
     }
 
-    private Map<Integer,Attempt> passed(int sid, CurriculumService.Plan plan,List<Attempt> rows) {
+    public List<Attempt> attempts(int sid) {
+        return TranscriptReader.attempts(transcripts.published(List.of(sid)).getOrDefault(sid,List.of()));
+    }
+
+    private static Map<Integer,Attempt> passed(CurriculumService.Plan plan,List<Attempt> rows,List<Attempt> recognized) {
         var mark=plan==null ? BigDecimal.valueOf(60) : plan.passMark();
         Map<Integer,Attempt> passed=new LinkedHashMap<>();
         for (var row:rows) {
             if (row.score().compareTo(mark)>=0) passed.putIfAbsent(row.cid(),row);
         }
-        db.query("""
-                select a.cid,c.cname,a.credits from credit_recognition a join course c on c.cid=a.cid
-                where a.sid=?
-                """,r->{
-            passed.putIfAbsent(r.getInt(1),new Attempt(r.getInt(1),r.getString(2),r.getBigDecimal(3),null,true));
-        },sid);
+        for (var row:recognized) passed.putIfAbsent(row.cid(),row);
         return passed;
     }
 
     public Set<Integer> completed(int sid) {
-        var plan=plans.assigned(sid);
-        Set<Integer> ids=new HashSet<>(passed(sid,plan,attempts(sid)).keySet());
-        if (plan!=null) {
-            for (var unit:plans.detail(plan.id()).units()) {
+        var rules=plans.requirementsFor(List.of(sid)).get(sid);
+        var plan=rules==null?null:rules.detail().plan();
+        var recognized=transcripts.recognized(List.of(sid)).getOrDefault(sid,List.of());
+        Set<Integer> ids=new HashSet<>(passed(plan,attempts(sid),recognized).keySet());
+        if (rules!=null) {
+            for (var unit:rules.detail().units()) {
                 if (unit.substitute()!=null && ids.contains(unit.substitute())) ids.add(unit.cid());
             }
         }
@@ -61,19 +57,30 @@ public class CreditLedger {
     }
 
     public Progress progress(int sid) {
-        var plan=plans.assigned(sid);
-        var rows=attempts(sid);
-        var passed=passed(sid,plan,rows);
-        Map<Integer,BigDecimal> taking=new LinkedHashMap<>();
-        db.query("""
-                select sc.cid,coalesce(v.credit,c.ccredit) from stu_course sc
-                join course c on c.cid=sc.cid join academic_term t on t.term_id=sc.term_id and t.is_current=1
-                left join course_version v on v.cid=sc.cid and v.edition=sc.edition
-                where sc.sid=? and sc.is_del=0
-                  and not exists (select 1 from exam_seat x join exam_session ex on ex.exam_id=x.exam_id
-                      where x.scid=sc.scid and x.publication='PUBLISHED' and ex.active=1)
-                  and not exists (select 1 from stu_exam e where e.scid=sc.scid and e.is_del=0 and e.publication='PUBLISHED')
-                """,r->{ taking.put(r.getInt(1),r.getBigDecimal(2)); },sid);
+        return read(List.of(sid)).progress(sid);
+    }
+
+    record Records(Map<Integer,CurriculumService.Requirements> rules,
+                   Map<Integer,List<TranscriptReader.Entry>> published,
+                   Map<Integer,List<Attempt>> recognized,
+                   Map<Integer,Map<Integer,BigDecimal>> current) {
+        List<TranscriptReader.Entry> marks(int sid) { return published.getOrDefault(sid,List.of()); }
+
+        Progress progress(int sid) {
+            return calculate(rules.get(sid),TranscriptReader.attempts(marks(sid)),
+                    recognized.getOrDefault(sid,List.of()),current.getOrDefault(sid,Collections.emptyMap()));
+        }
+    }
+
+    Records read(Collection<Integer> students) {
+        return new Records(plans.requirementsFor(students),transcripts.published(students),
+                transcripts.recognized(students),transcripts.current(students));
+    }
+
+    private static Progress calculate(CurriculumService.Requirements rules,List<Attempt> rows,
+                                      List<Attempt> recognized,Map<Integer,BigDecimal> taking) {
+        var plan=rules==null?null:rules.detail().plan();
+        var passed=passed(plan,rows,recognized);
         var active=taking.values().stream().reduce(ZERO,BigDecimal::add);
         List<Course> courses=new ArrayList<>();
         List<Module> modules=new ArrayList<>();
@@ -81,13 +88,9 @@ public class CreditLedger {
         Map<String,BigDecimal> earned=new LinkedHashMap<>();
         if (plan==null) gaps.add("暂未分配培养方案，请联系教务老师");
         else {
-            var detail=plans.detail(plan.id());
-            Map<Integer,String> titles=new HashMap<>();
-            Map<Integer,BigDecimal> targets=new HashMap<>();
-            db.query("""
-                    select i.cid,c.cname,i.planned_credit from curriculum_course i
-                    join course c on c.cid=i.cid where i.plan_id=?
-                    """,r->{titles.put(r.getInt(1),r.getString(2)); targets.put(r.getInt(1),r.getBigDecimal(3));},plan.id());
+            var detail=rules.detail();
+            var titles=rules.titles();
+            var targets=rules.targets();
             for (var item:detail.units()) {
                 int cid=item.cid();
                 var outcome=passed.remove(cid);

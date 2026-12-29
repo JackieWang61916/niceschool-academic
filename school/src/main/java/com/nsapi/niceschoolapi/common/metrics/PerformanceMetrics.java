@@ -65,7 +65,7 @@ public class PerformanceMetrics {
         return values;
     }
 
-    private Map<String, Object> datasource() {
+    public Map<String, Object> datasource() {
         Map<String, Object> values = new LinkedHashMap<>();
         if (dataSource instanceof HikariDataSource hikari) {
             values.put("active", hikari.getHikariPoolMXBean() == null ? null : hikari.getHikariPoolMXBean().getActiveConnections());

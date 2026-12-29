@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 772" width="1120" height="772" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">NiceSchool Academic 高校教务管理系统架构</title>
+  <desc id="description">学生、教师和管理员共用 Vue 工作台。同源请求由 Spring Boot 与 Shiro 完成会话和权限校验，进入组织与培养、教学运行、成绩与毕业模块。数据访问使用 Spring JDBC、MyBatis-Plus 和 HikariCP，MySQL 保存教务数据，Flyway 管理迁移。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #172b4d }
+      .role { font-size: 23px; font-weight: 700 }
+      .name { font-size: 24px; font-weight: 700 }
+      .tech { font-size: 21px; font-weight: 600 }
+      .note { font-size: 19px; fill: #465b77 }
+      .path { font-family: Consolas, "Liberation Mono", monospace; font-size: 18px; fill: #455e85 }
+      .node { fill: white; stroke: #ccd9ea; stroke-width: 1.5 }
+      .wire { fill: none; stroke: #6885a9; stroke-width: 2.3; stroke-linejoin: round; marker-end: url(#arrow) }
+      .rail { fill: none; stroke: #6885a9; stroke-width: 2.3; stroke-linejoin: round }
+      .icon { fill: none; stroke: #255bc7; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
+      .domain { fill: #164ba9; font-size: 23px; font-weight: 700 }
+      .core { fill: #ffffff; font-size: 24px; font-weight: 700 }
+      .muted { fill: #d8eaff; font-size: 18px }
+      .store { fill: #096250; font-size: 23px; font-weight: 700 }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#6885a9"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="772" rx="18" fill="#f5f8fd"/>
+  <g aria-hidden="true">
+    <path class="rail" d="M202 94V114H918V94"/>
+    <path class="wire" d="M560 94V134"/>
+    <path class="wire" d="M560 222V268"/>
+    <path class="rail" d="M560 356V378H202M560 378H918"/>
+    <path class="wire" d="M202 378V400"/>
+    <path class="wire" d="M560 378V400"/>
+    <path class="wire" d="M918 378V400"/>
+    <path class="rail" d="M202 532V554H918V532"/>
+    <path class="wire" d="M560 532V576"/>
+    <path class="wire" d="M560 644V680"/>
+  </g>
+
+  <g id="student">
+    <rect class="node" x="34" y="26" width="336" height="68" rx="14"/>
+    <g class="icon" transform="translate(66 44)">
+      <path d="M0 11 17 3 34 11 17 19Z M6 15v9q11 8 22 0v-9M34 11v13"/>
+    </g>
+    <text class="role" x="120" y="68">学生</text>
+    <text class="note" x="195" y="67">选课与学业</text>
+  </g>
+  <g id="teacher">
+    <rect class="node" x="392" y="26" width="336" height="68" rx="14"/>
+    <g class="icon" transform="translate(425 44)">
+      <path d="M2 4H32V23H2ZM17 23V30M9 30H25M8 16 14 11 19 14 26 9"/>
+    </g>
+    <text class="role" x="478" y="68">教师</text>
+    <text class="note" x="553" y="67">授课与录分</text>
+  </g>
+  <g id="admin">
+    <rect class="node" x="750" y="26" width="336" height="68" rx="14"/>
+    <g class="icon" transform="translate(781 43)">
+      <path d="M17 2 30 7V16C30 24 24 29 17 32 10 29 4 24 4 16V7ZM10 16 15 21 24 12"/>
+    </g>
+    <text class="role" x="831" y="68">管理员</text>
+    <text class="note" x="929" y="67">教务与审核</text>
+  </g>
+
+  <g id="web">
+    <rect x="34" y="136" width="1052" height="86" rx="14" fill="#e8f1ff" stroke="#90b8f8" stroke-width="1.5"/>
+    <g class="icon" transform="translate(65 162)">
+      <rect x="0" y="1" width="38" height="31" rx="4"/>
+      <path d="M0 10H38M6 6H7M12 6H13M8 17H14V25H8ZM20 17H30M20 24H27"/>
+    </g>
+    <text class="name" x="125" y="174">前端工作台</text>
+    <text class="path" x="125" y="202">frontend/src</text>
+    <text class="tech" x="395" y="174">Vue 3 · TypeScript · Element Plus</text>
+    <text class="note" x="395" y="202">角色菜单与路由　 /　业务页面与表单　 /　ECharts 教学分析</text>
+  </g>
+  <text class="note" x="583" y="252">同源 HTTP</text>
+
+  <g id="api">
+    <rect x="34" y="270" width="1052" height="86" rx="14" fill="#1d4cab"/>
+    <g fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" transform="translate(65 295)">
+      <rect x="0" y="0" width="38" height="14" rx="3"/>
+      <rect x="0" y="21" width="38" height="14" rx="3"/>
+      <path d="M7 7H9M15 7H17M7 28H9M15 28H17"/>
+    </g>
+    <text class="core" x="125" y="308">请求与权限</text>
+    <text class="path muted" x="125" y="336">school</text>
+    <text class="core" x="395" y="308">Java 17 · Spring Boot 3 · Apache Shiro</text>
+    <text class="muted" x="395" y="336">请求来源检查　 /　会话与角色权限　 /　API 控制器</text>
+  </g>
+
+  <g text-anchor="middle">
+    <g id="roster">
+      <rect class="node" x="34" y="402" width="336" height="130" rx="14"/>
+      <text class="domain" x="202" y="440">组织与培养</text>
+      <text class="note" x="202" y="475">院系专业 · 师生档案</text>
+      <text class="note" x="202" y="505">培养方案 · 学籍审批</text>
+    </g>
+    <g id="teaching">
+      <rect class="node" x="392" y="402" width="336" height="130" rx="14"/>
+      <text class="domain" x="560" y="440">教学运行</text>
+      <text class="note" x="560" y="475">教学任务 · 选课候补</text>
+      <text class="note" x="560" y="505">OR-Tools 排课求解</text>
+    </g>
+    <g id="results">
+      <rect class="node" x="750" y="402" width="336" height="130" rx="14"/>
+      <text class="domain" x="918" y="440">成绩与毕业</text>
+      <text class="note" x="918" y="475">考务安排 · 成绩复核</text>
+      <text class="note" x="918" y="505">学分与绩点 · 毕业审核</text>
+    </g>
+  </g>
+  <g id="persistence">
+    <rect x="34" y="578" width="1052" height="66" rx="14" fill="#e6f7f3" stroke="#8bcec1" stroke-width="1.5"/>
+    <path d="m65 606 19-9 19 9-19 9zM65 614l19 9 19-9M65 622l19 9 19-9" fill="none" stroke="#0b806f" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.3"/>
+    <text class="store" x="125" y="619">数据访问</text>
+    <text class="tech" x="395" y="619">Spring JDBC · MyBatis-Plus · HikariCP 连接池</text>
+  </g>
+  <g id="database">
+    <rect x="34" y="682" width="1052" height="66" rx="14" fill="#e6f7f3" stroke="#8bcec1" stroke-width="1.5"/>
+    <g transform="translate(84 705)" fill="none" stroke="#0b806f" stroke-width="2.3">
+      <ellipse rx="16" ry="6"/>
+      <path d="M-16 0V20A16 6 0 0 0 16 20V0M-16 10A16 6 0 0 0 16 10"/>
+    </g>
+    <text class="store" x="125" y="723">MySQL 8</text>
+    <text class="tech" x="395" y="723">Flyway 迁移 · 事务行锁 · 唯一约束 · 历史快照</text>
+  </g>
+</svg>

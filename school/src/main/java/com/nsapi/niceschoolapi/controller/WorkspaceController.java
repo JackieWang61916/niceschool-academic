@@ -2,8 +2,7 @@ package com.nsapi.niceschoolapi.controller;
 
 import com.nsapi.niceschoolapi.common.config.MySysUser;
 import com.nsapi.niceschoolapi.common.config.SchoolRoles;
-import com.nsapi.niceschoolapi.common.metrics.PerformanceMetrics;
-import com.nsapi.niceschoolapi.service.ActivityService;
+import com.nsapi.niceschoolapi.service.AdminOverview;
 import com.nsapi.niceschoolapi.service.TermService;
 import com.nsapi.niceschoolapi.service.TimetableService;
 import org.apache.shiro.SecurityUtils;
@@ -25,17 +24,15 @@ import java.util.Map;
 @RequiresAuthentication
 public class WorkspaceController {
     private final JdbcTemplate db;
-    private final ActivityService activity;
+    private final AdminOverview overview;
     private final TermService terms;
     private final TimetableService schedule;
-    private final PerformanceMetrics metrics;
 
-    public WorkspaceController(JdbcTemplate db, TermService terms, TimetableService schedule, PerformanceMetrics metrics, ActivityService activity) {
-        this.activity = activity;
+    public WorkspaceController(JdbcTemplate db, TermService terms, TimetableService schedule, AdminOverview overview) {
+        this.overview = overview;
         this.db = db;
         this.terms = terms;
         this.schedule = schedule;
-        this.metrics = metrics;
     }
 
     @GetMapping("/workspace")
@@ -50,7 +47,7 @@ public class WorkspaceController {
         switch (role) {
             case SchoolRoles.STUDENT -> student(result, term.id(), login);
             case SchoolRoles.TEACHER -> teacher(result, term.id(), login);
-            case SchoolRoles.ADMIN -> admin(result, term.id());
+            case SchoolRoles.ADMIN -> result.putAll(overview.load(term.id()));
         }
         return result;
     }
@@ -101,45 +98,6 @@ public class WorkspaceController {
                 from tch_exam e join teacher t on t.tid=e.tid
                 where t.tchid=? and e.term_id=? and e.is_del=0 and t.is_del=0
                 """,login,term));
-    }
-
-    private void admin(Map<String,Object> out, int term) {
-        out.put("pendingReviews",db.queryForObject("""
-                select count(*) from stu_exam e left join grade_correction g on g.seid=e.seid
-                where e.is_del=0 and (e.publication='SUBMITTED' or g.seid is not null)
-                """,Long.class));
-        out.put("activity",activity.recent());
-        out.put("stats", db.queryForMap("""
-                select (select count(*) from student where is_del=0) students,
-                  (select count(*) from teacher where is_del=0) teachers,
-                  (select count(*) from course where is_del=0) courses,
-                  (select count(*) from classinfo where is_del=0) classes,
-                  (select count(*) from stu_course sc left join tch_course tc on tc.tcid=sc.tcid and tc.is_del=0
-                     where sc.term_id=? and sc.is_del=0 and tc.tcid is null) unassigned
-                """,term));
-        out.put("issues", db.queryForList("""
-                select c.cid, c.cname, case when coalesce(s.shared_cnt,0)>c.cmaxcount then '容量不足'
-                    when coalesce(s.taken,0)<>c.cselcount then '人数不一致' else '待排课' end reason
-                from course c left join (select sc.cid,count(*) taken,
-                    sum(case when t.task_id is null then 1 else 0 end) shared_cnt from stu_course sc
-                    left join tch_course t on t.tcid=sc.tcid where sc.term_id=? and sc.is_del=0 group by sc.cid) s on s.cid=c.cid
-                where c.is_del=0 and (coalesce(s.shared_cnt,0)>c.cmaxcount or coalesce(s.taken,0)<>c.cselcount
-                  or (c.cstate=0 and not exists(select 1 from tch_course tc join teacher t on t.tid=tc.tid
-                    where tc.cid=c.cid and tc.is_del=0 and tc.term_id=? and t.is_del=0 and t.tchstate=0)))
-                order by c.cid limit 50
-                """,term,term));
-        out.put("conflicts", db.queryForList("""
-                select distinct a.tid,a.tcid,ta.tname,ca.cname,w.wname,z.schname from overlapping_sections xref
-                join academic_slot a on xref.left_section=a.tcid and a.wid=xref.wid and a.schid=xref.schid
-                join academic_slot b on xref.right_section=b.tcid and b.wid=xref.wid and b.schid=xref.schid and a.tcid<b.tcid
-                join teacher ta on ta.tid=a.tid join course ca on ca.cid=a.cid
-                join weeks w on w.wid=a.wid join schedule z on z.schid=a.schid
-                where a.is_del=0 and a.term_id=? and (a.tid=b.tid or (a.room is not null and a.room=b.room)
-                   or exists(select 1 from tch_class x join tch_class y on x.classid=y.classid
-                       where x.tcid=a.tcid and y.tcid=b.tcid and x.is_del=0 and y.is_del=0))
-                limit 50
-                """,term));
-        out.put("database", metrics.snapshot().get("datasource"));
     }
 
     @GetMapping("/schedule")

@@ -1,0 +1,45 @@
+{
+  "rows": {
+    "student": 3616,
+    "course": 444,
+    "tch_course": 2314,
+    "academic_slot": 4509,
+    "stu_course": 69691,
+    "stu_exam": 58440,
+    "degree_review": 2776
+  },
+  "logicalCPUs": 3,
+  "maxHeap": 692060160,
+  "mysql": "8.4.8",
+  "bufferPool": 134217728,
+  "runs": [
+    {"scenario": "workspace", "sample": 0, "ms": 111.053, "statements": 8},
+    {"scenario": "workspace", "sample": 1, "ms": 55.193, "statements": 6},
+    {"scenario": "workspace", "sample": 2, "ms": 61.029, "statements": 6},
+    {"scenario": "workspace", "sample": 3, "ms": 55.266, "statements": 6},
+    {"scenario": "preflight-1", "sample": 0, "ms": 98.52, "statements": 13},
+    {"scenario": "preflight-1", "sample": 1, "ms": 35.412, "statements": 13},
+    {"scenario": "preflight-1", "sample": 2, "ms": 36.231, "statements": 13},
+    {"scenario": "preflight-1", "sample": 3, "ms": 32.743, "statements": 13},
+    {"scenario": "preflight-25", "sample": 0, "ms": 141.249, "statements": 15},
+    {"scenario": "preflight-25", "sample": 1, "ms": 102.361, "statements": 15},
+    {"scenario": "preflight-25", "sample": 2, "ms": 102.087, "statements": 15},
+    {"scenario": "preflight-25", "sample": 3, "ms": 113.791, "statements": 15},
+    {"scenario": "preflight-100", "sample": 0, "ms": 343.665, "statements": 22},
+    {"scenario": "preflight-100", "sample": 1, "ms": 327.974, "statements": 22},
+    {"scenario": "preflight-100", "sample": 2, "ms": 291.388, "statements": 22},
+    {"scenario": "preflight-100", "sample": 3, "ms": 314.719, "statements": 22}
+  ],
+  "checksums": {
+    "preflight-1": "2fd4f9149de65beeb18a8d86fd3c869178a8be77b8721a8d528095e39f7fe64b",
+    "preflight-100": "315bae6ece184a362b3e3c0f9f75625543efbc77821d04cb28cf45ce3b8b93c3",
+    "preflight-25": "6c0568914c2cf813e4299c25bbe94608eb54e9a1ecdad02ef1dbc637358a5718",
+    "workspace": "9c3bfc9faaa0e3ea97c9c4d60c98d143146d17c913b548e7169ba5dd8187e940"
+  },
+  "navigation": {
+    "chromium": "149.0.7827.55",
+    "ms": [
+      889.4, 276.3, 254.7, 262.6
+    ]
+  }
+}

@@ -4,7 +4,7 @@
 
 面向本科教学管理的全栈实践项目。教务人员按专业年级制定培养方案并发布教学班，学生选课后可核对每门课对毕业要求的贡献。教师提交成绩，教务处复核后才能计入学业报告。成绩更正会使依赖旧数据的毕业审核结果失效。
 
-[界面预览](#界面预览) · [本机演示](docs/demo.md) · [快速安装](#从空库启动) · [业务设计](docs/architecture.md) · [测试与压测记录](docs/validation.md) · [容器部署](docs/operations.md) · [数据库迁移](school/db/README.md)
+[项目结构](#项目结构) · [性能对比](#性能对比) · [界面预览](#界面预览) · [本机演示](docs/demo.md) · [快速安装](#从空库启动) · [业务设计](docs/architecture.md) · [测试与压测记录](docs/validation.md) · [容器部署](docs/operations.md) · [数据库迁移](school/db/README.md)
 
 | 使用者 | 常用入口 |
 | --- | --- |
@@ -12,6 +12,37 @@
 | 教师 | 授课和监考安排、成绩表格粘贴、版本化草稿、补缓考录分、成绩更正、学院审核、教学分析 |
 | 教务人员 | 组织与师生档案、培养方案版本、开课与排课、选课轮次、考场分配、成绩复核、毕业审核与归档 |
 | 系统管理 | 账号和菜单权限、审批职责、知识条目、操作记录、运行指标 |
+
+## 项目结构
+
+Vue 工作台和 Spring Boot API 由同一个应用提供。Maven 将 `frontend/dist` 打进 JAR 的 `static/ui` 目录，浏览器通过同源请求访问教务服务。
+
+[![项目架构图。学生、教师和管理员使用 Vue 工作台，经 Spring Boot 和 Shiro 访问组织、教学、学业模块，由 Spring JDBC 与 MyBatis-Plus 读写 MySQL。](docs/architecture.svg)](docs/architecture.svg?raw=true)
+
+| 层次 | 实现 |
+| --- | --- |
+| Web | [Vue 3、TypeScript、Element Plus](frontend/README.md)，Vite 构建，Tabler Icons 和本地字体，ECharts 按页面加载 |
+| 业务服务 | Java 17、Spring Boot 3。[教务模块](school/src/main/java/com/nsapi/niceschoolapi/academic)处理培养、排课、考务与毕业，[公共服务](school/src/main/java/com/nsapi/niceschoolapi/service)处理工作台、组织、选课与通知 |
+| 排课 | [OR-Tools CP-SAT](school/src/main/java/com/nsapi/niceschoolapi/academic/TimetableSolver.java)，单次求解有时间和候选数量限制 |
+| 一致性 | MySQL 8、[Flyway 迁移](school/src/main/resources/db/migration)、事务行锁、活动选课唯一约束、版本检查、候补恢复 |
+| 验证 | JUnit、MockMvc、MySQL、Vitest、Playwright、k6、[GitHub Actions](.github/workflows/verify.yml) |
+| 运行 | [Docker Compose](compose.yaml)，可选 [Prometheus 和 Grafana](deploy) |
+
+## 性能对比
+
+以 [bc435c2](https://github.com/JackieWang61916/niceschool-academic/tree/bc435c218a79c334b34365216bf6bb9676884e9b) 为基线。两版使用同一份扩充库备份，包含 3,616 名学生和 58,440 条成绩。固定 JVM、线程和数据库连接池配置，每组预热一次后测量 20 次。浏览器与接口分时段测试，耗时受同机负载影响。
+
+| 场景 | 优化前中位数 | 优化后中位数 | 耗时降低 |
+| --- | ---: | ---: | ---: |
+| 浏览器首页 | 2,592.60 ms | 270.10 ms | 89.6% |
+| 工作台接口 | 2,952.73 ms | 56.57 ms | 98.1% |
+| 1 人预审 | 341.42 ms | 27.96 ms | 91.8% |
+| 25 人预审 | 11,097.48 ms | 91.91 ms | 99.2% |
+| 100 人预审 | 49,567.52 ms | 285.40 ms | 99.4% |
+
+首页先找出占用同一资源的教学班，再核对实际周次。预审只读取本批学生的成绩，复用同一版本的培养方案，并在一个事务里分组写入快照和通知。两版的工作台业务字段、预审结果、快照与通知摘要一致。选退课并发回归没有发生超卖或重复扣减，选课混合请求的 P95 在两轮对照中有升有降。
+
+[P95、SQL 次数和原始样本](docs/performance.md) · [交换测试顺序后的复测](docs/performance.md#反序复测) · [256 用户并发选退课验证](docs/validation.md#并发口径)
 
 ## 界面预览
 
@@ -401,35 +432,29 @@
 
 ## 值得尝试的工作流
 
+```mermaid
+flowchart LR
+    accTitle: 高校教务系统 教学与毕业流程
+    accDescr: 从培养方案出发，依次组织开课、排课、选课、考试和成绩复核。学分不足的学生回到选课环节补修，满足条件的进入毕业审核。
+
+    curriculum["培养方案<br/>教学任务"] --> scheduling["手动排课<br/>自动排课"]
+    scheduling --> enrollment["学生选课<br/>满额候补"]
+    enrollment --> teaching["授课与考务<br/>成绩复核"]
+    teaching --> progress["学业进度<br/>学业预警"]
+    progress --> preflight["毕业预审<br/>终审与归档"]
+    progress -->|待补课程| enrollment
+
+    classDef step fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a5f
+    classDef completion fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+    class curriculum,scheduling,enrollment,teaching,progress step
+    class preflight completion
+```
+
 - **自动排课**　给教师设置不可用时段，再为教学任务生成方案。求解器考虑单双周、连堂、容量、教室类型和已有安排。管理员可以先调整预览，再整批发布。
 - **热门课候补**　为满员教学班排队。名额释放后按序重新核验资格、先修课、学分和课表，自动递补并通知。刷新或重试相同请求时保留原业务回执。
 - **跨角色审批**　从学生准考证申请缓考，由学院审核人处理，再由教务终审。每一步保留处理意见和时间。通过后可按获批名单另排缓考。
 - **毕业审核**　从某个学生的学业明细追溯课程学分和方案版本。预审保存当时的证据，终审与归档前重新核对。成绩、学籍或规则有变化时要求重新预审。
 - **教务助手**　可询问“周一有什么课”“我还差多少学分”或“满员后怎么候补”。内置检索支持按角色查找办事指引，个人数据来自授权查询。[可选本地模型](docs/demo.md#教务助手的边界)仅用于精简操作手册。
-
-## 项目结构
-
-| 层次 | 实现 |
-| --- | --- |
-| Web | [Vue 3、TypeScript、Element Plus](frontend/README.md)，Vite 构建，Tabler Icons 和本地字体，ECharts 按页面加载 |
-| 业务服务 | Java 17、Spring Boot 3、Apache Shiro、MyBatis-Plus、Spring JDBC，前后端同源部署 |
-| 排课 | [OR-Tools CP-SAT](school/src/main/java/com/nsapi/niceschoolapi/academic/TimetableSolver.java)，单次求解有时间和候选数量限制 |
-| 一致性 | MySQL 8、Flyway、事务行锁、活动选课唯一约束、版本检查、候补恢复 |
-| 验证 | JUnit、MockMvc、MySQL、Vitest、Playwright、k6、[GitHub Actions](.github/workflows/verify.yml) |
-| 运行 | Docker Compose，可选 Prometheus 和 Grafana |
-
-```mermaid
-flowchart LR
-    A[培养方案] --> B[教学任务]
-    B --> C[手动或自动排课]
-    C --> D[选课与候补]
-    D --> E[授课与考务]
-    E --> F[成绩复核]
-    F --> G[学业进度和预警]
-    G --> H[毕业预审]
-    H --> I[终审与归档]
-    G -->|待补课程| D
-```
 
 本项目从 [NiceSchool Vue v1.0.0](https://github.com/JackieWang61916/niceschool-vue/tree/v1.0.0) 延续开发，保留原提交历史、[原版界面](docs/v1-tour.md)及[页面兼容说明](docs/migration.md)。示例规则和演示数据用于开发与验证，实际部署需按照本校培养方案、审批制度和数据管理要求核对。
 
@@ -495,6 +520,7 @@ java -jar school/target/niceschool-academic-2.0.0.jar
 
 ## 验证与开发
 
+- [首页加载与批量毕业预审](docs/performance.md)对比同一份扩充校园数据下的页面时间、接口耗时与 SQL 次数。
 - [可复现测试与性能记录](docs/validation.md)列出本机环境、并发场景、原始统计摘要和限制。
 - [部署与验收命令](docs/operations.md)包含 Docker Compose、MySQL 集成测试、Playwright 和 k6 的运行方式。
 - [业务规则与一致性](docs/architecture.md)说明学分、排课、候补、审批与毕业审核的实现边界。

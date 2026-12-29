@@ -1,0 +1,45 @@
+{
+  "rows": {
+    "student": 3616,
+    "course": 444,
+    "tch_course": 2314,
+    "academic_slot": 4509,
+    "stu_course": 69691,
+    "stu_exam": 58440,
+    "degree_review": 2776
+  },
+  "logicalCPUs": 3,
+  "maxHeap": 692060160,
+  "mysql": "8.4.8",
+  "bufferPool": 134217728,
+  "runs": [
+    {"scenario": "workspace", "sample": 0, "ms": 2843.893, "statements": 8},
+    {"scenario": "workspace", "sample": 1, "ms": 2325.938, "statements": 6},
+    {"scenario": "workspace", "sample": 2, "ms": 2220.873, "statements": 6},
+    {"scenario": "workspace", "sample": 3, "ms": 2259.366, "statements": 6},
+    {"scenario": "preflight-1", "sample": 0, "ms": 631.847, "statements": 17},
+    {"scenario": "preflight-1", "sample": 1, "ms": 436.051, "statements": 17},
+    {"scenario": "preflight-1", "sample": 2, "ms": 416.66, "statements": 17},
+    {"scenario": "preflight-1", "sample": 3, "ms": 421.607, "statements": 17},
+    {"scenario": "preflight-25", "sample": 0, "ms": 10639.034, "statements": 353},
+    {"scenario": "preflight-25", "sample": 1, "ms": 10510.703, "statements": 355},
+    {"scenario": "preflight-25", "sample": 2, "ms": 10224.085, "statements": 353},
+    {"scenario": "preflight-25", "sample": 3, "ms": 10262.16, "statements": 353},
+    {"scenario": "preflight-100", "sample": 0, "ms": 27537.646, "statements": 1403},
+    {"scenario": "preflight-100", "sample": 1, "ms": 27339.575, "statements": 1404},
+    {"scenario": "preflight-100", "sample": 2, "ms": 28232.016, "statements": 1403},
+    {"scenario": "preflight-100", "sample": 3, "ms": 38861.468, "statements": 1403}
+  ],
+  "checksums": {
+    "preflight-1": "2fd4f9149de65beeb18a8d86fd3c869178a8be77b8721a8d528095e39f7fe64b",
+    "preflight-100": "315bae6ece184a362b3e3c0f9f75625543efbc77821d04cb28cf45ce3b8b93c3",
+    "preflight-25": "6c0568914c2cf813e4299c25bbe94608eb54e9a1ecdad02ef1dbc637358a5718",
+    "workspace": "9c3bfc9faaa0e3ea97c9c4d60c98d143146d17c913b548e7169ba5dd8187e940"
+  },
+  "navigation": {
+    "chromium": "149.0.7827.55",
+    "ms": [
+      1862.4, 1607.8, 1520.1, 1768.7
+    ]
+  }
+}
