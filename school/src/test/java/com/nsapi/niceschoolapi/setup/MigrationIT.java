@@ -22,6 +22,35 @@ public class MigrationIT {
     }
 
     @Test
+    public void nativeMySql8DatabaseCollationSupportsLegacyAndPlannedRoomNames() {
+        String schema = "ns_ac_migrate_" + UUID.randomUUID().toString().replace("-", "");
+        JdbcTemplate server = new JdbcTemplate(source(""));
+        server.execute("create database " + schema + " character set utf8mb4 collate utf8mb4_0900_ai_ci");
+        try {
+            var data=source(schema);
+            var db=new JdbcTemplate(data);
+            var migrator=Flyway.configure().dataSource(data).cleanDisabled(true).load();
+            new AcademicMigration().migrateAcademic(false).migrate(migrator);
+            assertEquals(0,db.queryForObject("""
+                    select count(*) from academic_slot a left join teaching_task q on a.task_id=q.task_id
+                    where a.term_id=1 and a.is_del=0 and a.room=?
+                    """,Integer.class,"教学楼 101").intValue());
+            assertEquals(0,db.queryForObject("""
+                    select count(*) from teaching_room r join academic_slot a on r.name=a.room
+                    """,Integer.class).intValue());
+            assertEquals(1,db.queryForObject("""
+                    select count(distinct collation_name) from information_schema.columns
+                    where table_schema=database() and
+                    ((table_name in ('lesson_slot','academic_slot','tch_course') and column_name='room')
+                     or (table_name='teaching_room' and column_name='name'))
+                    """,Integer.class).intValue());
+            migrator.validate();
+        } finally {
+            server.execute("drop database " + schema);
+        }
+    }
+
+    @Test
     public void preserveLegacyEnrollmentsAndRevalidateHistory() {
         String schema = "ns_ac_migrate_" + UUID.randomUUID().toString().replace("-", "");
         JdbcTemplate server = new JdbcTemplate(source(""));

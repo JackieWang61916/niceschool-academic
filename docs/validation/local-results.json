@@ -26,7 +26,7 @@
       "CampusHttpIT": 1,
       "DegreeIT": 2,
       "ExamOfficeIT": 2,
-      "MigrationIT": 1,
+      "MigrationIT": 2,
       "MySqlSeatRaceIT": 2,
       "MySqlWorkflowIT": 2,
       "RegistrationIT": 3,
@@ -320,100 +320,6 @@
       "vus": 256,
       "sessions": 256,
       "requests": 2560,
-      "requestsPerSecond": 310.9,
-      "success": 33,
-      "expectedRefusal": 223,
-      "failedChecks": 0,
-      "httpFailureRate": 0,
-      "http_req_duration": {
-        "med": 726.87,
-        "p(95)": 1438.51,
-        "p(99)": 1776.92,
-        "max": 2575.12
-      },
-      "write_ms": {
-        "med": 1042.21,
-        "p(95)": 1736.56,
-        "p(99)": 2174.47,
-        "max": 2575.12
-      },
-      "retry_ms": {
-        "med": 761.16,
-        "p(95)": 1494.83,
-        "p(99)": 1863.59,
-        "max": 2299.96
-      },
-      "read_ms": {
-        "med": 661.75,
-        "p(95)": 1385.04,
-        "p(99)": 1681.34,
-        "max": 2281.87
-      },
-      "server": {
-        "javaProcessors": 4,
-        "k6Processors": 4,
-        "sampleMs": 10,
-        "backlog": 1024,
-        "peakWorkers": 160,
-        "baselineConnections": 5,
-        "peakJdbcActive": 12,
-        "peakConnections": 261,
-        "peakJdbcWaiting": 153
-      }
-    },
-    {
-      "run": "confirmation",
-      "phase": "drop",
-      "vus": 256,
-      "sessions": 33,
-      "requests": 2560,
-      "requestsPerSecond": 395.26,
-      "success": 33,
-      "expectedRefusal": 223,
-      "failedChecks": 0,
-      "httpFailureRate": 0,
-      "http_req_duration": {
-        "med": 497.27,
-        "p(95)": 1144.95,
-        "p(99)": 1468.54,
-        "max": 2342.97
-      },
-      "write_ms": {
-        "med": 329.49,
-        "p(95)": 1127.49,
-        "p(99)": 1497.8,
-        "max": 2342.97
-      },
-      "retry_ms": {
-        "med": 376.07,
-        "p(95)": 1095.03,
-        "p(99)": 1347.29,
-        "max": 1915.92
-      },
-      "read_ms": {
-        "med": 530.6,
-        "p(95)": 1160.48,
-        "p(99)": 1460.9,
-        "max": 2071.37
-      },
-      "server": {
-        "javaProcessors": 4,
-        "k6Processors": 4,
-        "sampleMs": 10,
-        "backlog": 1024,
-        "peakWorkers": 160,
-        "baselineConnections": 5,
-        "peakJdbcActive": 12,
-        "peakConnections": 261,
-        "peakJdbcWaiting": 148
-      }
-    },
-    {
-      "run": "release",
-      "phase": "enroll",
-      "vus": 256,
-      "sessions": 256,
-      "requests": 2560,
       "requestsPerSecond": 294.61,
       "success": 33,
       "expectedRefusal": 223,
@@ -456,7 +362,7 @@
       }
     },
     {
-      "run": "release",
+      "run": "confirmation",
       "phase": "drop",
       "vus": 256,
       "sessions": 33,
@@ -500,6 +406,100 @@
         "peakJdbcWaiting": 148,
         "javaProcessors": 4,
         "k6Processors": 4
+      }
+    },
+    {
+      "run": "release",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 294.81,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 749.91,
+        "p(95)": 1550.85,
+        "p(99)": 1883.96,
+        "max": 2483.12
+      },
+      "write_ms": {
+        "med": 966.35,
+        "p(95)": 1714.65,
+        "p(99)": 2147.22,
+        "max": 2435.05
+      },
+      "retry_ms": {
+        "med": 715.93,
+        "p(95)": 1672.09,
+        "p(99)": 1884.0,
+        "max": 2187.93
+      },
+      "read_ms": {
+        "med": 707.14,
+        "p(95)": 1504.45,
+        "p(99)": 1800.88,
+        "max": 2483.12
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 153,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
+      }
+    },
+    {
+      "run": "release",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 377.4,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 512.24,
+        "p(95)": 1229.46,
+        "p(99)": 1551.08,
+        "max": 2493.52
+      },
+      "write_ms": {
+        "med": 300.39,
+        "p(95)": 1093.11,
+        "p(99)": 1524.1,
+        "max": 2037.0
+      },
+      "retry_ms": {
+        "med": 361.5,
+        "p(95)": 1092.08,
+        "p(99)": 1323.53,
+        "max": 2000.9
+      },
+      "read_ms": {
+        "med": 555.24,
+        "p(95)": 1239.09,
+        "p(99)": 1560.61,
+        "max": 2493.52
+      },
+      "server": {
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 148,
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024
       }
     }
   ],

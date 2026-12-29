@@ -42,7 +42,8 @@ public class CampusHttpIT {
     @DynamicPropertySource
     public static void database(DynamicPropertyRegistry registry) {
         server=new JdbcTemplate(new DriverManagerDataSource(JDBC,System.getenv("DB_USERNAME"),System.getenv("DB_PASSWORD")));
-        server.execute("create database "+SCHEMA+" character set utf8mb4 collate utf8mb4_general_ci");
+        // Exercise MySQL 8's default database collation alongside the shipped general_ci legacy tables.
+        server.execute("create database "+SCHEMA+" character set utf8mb4 collate utf8mb4_0900_ai_ci");
         created=true;
         registry.add("spring.datasource.url",()->JDBC+SCHEMA+"?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai");
         registry.add("school.metrics.token",()->TOKEN);
