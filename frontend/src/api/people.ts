@@ -15,7 +15,7 @@ export interface Person {
   id?: number; login?: string; name: string; gender: string; card: string; phone: string; nation: string
   address: string; birthday: string; entry: string; pid?: number; state: number; classid?: number
 }
-export const studentStates = ['注册学籍', '保留学籍', '已离校']
+export const studentStates = ['注册学籍', '保留学籍', '已离校', '已毕业']
 export const teacherStates = ['在职', '离职', '休假']
 export const politics = () => get<{pid: number; pname: string}[]>('/api/people/politics')
 export const directory = (teachers: boolean, withdrawn: boolean, filters: Fields) =>

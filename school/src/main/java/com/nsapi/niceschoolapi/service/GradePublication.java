@@ -70,7 +70,7 @@ public class GradePublication {
 
     private Grade lock(int seid,int version,String applicant) {
         String sql = "select sc.sid,e.scid,e.grade_version,e.publication,sc.term_id,t.tchid,c.cname " + SOURCE
-                + " where e.seid=? and sc.is_del=0 and e.is_del=0";
+                + " where e.seid=? and sc.is_del=0 and e.is_del=0 and s.stustate<>3";
         if (applicant!=null) sql += """
                  and tc.is_del=0 and t.is_del=0 and t.tchstate=0 and t.tchid=?
                  and exists(select 1 from tch_class cl where cl.tcid=tc.tcid and cl.tid=t.tid and cl.is_del=0)

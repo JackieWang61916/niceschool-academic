@@ -17,6 +17,10 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/degree': {cohorts:[],count:0,rows:[]},
+  '/api/academic/insights': [{title:'成绩',unit:'分',type:'bar',values:[],caption:'本学期'}],
+  '/api/academic/degree/mine': {latest:null,report:{alerts:[],blockers:[],student:{},marks:[],ready:false,
+    progress:{plan:null,earned:0,inProgress:0,outside:0,modules:[],courses:[],gaps:['未分配'],eligible:false}}},
   '/api/academic/requests': {rows:[],events:[],count:0,groups:[],courses:[],exams:[],studentStatus:0},
   '/api/academic/exams': { term:{id:1,name:'测试学期'},sections:[],sessions:[],rooms:[],reviews:[],teachers:[] },
   '/api/academic/exams/mine': [],

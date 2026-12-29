@@ -42,3 +42,10 @@ it('shows exam times and prevents new enrollment after the roster is frozen',()=
   expect(courseState(subject,[],true)).toBe('已排考')
   expect(courseState(subject,[7],true)).toBe('已选')
 })
+
+import { csvCell } from '../src/api/degree'
+it('escapes report cells, including formula prefixes after spaces',()=>{
+  expect(csvCell('=1+1')).toContain("'=1+1")
+  expect(csvCell('  @name')).toContain("'  @name")
+  expect(csvCell('A"B')).toBe('"A""B"')
+})

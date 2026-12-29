@@ -48,6 +48,8 @@ export const pages: Record<string, Page> = {
   '/academy/exam-office': { to: '/home/exam-office', title: '考务管理', access: '管理员' },
   '/academy/exam-desk': { to: '/home/exam-desk', title: '我的考试', access: '学生|教师' },
   '/academy/requests': { to: '/home/requests', title: '学籍与审批', access: '学生|教师|管理员' },
+  '/academy/graduation': { to: '/home/graduation', title: '毕业审核', access: '管理员' },
+  '/academy/insights': { to: '/home/insights', title: '教学分析', access: '管理员|教师|学生' },
   '/academicReview': { to: '/home/approvals', title: '成绩复核', access: '管理员' },
   '/academicAudit': { to: '/home/audit', title: '操作记录', access: '管理员' },
   '/myTimetable': { to: '/home/timetable', title: '我的课表', access: '教师|学生' },

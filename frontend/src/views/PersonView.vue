@@ -148,7 +148,7 @@ async function submit() {
           <el-form-item v-else :label="teacher ? '任职状态' : '学籍状态'">
             <el-select v-model="row.state">
               <el-option v-for="(label, i) in (teacher ? teacherStates : studentStates)"
-                         :key="label" :value="i" :label="label" :disabled="(!teacher && i === 2) || (teacher && i === 1 && !can('sys:user:lock'))" />
+                         :key="label" :value="i" :label="label" :disabled="(!teacher && i >= 2) || (teacher && i === 1 && !can('sys:user:lock'))" />
             </el-select>
           </el-form-item>
         </div>

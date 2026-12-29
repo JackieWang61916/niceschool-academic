@@ -16,13 +16,13 @@ public class CurriculumService {
     public record Module(String name, BigDecimal minimum) {}
     public record Unit(int cid, String module, int semester, boolean required, Integer prerequisite, Integer substitute) {}
     public record Draft(int gid, String title, BigDecimal minimum, BigDecimal limit, BigDecimal passMark,
-                        List<Module> modules, List<Unit> units, Integer scale, String repeatRule) {
+                        List<Module> modules, List<Unit> units, Integer scale, String repeatRule, BigDecimal minGpa) {
         public Draft(int gid,String title,BigDecimal minimum,BigDecimal limit,BigDecimal passMark,List<Module> modules,List<Unit> units) {
-            this(gid,title,minimum,limit,passMark,modules,units,4,"BEST");
+            this(gid,title,minimum,limit,passMark,modules,units,4,"BEST",BigDecimal.ZERO);
         }
     }
     public record Plan(int id, int gid, int edition, String title, String state, BigDecimal minimum,
-                       BigDecimal limit, BigDecimal passMark, String author, int scale, String repeatRule) {}
+                       BigDecimal limit, BigDecimal passMark, String author, int scale, String repeatRule, BigDecimal minGpa) {}
     public record Detail(Plan plan, List<Module> modules, List<Unit> units) {}
     public record Binding(int planId, String login, String reason) {}
     public record Decision(int id, boolean approve) {}
@@ -39,10 +39,10 @@ public class CurriculumService {
 
     private List<Plan> plans(String where, Object... args) {
         return db.query("""
-                select plan_id,gid,edition,title,state,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule
+                select plan_id,gid,edition,title,state,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule,min_gpa
                 from curriculum
                 """ + where, (r,i) -> new Plan(r.getInt(1),r.getInt(2),r.getInt(3),r.getString(4),
-                r.getString(5),r.getBigDecimal(6),r.getBigDecimal(7),r.getBigDecimal(8),r.getString(9),r.getInt(10),r.getString(11)), args);
+                r.getString(5),r.getBigDecimal(6),r.getBigDecimal(7),r.getBigDecimal(8),r.getString(9),r.getInt(10),r.getString(11),r.getBigDecimal(12)), args);
     }
 
     public List<Plan> list() { return plans("order by plan_id desc"); }
@@ -115,9 +115,10 @@ public class CurriculumService {
                 "课程合计未达到毕业学分要求");
         int version=db.queryForObject("select coalesce(max(edition),0)+1 from curriculum where gid=?",Integer.class,draft.gid());
         int id=data.create("""
-                insert into curriculum(gid,edition,title,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule)
-                values(?,?,?,?,?,?,?,?,?)
-                """,draft.gid(),version,text(draft.title(),100,"方案名称"),draft.minimum(),draft.limit(),draft.passMark(),actor,scale,repeat);
+                insert into curriculum(gid,edition,title,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule,min_gpa)
+                values(?,?,?,?,?,?,?,?,?,?)
+                """,draft.gid(),version,text(draft.title(),100,"方案名称"),draft.minimum(),draft.limit(),draft.passMark(),actor,scale,repeat,
+                amount(draft.minGpa()==null?BigDecimal.ZERO:draft.minGpa(),scale,"最低绩点"));
         requirements.forEach((name,minimum)->db.update("insert into curriculum_module values(?,?,?)",id,name,minimum));
         db.batchUpdate("""
                 insert into curriculum_course(plan_id,cid,module_name,semester,required_course,prerequisite,substitute,planned_credit)
@@ -151,7 +152,7 @@ public class CurriculumService {
     /** Once assigned, a student keeps the pinned version until an explicit, audited transfer. */
     @Transactional
     public void bind(Binding binding, String actor) {
-        int sid=data.id("select sid from student where stuid=? and is_del=0 for update",binding.login(),"学生不存在");
+        int sid=data.id("select sid from student where stuid=? and is_del=0 and stustate in (0,1) for update",binding.login(),"学生不存在");
         assign(sid,binding.planId(),actor,text(binding.reason(),250,"调整原因"));
         activity.notifyStudent(sid,"培养方案已更新，请核对学业进度","/home/progress");
     }

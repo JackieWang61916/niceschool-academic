@@ -99,9 +99,9 @@ function filter(reset = false) {
         <el-table-column v-else label="操作" :width="teachers ? 116 : 192" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="panel = { mode: 'detail', id: row.tid ?? row.sid }">查看</el-button>
-            <el-button link type="primary" @click="panel = { mode: 'edit', id: row.tid ?? row.sid }">编辑</el-button>
+            <el-button v-if="teachers || row.stustate!==3" link type="primary" @click="panel = { mode: 'edit', id: row.tid ?? row.sid }">编辑</el-button>
             <el-button v-if="!teachers" link type="primary" @click="$router.push({path:'/home/grades',query:{mode:'detail',stuid:row.stuid}})">成绩</el-button>
-            <el-button v-if="!teachers && can('sys:user:lock')" link type="danger"
+            <el-button v-if="!teachers && row.stustate!==3 && can('sys:user:lock')" link type="danger"
                        @click="$router.push({path: '/home/withdraw', query: { stuid: row.stuid }})">退学</el-button>
           </template>
         </el-table-column>

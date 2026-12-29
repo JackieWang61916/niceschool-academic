@@ -228,6 +228,7 @@ public class ExamOffice {
 
     @Transactional
     public void review(String actor,Review input) {
+        terms.forWork();
         String reason=input.approve()?null:Academics.text(input.note(),300,"退回原因");
         require(db.update("""
                 update exam_seat set publication=?,feedback=?,revision=revision+1

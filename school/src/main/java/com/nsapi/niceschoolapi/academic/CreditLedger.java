@@ -28,22 +28,10 @@ public class CreditLedger {
     public CreditLedger(JdbcTemplate db,CurriculumService plans) { this.db=db; this.plans=plans; }
 
     public List<Attempt> attempts(int sid) {
-        var regular=db.query("""
-                select sc.cid, coalesce(v.title,c.cname), coalesce(v.credit,c.ccredit), e.sumexam
-                from stu_course sc join stu_exam e on sc.scid=e.scid and sc.sid=e.sid
-                join course c on c.cid=sc.cid
-                left join course_version v on v.cid=sc.cid and v.edition=sc.edition
-                where sc.sid=? and sc.is_del=0 and e.is_del=0 and e.publication='PUBLISHED'
-                  and e.sumexam is not null order by e.seid
+        return db.query("""
+                select cid,title,credit,score from published_attempt where sid=?
+                order by term_id,scid,case when source_type='COURSE' then 0 else 1 end,record_id
                 """,(r,i)->new Attempt(r.getInt(1),r.getString(2),r.getBigDecimal(3),r.getBigDecimal(4),false),sid);
-        regular.addAll(db.query("""
-                select sc.cid,coalesce(v.title,c.cname),coalesce(v.credit,c.ccredit),x.score
-                from exam_seat x join exam_session e on e.exam_id=x.exam_id and e.active=1
-                join stu_course sc on x.scid=sc.scid and sc.sid=x.sid and sc.is_del=0
-                join course c on c.cid=sc.cid left join course_version v on v.cid=sc.cid and v.edition=sc.edition
-                where x.sid=? and x.publication='PUBLISHED' and x.score is not null order by e.begins_at
-                """,(r,i)->new Attempt(r.getInt(1),r.getString(2),r.getBigDecimal(3),r.getBigDecimal(4),false),sid));
-        return regular;
     }
 
     private Map<Integer,Attempt> passed(int sid, CurriculumService.Plan plan,List<Attempt> rows) {
@@ -139,7 +127,10 @@ public class CreditLedger {
         }
         if (plan!=null && total.compareTo(plan.minimum())<0)
             gaps.add("总学分还差 "+display(plan.minimum().subtract(total))+" 学分");
-        return new Progress(plan,total,active,other,modules,courses,gaps,gaps.isEmpty(),average(rows,plan));
+        var result=average(rows,plan);
+        if (plan!=null && plan.minGpa().signum()>0 && (result.gpa()==null || result.gpa().compareTo(plan.minGpa())<0))
+            gaps.add("平均绩点未达到 "+display(plan.minGpa()));
+        return new Progress(plan,total,active,other,modules,courses,gaps,gaps.isEmpty(),result);
     }
 
     static Average average(List<Attempt> input,CurriculumService.Plan plan) {

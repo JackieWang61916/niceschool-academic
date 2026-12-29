@@ -64,6 +64,8 @@ export const router = createRouter({
         { path: 'exam-office', component: () => import('../views/academic/ExamOfficeView.vue') },
         { path: 'exam-desk', component: () => import('../views/academic/ExamDeskView.vue') },
         { path: 'requests', component: () => import('../views/academic/RequestsView.vue') },
+        { path: 'graduation', component: () => import('../views/academic/GraduationView.vue') },
+        { path: 'insights', component: () => import('../views/academic/InsightsView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],
     },

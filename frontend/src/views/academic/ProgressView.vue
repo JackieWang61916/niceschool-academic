@@ -1,15 +1,35 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { percent, query, useResource, type Progress } from '../../api/academy'
+import { percent, query, useResource } from '../../api/academy'
 import AcademicPage from '../../components/AcademicPage.vue'
 import EmptyState from '../../components/EmptyState.vue'
-const { data, loading, error, refresh } = useResource(() => query<Progress>('progress'))
+import { degreeStates,exportReport,type File } from '../../api/degree'
+import DegreeReport from '../../components/DegreeReport.vue'
+const { data:file, loading, error, refresh } = useResource(() => query<File>('degree/mine'))
+const data = computed(()=>file.value?.report.progress)
+const reportOpen = ref(false)
 const pending = ref(false)
 const rows = computed(() => data.value?.courses.filter(c => !pending.value || c.earned < c.credit) ?? [])
 </script>
 <template>
   <AcademicPage title="我的学业" hint="按已发布成绩计算。重复修读只获一次学分，在修课程另列。" v-bind="{ loading, error }" @refresh="refresh">
-    <template v-if="data">
+    <template #tools>
+      <el-button v-if="file" @click="exportReport(file.report)">导出报告</el-button>
+      <el-button v-if="file" type="primary" @click="reportOpen=true">学业报告</el-button>
+    </template>
+    <template v-if="data && file">
+      <el-card v-if="file.latest || file.report.alerts.length" shadow="never">
+        <div class="ac-stack">
+          <div class="ac-split"><h2>学业提醒</h2>
+            <el-tag v-if="file.latest">{{ degreeStates[file.latest.state] }} · {{ file.latest.date.slice(0,10) }}</el-tag>
+          </div>
+          <p class="ac-note" v-if="file.latest?.note">{{ file.latest.note }}</p>
+          <div v-for="alert in file.report.alerts" :key="alert" class="ac-alert">{{ alert }}</div>
+        </div>
+      </el-card>
+      <el-drawer v-model="reportOpen" title="个人学业报告" size="min(760px,100%)" class="ac-panel">
+        <DegreeReport :report="file.report" />
+      </el-drawer>
       <div class="ac-grid">
         <div class="ac-tile ac-primary"><span>已获学分</span>
           <strong class="ac-value">{{ data.earned }}<template v-if="data.plan"> / {{ data.plan.minimum }}</template></strong>

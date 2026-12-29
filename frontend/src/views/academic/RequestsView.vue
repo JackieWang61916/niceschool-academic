@@ -76,7 +76,7 @@ function assign(department?:number,teacher?:number,responsibility?:string,enable
       <el-radio-group v-if="roles.length>1" v-model="mode" @change="changeRole">
         <el-radio-button v-for="r in roles" :key="r.key" :value="r.key">{{ r.name }}</el-radio-button>
       </el-radio-group>
-      <el-button v-if="student" type="primary" :disabled="!data || data.studentStatus===2" @click="start">新建申请</el-button>
+      <el-button v-if="student" type="primary" :disabled="!data || (data.studentStatus??0)>=2" @click="start">新建申请</el-button>
       <el-button v-if="admin" @click="$router.push('/home/approvals')">成绩复核与更正</el-button>
     </template>
     <el-card v-if="data" shadow="never">

@@ -59,7 +59,7 @@ export function percent(earned: number, goal: number) {
 
 export interface Plan {
   id: number; gid: number; edition: number; title: string; state: string; minimum: number
-  limit: number; passMark: number; author: string; scale: number; repeatRule: string
+  limit: number; passMark: number; author: string; scale: number; repeatRule: string; minGpa: number
 }
 export interface Module { name: string; minimum: number }
 export interface Unit {

@@ -5,7 +5,7 @@
 <mapper namespace="com.nsapi.niceschoolapi.mapper.DeleteMapper">
     <!-- 删除学生信息  -->
     <update id="deleteStudent" parameterType="String">
-      update student set is_del=1,leavetime=now(),stustate=2 where stuid = #{stuid} and is_del=0
+      update student set is_del=1,leavetime=now(),stustate=2 where stuid = #{stuid} and is_del=0 and stustate in (0,1)
     </update>
 
     <select id="studentCourseIds" resultType="int">
