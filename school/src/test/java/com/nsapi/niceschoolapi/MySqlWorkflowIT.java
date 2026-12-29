@@ -131,6 +131,10 @@ public class MySqlWorkflowIT {
                 "studytype", "选修", "cmaxcount", "10", "ctid", "1", "did", did);
         String cid = firstId("course", "cid");
         web.perform(get("/api/academic/programs").cookie(student)).andExpect(status().isForbidden());
+        web.perform(get("/api/academic/requests").cookie(student).param("mode","registrar")).andExpect(status().isForbidden());
+        assertTrue(read(get("/api/academic/requests").cookie(student).param("mode","student")).has("rows"));
+        web.perform(body(student,"/api/academic/requests/reviewers",
+                Map.of("department",did,"teacher",tid,"responsibility","FACULTY","enabled",true))).andExpect(status().isForbidden());
         var program = Map.of("gid",gid,"title","专业教学计划","minimum",2.5,"limit",32,"passMark",60,
                 "modules",List.of(Map.of("name","核心","minimum",2.5)),
                 "units",List.of(Map.of("cid",cid,"module","核心","required",true,"semester",1)));

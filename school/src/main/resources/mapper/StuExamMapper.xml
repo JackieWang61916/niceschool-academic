@@ -56,6 +56,8 @@
             join stu_exam e on e.scid = sc.scid and e.sid = sc.sid and e.is_del = 0
         </if>
         where sc.is_del = 0 and s.is_del = 0 and s.stustate = 0 and <include refid="teachesEnrollment"/>
+        and not exists (select 1 from exam_seat x join exam_session es on x.exam_id=es.exam_id
+                 where x.scid=sc.scid and x.attendance='DEFERRED' and es.active=1)
         <choose>
             <when test="seid != null">and e.seid = #{seid}</when>
             <otherwise>and sc.scid = #{scid}</otherwise>

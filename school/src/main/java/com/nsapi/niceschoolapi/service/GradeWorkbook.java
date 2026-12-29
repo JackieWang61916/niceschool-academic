@@ -60,6 +60,10 @@ public class GradeWorkbook {
                 Integer.class, item.scid(), stime)>0) {
             return new Result(item.scid(), "duplicate", item.revision(), "已有成绩，请到成绩查询中核对");
         }
+        require(db.queryForObject("""
+                select count(*) from exam_seat x join exam_session es on x.exam_id=es.exam_id
+                where x.scid=? and x.attendance='DEFERRED' and es.active=1
+                """,Integer.class,item.scid())==0,"该生已获准缓考，请在考务页面录入缓考成绩");
         int teacher = owners.get(0);
         var revisions = db.queryForList("""
                 select revision from grade_draft where term_id=? and tcid=? and scid=? and stime=? and tid=? for update

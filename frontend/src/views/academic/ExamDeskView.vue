@@ -55,6 +55,7 @@ async function printTicket(item:Ticket) {
             <strong v-if="ticket.score!=null">已发布成绩 {{ ticket.score }} 分</strong>
             <div class="ac-row" v-if="ticket.attendance==='ASSIGNED'">
               <el-button type="primary" plain @click="printTicket(ticket)">打印准考证</el-button>
+              <el-button v-if="['REGULAR','RETAKE'].includes(ticket.kind)" @click="$router.push('/home/requests?exam='+ticket.exam)">申请缓考</el-button>
             </div>
           </article>
         </div>

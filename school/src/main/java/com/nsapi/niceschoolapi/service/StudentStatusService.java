@@ -47,10 +47,13 @@ public class StudentStatusService {
             }
             for (var group : groups) {
                 int delta = Objects.equals(previous, group.get("classid")) ? -1 : 1;
-                db.update("update classinfo set ccount=greatest(0,ccount+?) where classid=?",delta,group.get("classid"));
-                db.update("update grade set gcount=greatest(0,gcount+?) where gid=?",delta,group.get("gid"));
-                db.update("update major set mcount=greatest(0,mcount+?) where mid=?",delta,group.get("mid"));
-                db.update("update department set dcount=greatest(0,dcount+?) where did=?",delta,group.get("did"));
+                db.update("update classinfo set ccount=greatest(0,cast(ccount as decimal(20,0))+?) where classid=?",delta,group.get("classid"));
+                if (!Objects.equals(groups.get(0).get("gid"),groups.get(1).get("gid")))
+                    db.update("update grade set gcount=greatest(0,cast(gcount as decimal(20,0))+?) where gid=?",delta,group.get("gid"));
+                if (!Objects.equals(groups.get(0).get("mid"),groups.get(1).get("mid")))
+                    db.update("update major set mcount=greatest(0,cast(mcount as decimal(20,0))+?) where mid=?",delta,group.get("mid"));
+                if (!Objects.equals(groups.get(0).get("did"),groups.get(1).get("did")))
+                    db.update("update department set dcount=greatest(0,cast(dcount as decimal(20,0))+?) where did=?",delta,group.get("did"));
             }
         }
         if (students.updateStudent(update) != 1) throw new IllegalStateException("学生状态已变化");

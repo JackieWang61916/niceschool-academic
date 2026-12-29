@@ -17,6 +17,7 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/requests': {rows:[],events:[],count:0,groups:[],courses:[],exams:[],studentStatus:0},
   '/api/academic/exams': { term:{id:1,name:'测试学期'},sections:[],sessions:[],rooms:[],reviews:[],teachers:[] },
   '/api/academic/exams/mine': [],
   '/api/academic/exams/duties': {duties:[],roster:[]},

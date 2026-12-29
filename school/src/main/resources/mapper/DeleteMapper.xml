@@ -32,22 +32,22 @@
 
     <!-- 班级表人数-1 -->
     <update id="deleteClassinfo" parameterType="String">
-      update classinfo set ccount=greatest(0, ccount-1) where classid = (select classid from student where stuid = #{stuid})
+      update classinfo set ccount=case when ccount>0 then ccount-1 else 0 end where classid = (select classid from student where stuid = #{stuid})
     </update>
 
     <!-- 年级人数-1 -->
     <update id="deleteGrade" parameterType="String">
-      update grade set gcount=greatest(0, gcount-1) where gid = (select gid from classinfo where classid=(select classid from student where stuid = #{stuid}))
+      update grade set gcount=case when gcount>0 then gcount-1 else 0 end where gid = (select gid from classinfo where classid=(select classid from student where stuid = #{stuid}))
     </update>
 
     <!-- 专业人数-1 -->
     <update id="deleteMajor" parameterType="String">
-      update major set mcount=greatest(0, mcount-1) where mid = (select mid from grade where gid=(select gid from classinfo where classid=(select classid from student where stuid = #{stuid})))
+      update major set mcount=case when mcount>0 then mcount-1 else 0 end where mid = (select mid from grade where gid=(select gid from classinfo where classid=(select classid from student where stuid = #{stuid})))
     </update>
 
     <!-- 学院人数-1 -->
     <update id="deleteDepartment" parameterType="String">
-      update department set dcount=greatest(0, dcount-1) where did = (select did from major where mid = (select mid from grade where gid=(select gid from classinfo where classid=(select classid from student where stuid = #{stuid}))))
+      update department set dcount=case when dcount>0 then dcount-1 else 0 end where did = (select did from major where mid = (select mid from grade where gid=(select gid from classinfo where classid=(select classid from student where stuid = #{stuid}))))
     </update>
 
     <!-- 修改教师为离职状态并逻辑删除 -->

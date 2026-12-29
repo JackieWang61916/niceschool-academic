@@ -57,6 +57,8 @@ public class RegistrationRules {
     }
 
     public String check(int term,int sid,int cid,int replacing) {
+        if (db.queryForObject("select count(*) from credit_recognition where sid=? and cid=?",Integer.class,sid,cid)>0)
+            return "课程已获免修认定";
         var plan=plans.assigned(sid);
         if (plan==null) return null;
         var required=db.queryForList("""
