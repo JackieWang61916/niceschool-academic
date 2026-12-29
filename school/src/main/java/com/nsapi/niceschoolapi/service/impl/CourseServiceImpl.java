@@ -73,12 +73,18 @@ public class CourseServiceImpl implements CourseService {
         if (enrollments.lockCourse(course.getCid()) == null) {
             return 0;
         }
-        return courseMapper.update(course);
+        courseMapper.archive(course.getCid());
+        int count = courseMapper.update(course);
+        if (count == 1) courseMapper.archive(course.getCid());
+        return count;
     }
 
     @Override
+    @Transactional
     public int addcou(Course course) {
-        return courseMapper.addcou(course);
+        int count = courseMapper.addcou(course);
+        if (count == 1) courseMapper.archive(course.getCid());
+        return count;
     }
 
     @Override

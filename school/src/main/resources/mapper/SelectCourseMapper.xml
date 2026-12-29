@@ -69,13 +69,15 @@
        select exists (select 1 from stu_exam where scid = #{scid})
    </select>
    <insert id="addCourse">
-       insert into stu_course(sid,cid,tcid,term_id,is_del) values(#{sid},#{cid},#{tcid},#{term},0)
+       insert into stu_course(sid,cid,tcid,term_id,is_del,edition)
+       select #{sid},cid,#{tcid},#{term},0,edition from course where cid=#{cid}
    </insert>
    <delete id="removeCourse">
        delete from stu_course where scid = #{scid} and is_del = 0
    </delete>
    <update id="moveCourse">
-       update stu_course set cid = #{cid}, tcid=#{tcid} where scid = #{scid} and is_del = 0
+       update stu_course set edition=case when cid=#{cid} then edition else
+            (select edition from course where cid=#{cid}) end, cid = #{cid}, tcid=#{tcid} where scid = #{scid} and is_del = 0
    </update>
    <sql id="activeCount">
        (select count(*) from stu_course sc where sc.cid = course.cid and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1))

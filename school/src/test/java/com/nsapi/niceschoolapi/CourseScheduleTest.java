@@ -165,8 +165,15 @@ public class CourseScheduleTest {
         assertNull(saved.getSchname());
         assertEquals(new BigDecimal("1.75"), saved.getCcredit());
         assertEquals(new BigDecimal("24.50"), saved.getCperiod());
+        String oldTitle = saved.getCname();
         saved.setCname("Applied Physics");
         assertEquals(1, catalog.update(saved));
+        assertEquals(List.of(oldTitle, "Applied Physics"), db.queryForList(
+                "select title from course_version where cid=? order by edition", String.class, saved.getCid()));
+        saved.setCmaxcount(15);
+        assertEquals(1, catalog.update(saved));
+        assertEquals(2, db.queryForObject("select count(*) from course_version where cid=?",
+                Integer.class, saved.getCid()).intValue());
         assertEquals(new BigDecimal("1.75"), catalog.selCourse(saved).get(0).getCcredit());
     }
 

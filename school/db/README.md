@@ -1,8 +1,15 @@
-# MySQL 8 数据库升级与核查
+# MySQL 8 · 安装和升级
 
-新建空库只需导入 [school.sql](../school.sql)，包含 35 张表、基础字典、菜单、角色和索引。不要把全量初始化脚本用于已有数据库。
+新建空库 `niceschool_academic` 后，首次启动使用仅有该库 DDL 和 DML 权限的迁移账号。Flyway 从随包发布的 `school.sql` 安装 v1.0.0 基线，按版本执行 `src/main/resources/db/migration`。常规运行可通过独立账号只授业务表读写和迁移历史查询权限。不要修改已执行的迁移。
 
-## 已有库升级
+## 已有 v1.0.0
+
+1. 停止写入，备份原库、上传文件和旧版 JAR。在隔离的数据库副本上核对库名并运行 `school/db/check-integrity.sql`，特别是当前学期、重复选课、成绩和教学班归属。发现冲突时先人工核对。
+2. 将 `DB_NAME` 指向副本。首次启动显式加 `--school.upgrade-v1=true`，确认已验证基线后再执行增量迁移。不要在旧实例上原地升级。原有成绩状态、修读学期和课程版本来源见[架构说明](../../docs/architecture.md)。
+3. 去掉一次性参数重启，确认历史校验通过，对比学生数、选课数、各成绩状态数量和合计。MySQL DDL 隐式提交，遇到失败请用备份创建新副本排查。旧版回退时先处理切换后新增的业务数据，再切回原库、旧 JAR 和对应的上传目录。
+4. 独立测试可运行 `mvn -f school/pom.xml -Dtest=MigrationIT test`。该用例只使用本机 MySQL，创建随机名称的测试库并在结束后清理。其专用账号需要对应的建库、删库及读写权限。
+
+## 从更早的 Vue 版本迁至 v1.0.0
 
 以下流程针对首版 Vue 项目 `4b13f91` 的数据库。保留原应用、独立数据库备份和上传目录，在副本上先演练。DDL 会隐式提交，请勿依赖整份 SQL 的事务回滚。正式切换前先暂停旧应用写入，避免在两份库中同时修改业务数据。
 
@@ -39,12 +46,11 @@ SELECT COUNT(*), SUM(normalexam), SUM(testexam), SUM(sumexam) FROM stu_exam;
 
 仅使用本机的独立测试库。测试会创建临时用户并走真实的 MyBatis、Shiro 和事务逻辑，验证码生成器由测试替身控制。业务写入在测试事务结束时回滚。MySQL 自增计数器仍可能前进。
 
-先在 MySQL 客户端里创建测试库并导入表结构。若已完成这一步且测试库中的账号表仍为空，可直接重跑测试。
+先在 MySQL 客户端里创建空测试库，首次测试自动迁移。若已完成这一步且测试库中的账号表仍为空，可直接重跑测试。
 
 ```sql
-CREATE DATABASE niceschool_vue_it CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE niceschool_vue_it;
-SOURCE school/school.sql
+CREATE DATABASE niceschool_academic_it CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
 ```
 
 使用拥有测试库读写权限的专用账号，在项目根目录运行以下 PowerShell 7 命令。
@@ -56,7 +62,7 @@ $env:DB_PASSWORD = Read-Host '测试库密码' -MaskInput
 mvn -f school/pom.xml '-Dtest=MySqlWorkflowIT' test
 ```
 
-测试只连接 `127.0.0.1` 上的 `niceschool_vue_it`，账号表必须为空。不要将测试账号授予生产库权限。
+测试只连接 `127.0.0.1` 上的 `niceschool_academic_it`，账号表必须为空。不要将测试账号授予生产库权限。
 
 ## 并发选课验证
 

@@ -37,11 +37,11 @@
         select cid from course where studytype = '必修' and did = #{did} and cstate = 0 and is_del = 0 order by cid for update
     </select>
     <insert id="addStuCourse">
-        insert into stu_course (sid, cid, term_id, is_del) values (#{sid}, #{cid}, (select term_id from academic_term where is_current=1), 0)
+        insert into stu_course (sid, cid, edition, term_id, is_del) values (#{sid}, #{cid}, (select edition from course where cid=#{cid}), (select term_id from academic_term where is_current=1), 0)
     </insert>
     <insert id="addRequiredCourses">
-        insert into stu_course (sid, cid, term_id, is_del)
-        select #{sid}, c.cid, (select term_id from academic_term where is_current=1), 0
+        insert into stu_course (sid, cid, edition, term_id, is_del)
+        select #{sid}, c.cid, c.edition, (select term_id from academic_term where is_current=1), 0
         from course c
         where c.studytype = '必修'
           and c.did = #{did}

@@ -83,7 +83,7 @@ it('登录和门户书签指向不同的公开入口', async () => {
   expect(initialRoute('/toLogin', '')).toBe('/login')
   expect(initialRoute('/selectTeacher', '')).toBe('/home/teachers')
   await go('/login')
-  expect(host.textContent).toContain('学生选课系统')
+  expect(host.textContent).toContain('高校教务管理系统')
   expect(host.querySelector('input[placeholder="验证码"]')).toBeTruthy()
   expect(button(host, '登录').disabled).toBe(true)
 })

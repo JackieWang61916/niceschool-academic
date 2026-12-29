@@ -36,7 +36,7 @@ media.addEventListener('change', resize)
 onUnmounted(() => media.removeEventListener('change', resize))
 watch(() => route.fullPath, path => {
   const title = active.value?.title ?? '业务页面'
-  document.title = title + ' · 学生选课系统'
+  document.title = title + ' · 高校教务管理系统'
   if (path.startsWith('/home')) screenFor(path)
   if (path.startsWith('/home') && !tabs.value.some(tab => tab.to === path)) {
     tabs.value.push({ to: path, title })
@@ -83,8 +83,8 @@ async function signOut() {
   <div class="workspace" :class="{ 'mobile-workspace':mobile }">
     <header class="masthead">
       <div class="masthead-inner">
-        <router-link class="brand" to="/home" aria-label="学生选课系统工作台">
-          <CampusMark /><span>学生选课系统</span>
+        <router-link class="brand" to="/home" aria-label="高校教务管理系统工作台">
+          <CampusMark /><span>高校教务管理系统</span>
         </router-link>
         <CampusNavigation v-if="!mobile" :active="active?.to ?? route.path" />
         <div class="mast-actions">

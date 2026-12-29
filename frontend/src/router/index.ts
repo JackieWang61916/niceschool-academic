@@ -65,7 +65,7 @@ export const router = createRouter({
 
 router.afterEach(to => {
   if (!to.meta.public) void restoreScroll(to.fullPath)
-  if (to.meta.public) document.title = '学生选课系统'
+  if (to.meta.public) document.title = '高校教务管理系统'
 })
 
 router.beforeEach(async (to, from) => {

@@ -1,4 +1,4 @@
-# NiceSchool Vue · 学生选课系统
+# NiceSchool Academic · 高校教务管理系统
 
 学生可以查询开课时间和剩余名额、选退课程、查看成绩和完成教评。教师按教学班录入成绩，教务人员复核发布后学生可查。教务人员在同一个工作台维护组织、人员、课程、排课和系统权限。
 
@@ -10,7 +10,7 @@
 
 [管理员端](#管理员端) · [教师端](#教师端) · [学生端](#学生端) · [外观与快捷访问](#外观与快捷访问) · [校园门户与登录](#校园门户与登录)
 
-以下截图来自本机运行的 NiceSchool Vue，师生信息、成绩和操作记录均为演示数据。展开各组可查看业务页面，点击图片可打开 2543 × 1208 原图。
+以下截图记录 [v1.0.0](https://github.com/JackieWang61916/niceschool-vue/tree/v1.0.0) 继承的教学工作流，师生信息、成绩和操作记录均为演示数据。展开各组可查看业务页面，点击图片可打开 2543 × 1208 原图。
 
 ### 管理员端
 
@@ -244,7 +244,7 @@
 
 每个登录用户都能维护个人资料、上传头像和修改密码。菜单按当前账号生成，数据权限由服务端检查。按 `Ctrl+K` 或 `⌘K` 打开快捷搜索，星标可用功能。右上角铃铛提供个人通知和校园公告。
 
-**从首版 Vue 升级**时先备份数据库，再在独立副本上执行 [工作流升级脚本](school/db/upgrade-workflows.sql) 并完成[数据核查](school/db/README.md)。原成绩保持已发布，学期日期和开放状态由管理员确认。
+从旧版迁移前先阅读[架构说明](docs/architecture.md)和[数据库说明](school/db/README.md)。
 
 ## 从空库启动
 
@@ -252,12 +252,10 @@
 
 ### 1. 建立独立数据库
 
-使用有建库权限的账号进入 MySQL 客户端，执行以下命令。初始化脚本适用于空库，含 35 张表、字典、角色、菜单和索引。已有系统请先阅读[数据库说明](school/db/README.md)。
+首次启动由 Flyway 初始化空库。迁移账号需要目标库的 DDL 和 DML 权限，日常运行可另设读写账号。
 
 ```sql
-CREATE DATABASE niceschool_vue CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE niceschool_vue;
-SOURCE school/school.sql
+CREATE DATABASE niceschool_academic CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
 为应用准备单独的数据库账号，授予此库的查询、插入、修改和删除权限。请勿将生产数据库导出、口令或上传文件提交到仓库。
@@ -297,7 +295,7 @@ java -jar school/target/niceschoolapi-0.1.0.jar
 
 | 参数 | 用途 | 默认值 |
 | --- | --- | --- |
-| `DB_HOST`、`DB_PORT`、`DB_NAME` | MySQL 地址与库名 | `localhost`、`3306`、`niceschool_vue` |
+| `DB_HOST`、`DB_PORT`、`DB_NAME` | MySQL 地址与库名 | `localhost`、`3306`、`niceschool_academic` |
 | `DB_USERNAME`、`DB_PASSWORD` | 数据库账号与口令 | `root`、口令必填 |
 | `SERVER_PORT` | HTTP 端口 | `8080` |
 | `AVATAR_UPLOAD_DIR` | 头像持久化目录 | `./uploads/avatars` |

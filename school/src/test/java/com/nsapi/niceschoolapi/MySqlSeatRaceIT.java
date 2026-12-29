@@ -21,7 +21,7 @@ import static org.junit.Assert.*;
 /** Opt in on the empty integration schema only. Competing transactions must see committed fixtures. */
 @RunWith(SpringRunner.class)
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_vue_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
+        "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_academic_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
         "spring.datasource.hikari.maximum-pool-size=8", "spring.datasource.hikari.minimum-idle=1",
         "school.bootstrap-admin=false"
 })
@@ -35,7 +35,7 @@ public class MySqlSeatRaceIT {
 
     @Test
     public void noOversellOrDoubleReleaseWhenClientsSubmitTogether() throws Exception {
-        assertEquals("niceschool_vue_it",db.queryForObject("select database()",String.class));
+        assertEquals("niceschool_academic_it",db.queryForObject("select database()",String.class));
         for (String table : List.of("sys_user","department","course","teacher","student","stu_course"))
             assertEquals("Use the empty IT schema",0,db.queryForObject("select count(*) from "+table,Integer.class).intValue());
         var transaction = new TransactionTemplate(manager);

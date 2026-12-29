@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Opt-in test on a disposable local MySQL database with school.sql installed. No production logins. */
 @RunWith(SpringRunner.class)
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_vue_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
+        "spring.datasource.url=jdbc:mysql://127.0.0.1:${MYSQL_IT_PORT:3306}/niceschool_academic_it?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai",
         "school.bootstrap-admin=false"
 })
 @Transactional
@@ -48,7 +48,7 @@ public class MySqlWorkflowIT {
 
     @Before
     public void createFixture() throws Exception {
-        assertEquals("niceschool_vue_it", db.queryForObject("select database()", String.class));
+        assertEquals("niceschool_academic_it", db.queryForObject("select database()", String.class));
         assertEquals(0, count("sys_user"));
         var stored = PasswordStorage.hash(password.toCharArray());
         db.update("insert into sys_user(id,login_name,nick_name,password,salt,locked,is_admin)"

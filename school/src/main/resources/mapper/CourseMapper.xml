@@ -59,9 +59,16 @@
 
     </select>
     <update id="update" parameterType="com.nsapi.niceschoolapi.entity.Course">
-         update course set cselcount=<include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/>, cname=#{cname},ccredit=#{ccredit},cperiod=#{cperiod},cstate=#{cstate},cmaxcount=#{cmaxcount},studytype=#{studytype},ctid=#{ctid},did=#{did} where cid=#{cid} and <include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/> &lt;= #{cmaxcount}
+         update course set edition=case when cname &lt;&gt; #{cname} or ccredit &lt;&gt; #{ccredit}
+             or cperiod &lt;&gt; #{cperiod} or studytype &lt;&gt; #{studytype} then edition+1 else edition end,
+             cselcount=<include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/>, cname=#{cname},ccredit=#{ccredit},cperiod=#{cperiod},cstate=#{cstate},cmaxcount=#{cmaxcount},studytype=#{studytype},ctid=#{ctid},did=#{did} where cid=#{cid} and <include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/> &lt;= #{cmaxcount}
     </update>
-    <insert id="addcou" parameterType="com.nsapi.niceschoolapi.entity.Course">
+    <insert id="archive">
+        insert into course_version(cid,edition,title,credit,hours,study_type)
+        select cid,edition,cname,ccredit,cperiod,studytype from course c
+        where cid=#{cid} and not exists (select 1 from course_version v where v.cid=c.cid and v.edition=c.edition)
+    </insert>
+    <insert id="addcou" useGeneratedKeys="true" keyProperty="cid" parameterType="com.nsapi.niceschoolapi.entity.Course">
        insert into course (cname,ccredit,cperiod,cstate,cselcount,cmaxcount,studytype,ctid,did,is_del)values(#{cname},#{ccredit},#{cperiod},#{cstate},0,#{cmaxcount},#{studytype},#{ctid},#{did},0)
     </insert>
     <update id="delcou" parameterType="Integer">

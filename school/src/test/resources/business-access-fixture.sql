@@ -134,3 +134,8 @@ CREATE TABLE grade_correction (
   new_total decimal(9,2) NOT NULL, requested_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_correction_grade FOREIGN KEY (seid) REFERENCES stu_exam(seid)
 );
+alter table course add edition int not null default 1;
+alter table stu_course add edition int not null default 1;
+create table course_version(cid int,edition int,title varchar(200),credit decimal(9,2),hours decimal(9,2),
+    study_type varchar(20),primary key(cid,edition));
+insert into course_version select cid,edition,cname,ccredit,cperiod,studytype from course;

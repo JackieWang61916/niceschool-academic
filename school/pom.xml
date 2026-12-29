@@ -9,7 +9,7 @@
     <packaging>jar</packaging>
 
     <name>niceschoolapi</name>
-    <description>NiceSchool Vue — school administration and course enrollment</description>
+    <description>NiceSchool Academic — course planning, enrollment and degree progress</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -29,6 +29,14 @@
 
 
     <dependencies>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
@@ -171,6 +179,12 @@
 
     <build>
         <resources>
+            <resource>
+                <directory>.</directory>
+                <includes><include>school.sql</include></includes>
+                <targetPath>db/base</targetPath>
+                <filtering>false</filtering>
+            </resource>
             <resource><directory>src/main/resources</directory></resource>
             <resource>
                 <directory>../frontend/dist</directory>

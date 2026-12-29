@@ -47,7 +47,7 @@ async function submit() {
     <div class="login-panel">
       <div class="campus"><CampusPhoto /></div>
       <section>
-        <h1><CampusMark />学生选课系统</h1>
+        <h1><CampusMark />高校教务管理系统</h1>
         <el-form @submit.prevent="submit">
           <el-form-item>
             <el-input v-model="username" placeholder="用户名" aria-label="用户名" autocomplete="username" :prefix-icon="IconUser" />

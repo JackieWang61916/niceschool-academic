@@ -37,7 +37,7 @@ public class NiceschoolapiApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-cache")))
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        org.junit.Assert.assertTrue(index.contains("学生选课系统"));
+        org.junit.Assert.assertTrue(index.contains("高校教务管理系统"));
         var refs = java.util.regex.Pattern.compile("/static/ui/assets/[A-Za-z0-9_.-]+").matcher(index);
         int count = 0;
         while (refs.find()) {

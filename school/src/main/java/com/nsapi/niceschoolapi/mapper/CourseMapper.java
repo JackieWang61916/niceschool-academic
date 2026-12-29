@@ -19,6 +19,7 @@ public interface CourseMapper {
     List<ScheduleDB> selSch();
     List<CourseTypeDB> selCoutu();
     int update(Course course);
+    int archive(@Param("cid") Integer cid);
     int addcou(Course course);
     int delcou(Integer cid);
     int hfcou(Integer cid);

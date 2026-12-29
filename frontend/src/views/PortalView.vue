@@ -11,7 +11,7 @@ import { session } from '../session'
   <main class="portal page-shell">
     <header>
       <CampusPhoto />
-      <h1><CampusMark />学生选课系统</h1>
+      <h1><CampusMark />高校教务管理系统</h1>
       <div class="actions">
         <AppearancePanel />
         <router-link :to="session ? '/home' : '/login'">

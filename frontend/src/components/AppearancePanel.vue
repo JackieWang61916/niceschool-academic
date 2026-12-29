@@ -21,7 +21,7 @@ function chooseColor(e:Event) { setAppearance({skin:'custom',custom:(e.target as
   <el-button text circle :icon="IconPalette" aria-label="外观设置" title="外观设置" class="header-tool appearance-entry" @click="opened=true" />
   <el-drawer v-model="opened" title="外观设置" class="appearance-panel" append-to-body destroy-on-close size="min(420px, 100vw)">
     <div class="skin-showcase">
-      <div><CampusMark />学生选课系统</div>
+      <div><CampusMark />高校教务管理系统</div>
       <div class="skin-body">
         <strong>{{ activePalette.name }} · {{ dark ? '深色' : '浅色' }}</strong>
         <span class="numeric">14.5 学分</span>

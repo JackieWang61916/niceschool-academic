@@ -8,7 +8,7 @@ import java.util.Objects;
 /** Generates reference sources in target without replacing the maintained business classes. */
 public class MysqlGenerator {
     public static void main(String[] args) {
-        String url = System.getenv().getOrDefault("DB_URL", "jdbc:mysql://localhost:3306/niceschool_vue");
+        String url = System.getenv().getOrDefault("DB_URL", "jdbc:mysql://localhost:3306/niceschool_academic");
         String username = System.getenv().getOrDefault("DB_USERNAME", "root");
         String password = Objects.requireNonNull(System.getenv("DB_PASSWORD"), "请设置 DB_PASSWORD");
         FastAutoGenerator.create(url, username, password)

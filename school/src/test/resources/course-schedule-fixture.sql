@@ -38,3 +38,8 @@ alter table tch_course add room varchar(60);
 
 alter table stu_course add sid int;
 create table student(sid int primary key,classid int,stustate int,is_del int);
+alter table course add edition int not null default 1;
+alter table stu_course add edition int not null default 1;
+create table course_version(cid int,edition int,title varchar(200),credit decimal(9,2),hours decimal(9,2),
+    study_type varchar(20),primary key(cid,edition));
+insert into course_version select cid,edition,cname,ccredit,cperiod,studytype from course;

@@ -10,10 +10,14 @@ server:
     accept-count: ${SERVER_ACCEPT_COUNT:100}
 
 spring:
+  flyway:
+    enabled: ${ACADEMIC_MIGRATE:true}
+    clean-disabled: true
+    validate-migration-naming: true
   mvc:
     static-path-pattern: /static/**
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:niceschool_vue}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:niceschool_academic}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD}
     hikari:
