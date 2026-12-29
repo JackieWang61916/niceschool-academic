@@ -69,6 +69,7 @@ async function submit() {
   <AcademicPage title="教学计划" :hint="(data?.term.name || '当前学期')+' · 建立独立教学班，确认教室和时段后发布。'"
     v-bind="{loading,error}" @refresh="refresh">
     <template #tools>
+      <el-button @click="$router.push('/home/solver')">智能排课</el-button>
       <el-button @click="editRoom()">登记教室</el-button>
       <el-button type="primary" :disabled="!data" @click="newTask()">新建教学任务</el-button>
     </template>

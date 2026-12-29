@@ -60,6 +60,7 @@ export const router = createRouter({
         { path: 'sections', component: () => import('../views/academic/TeachingView.vue') },
         { path: 'rounds', component: () => import('../views/academic/RoundsView.vue') },
         { path: 'waitlist', component: () => import('../views/academic/WaitlistView.vue') },
+        { path: 'solver', component: () => import('../views/academic/SolverView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],
     },
