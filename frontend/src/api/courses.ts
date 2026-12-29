@@ -2,7 +2,7 @@ import { requestId } from './registration'
 import { get, list, postText, type Fields } from './http'
 
 export interface Course {
-  scid?: number; sharedCount?: number; waiting?: number; meetings?: import('./workspace').Meeting[]
+  scid?: number; sharedCount?: number; waiting?: number; examScheduled?: boolean; meetings?: import('./workspace').Meeting[]
   cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
   cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
   tcid?: number; wid?: number; schid?: number; classname?: string; conflict?: string; room?: string; openToAll?: boolean
@@ -20,6 +20,7 @@ export function courseState(item: Course, selected: number[], student: boolean) 
   if (student && selected.includes(item.cid)) return '已选'
   if (item.isdel === 1) return '已删除'
   if (item.cstate === 1) return '停开'
+  if (student && item.examScheduled) return '已排考'
   if (student && item.conflict) return '时间冲突'
   if (item.cselcount >= item.cmaxcount) return '已满'
   if (student && item.waiting) return '递补中'

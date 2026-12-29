@@ -83,6 +83,8 @@ onMounted(() => { if (!paged && !detail) void loadSummary() })
         <b>{{ summary.student[0].sname }} · {{ summary.student[0].stuid }}</b>
         <span class="muted">{{ summary.student[0].dname }} {{ summary.student[0].gmc }}</span>
         <el-tag>累计学分 {{ summary.credits ?? 0 }}</el-tag>
+        <router-link to="/home/progress">学业进度与绩点</router-link>
+        <router-link to="/home/exam-desk">补缓考成绩</router-link>
       </div>
     </el-card>
     <el-card shadow="never">

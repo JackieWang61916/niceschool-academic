@@ -40,6 +40,7 @@ public class CourseEnrollmentService {
         if (!courses.canEnroll(cid, true)) return "该课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, cid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能新增选课";
         String window=rules.window(term.id(),sid);
         if (window!=null) return window;
         String blocked=rules.check(term.id(),sid,cid,0);
@@ -106,6 +107,7 @@ public class CourseEnrollmentService {
         if (!oldCid.equals(newCid) && !courses.canEnroll(newCid, true)) return "目标课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, newCid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能换入";
         if (!sections.hasSeat(term.id(),slot,scid)) return "目标课程已满或未开放";
         if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";
         String blocked=rules.check(term.id(),sid,newCid,scid);

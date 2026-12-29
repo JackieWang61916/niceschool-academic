@@ -32,3 +32,13 @@ it('matches odd/even weeks and counts adjacent meetings once per day',()=>{
   expect(overlapWeeks(first,{firstWeek:15})).toBe(true)
   expect(meetingLabel({meetings:[first,{...first,schid:3}]})).toContain('周一 第2–3节 A')
 })
+
+import { interval, status } from '../src/api/exams'
+import { courseState, type Course } from '../src/api/courses'
+it('shows exam times and prevents new enrollment after the roster is frozen',()=>{
+  expect(interval({ starts:'2027-01-02T09:00:00',ends:'2027-01-02T10:30:00',kind:'REGULAR',cname:'网络',room:'A1',quantity:1 })).toBe('2027-01-02 09:00 至 10:30')
+  expect(status('SUBMITTED')).toBe('待复核')
+  const subject={cid:7,examScheduled:true, cmaxcount:10, cselcount:1} as Course
+  expect(courseState(subject,[],true)).toBe('已排考')
+  expect(courseState(subject,[7],true)).toBe('已选')
+})

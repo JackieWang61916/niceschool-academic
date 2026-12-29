@@ -36,6 +36,11 @@ public class SectionService {
                 """, Boolean.class, candidate.tcid(),term,sid,excludedCourse);
     }
 
+    public boolean rosterFrozen(int tcid) {
+        return db.queryForObject("select exists(select 1 from exam_session where tcid=? and active=1 and exam_kind in ('REGULAR','RETAKE'))",
+                Boolean.class,tcid);
+    }
+
     public boolean managed(int tcid) {
         return db.queryForObject("select task_id is not null from tch_course where tcid=?",Boolean.class,tcid);
     }
@@ -66,7 +71,7 @@ public class SectionService {
             int sid = ((Number) row.get("sid")).intValue();
             int cid = ((Number) row.get("cid")).intValue();
             Slot match = resolve(term, sid, cid, null);
-            if (match != null && match.ownClass() && hasSeat(term,match,((Number)row.get("scid")).intValue()) && !conflict(term, sid, cid, match)) {
+            if (match != null && match.ownClass() && !rosterFrozen(match.tcid()) && hasSeat(term,match,((Number)row.get("scid")).intValue()) && !conflict(term, sid, cid, match)) {
                 db.update("update stu_course set tcid=? where scid=? and tcid is null and is_del=0",
                         match.tcid(), row.get("scid"));
             }

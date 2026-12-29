@@ -16,9 +16,13 @@ public class CurriculumService {
     public record Module(String name, BigDecimal minimum) {}
     public record Unit(int cid, String module, int semester, boolean required, Integer prerequisite, Integer substitute) {}
     public record Draft(int gid, String title, BigDecimal minimum, BigDecimal limit, BigDecimal passMark,
-                        List<Module> modules, List<Unit> units) {}
+                        List<Module> modules, List<Unit> units, Integer scale, String repeatRule) {
+        public Draft(int gid,String title,BigDecimal minimum,BigDecimal limit,BigDecimal passMark,List<Module> modules,List<Unit> units) {
+            this(gid,title,minimum,limit,passMark,modules,units,4,"BEST");
+        }
+    }
     public record Plan(int id, int gid, int edition, String title, String state, BigDecimal minimum,
-                       BigDecimal limit, BigDecimal passMark, String author) {}
+                       BigDecimal limit, BigDecimal passMark, String author, int scale, String repeatRule) {}
     public record Detail(Plan plan, List<Module> modules, List<Unit> units) {}
     public record Binding(int planId, String login, String reason) {}
     public record Decision(int id, boolean approve) {}
@@ -35,10 +39,10 @@ public class CurriculumService {
 
     private List<Plan> plans(String where, Object... args) {
         return db.query("""
-                select plan_id,gid,edition,title,state,min_credits,term_limit,pass_mark,created_by
+                select plan_id,gid,edition,title,state,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule
                 from curriculum
                 """ + where, (r,i) -> new Plan(r.getInt(1),r.getInt(2),r.getInt(3),r.getString(4),
-                r.getString(5),r.getBigDecimal(6),r.getBigDecimal(7),r.getBigDecimal(8),r.getString(9)), args);
+                r.getString(5),r.getBigDecimal(6),r.getBigDecimal(7),r.getBigDecimal(8),r.getString(9),r.getInt(10),r.getString(11)), args);
     }
 
     public List<Plan> list() { return plans("order by plan_id desc"); }
@@ -68,6 +72,9 @@ public class CurriculumService {
         require(amount(draft.minimum(),999,"毕业学分").signum()>0 &&
                 amount(draft.limit(),100,"学期上限").signum()>0 &&
                 amount(draft.passMark(),100,"及格线").signum()>0, "毕业学分、上限和及格线须大于零");
+        int scale=draft.scale()==null?4:draft.scale();
+        String repeat=draft.repeatRule()==null?"BEST":draft.repeatRule();
+        require((scale==4 || scale==5) && Set.of("BEST","ALL").contains(repeat),"绩点规则无效");
         var modules=draft.modules();
         var units=draft.units();
         require(modules!=null && !modules.isEmpty() && modules.size()<=30 && units!=null &&
@@ -108,9 +115,9 @@ public class CurriculumService {
                 "课程合计未达到毕业学分要求");
         int version=db.queryForObject("select coalesce(max(edition),0)+1 from curriculum where gid=?",Integer.class,draft.gid());
         int id=data.create("""
-                insert into curriculum(gid,edition,title,min_credits,term_limit,pass_mark,created_by)
-                values(?,?,?,?,?,?,?)
-                """,draft.gid(),version,text(draft.title(),100,"方案名称"),draft.minimum(),draft.limit(),draft.passMark(),actor);
+                insert into curriculum(gid,edition,title,min_credits,term_limit,pass_mark,created_by,gpa_scale,repeat_rule)
+                values(?,?,?,?,?,?,?,?,?)
+                """,draft.gid(),version,text(draft.title(),100,"方案名称"),draft.minimum(),draft.limit(),draft.passMark(),actor,scale,repeat);
         requirements.forEach((name,minimum)->db.update("insert into curriculum_module values(?,?,?)",id,name,minimum));
         db.batchUpdate("""
                 insert into curriculum_course(plan_id,cid,module_name,semester,required_course,prerequisite,substitute,planned_credit)

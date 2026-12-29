@@ -59,7 +59,7 @@ export function percent(earned: number, goal: number) {
 
 export interface Plan {
   id: number; gid: number; edition: number; title: string; state: string; minimum: number
-  limit: number; passMark: number; author: string
+  limit: number; passMark: number; author: string; scale: number; repeatRule: string
 }
 export interface Module { name: string; minimum: number }
 export interface Unit {
@@ -67,6 +67,7 @@ export interface Unit {
   prerequisite?: number | null; substitute?: number | null
 }
 export interface Progress {
+  average:{ gpa:number|null; weighted:number|null;scale:number;repeatRule:string;attempts:number }
   plan: Plan | null; earned: number; inProgress: number; outside: number
   modules: { name: string; required: number; earned: number }[]
   courses: { cid: number; title: string; module: string; semester: number; required: boolean; credit: number

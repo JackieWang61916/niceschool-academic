@@ -10,6 +10,9 @@ public class SelectCourseVo {
     private java.util.List<Meeting> meetings = java.util.List.of();
     public java.util.List<Meeting> getMeetings() { return meetings; }
     public void setMeetings(java.util.List<Meeting> meetings) { this.meetings=meetings; }
+    private boolean examScheduled;
+    public boolean isExamScheduled() { return examScheduled; }
+    public void setExamScheduled(boolean examScheduled) { this.examScheduled=examScheduled; }
     private int waiting;
     public int getWaiting() { return waiting; }
     public void setWaiting(int waiting) { this.waiting=waiting; }

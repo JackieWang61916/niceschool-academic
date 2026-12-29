@@ -113,6 +113,10 @@ public class SchedulePlanner {
         name=name.strip();
         int term = terms.forChange().id();
         if (!enabled) {
+            require(db.queryForObject("""
+                    select count(*) from exam_hall h join exam_session e on e.exam_id=h.exam_id
+                    where e.active=1 and e.ends_at>current_timestamp and h.room=?
+                    """,Integer.class,name)==0,"教室仍有考试安排");
             require(db.queryForObject("select count(*) from academic_slot where term_id=? and room=? and is_del=0",
                     Integer.class,term,name)==0,"教室仍有排课，请先调课。");
         }

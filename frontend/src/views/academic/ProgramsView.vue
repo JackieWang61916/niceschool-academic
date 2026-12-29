@@ -22,7 +22,7 @@ const reason = ref('')
 const courseName = (id?: number | null) => data.value?.courses.find(c => c.id === id)?.name || (id?'课程 #'+id:'—')
 const cohortName = (id: number) => data.value?.cohorts.find(c => c.id === id)?.name || '年级 #'+id
 function blank() {
-  return { title:'', gid:group.value, minimum:3, limit:30, passMark:60,
+  return { title:'', gid:group.value, minimum:3, limit:30, passMark:60, scale:4, repeatRule:'BEST',
     modules:[{ name:'专业必修', minimum:3 }] as Module[],
     units:[{ module:'专业必修', semester:1, required:true }] as Unit[] }
 }
@@ -38,8 +38,8 @@ async function open(plan?: Plan, clone = false) {
     student.value = reason.value = ''
     if (!info) form.value = blank()
     else {
-      const { title, gid, minimum, limit, passMark } = info.plan
-      form.value = { title, gid, minimum, limit, passMark, modules:info.modules, units:info.units }
+      const { title, gid, minimum, limit, passMark, scale, repeatRule } = info.plan
+      form.value = { title, gid, minimum, limit, passMark, scale, repeatRule, modules:info.modules, units:info.units }
     }
     dialog.value = true
   } catch (e) { report(e) }
@@ -108,6 +108,15 @@ async function bind() {
           <el-form-item label="最低毕业学分"><el-input-number v-model="form.minimum" :min="0.01" :max="999" :precision="2" /></el-form-item>
           <el-form-item label="每学期学分上限"><el-input-number v-model="form.limit" :min="0.01" :max="100" :precision="2" /></el-form-item>
           <el-form-item label="及格线"><el-input-number v-model="form.passMark" :min="1" :max="100" :precision="2" /></el-form-item>
+        </div>
+        <div class="ac-form">
+          <el-form-item label="绩点满分"><el-radio-group v-model="form.scale">
+            <el-radio-button :value="4">4 分制</el-radio-button><el-radio-button :value="5">5 分制</el-radio-button>
+          </el-radio-group></el-form-item>
+          <el-form-item label="重复修读的绩点口径"><el-select v-model="form.repeatRule">
+            <el-option value="BEST" label="每门课程取最高分" /><el-option value="ALL" label="计入全部已发布成绩" />
+          </el-select></el-form-item>
+          <p class="ac-wide ac-note">不及格记 0 绩点，及格线记 1 绩点，至 100 分线性递增到满绩。学分只认定一次。</p>
         </div>
         <div class="ac-split"><h2>模块与最低学分</h2>
           <el-button v-if="editing" @click="form.modules.push({name:'模块 '+(form.modules.length+1), minimum:0})">添加模块</el-button></div>

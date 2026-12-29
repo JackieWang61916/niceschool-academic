@@ -16,6 +16,8 @@
         join department d on d.did = c.did
         where s.stuid = #{login} and s.is_del = 0 and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1)
           and not exists (select 1 from stu_exam e where e.scid = sc.scid)
+          and not exists (select 1 from exam_seat x join exam_session e on x.exam_id=e.exam_id
+                          where x.scid=sc.scid and e.active=1)
         <if test="cname != null and cname != ''">
             and c.cname like concat('%', #{cname}, '%')
         </if>

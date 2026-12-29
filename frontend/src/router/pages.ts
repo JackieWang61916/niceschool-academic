@@ -45,6 +45,8 @@ export const pages: Record<string, Page> = {
   '/academy/rounds': { to: '/home/rounds', title: '选课轮次与名额', access: '管理员' },
   '/academy/waitlist': { to: '/home/waitlist', title: '我的候补', access: '学生' },
   '/academy/solver': { to: '/home/solver', title: '智能排课', access: '管理员' },
+  '/academy/exam-office': { to: '/home/exam-office', title: '考务管理', access: '管理员' },
+  '/academy/exam-desk': { to: '/home/exam-desk', title: '我的考试', access: '学生|教师' },
   '/academicReview': { to: '/home/approvals', title: '成绩复核', access: '管理员' },
   '/academicAudit': { to: '/home/audit', title: '操作记录', access: '管理员' },
   '/myTimetable': { to: '/home/timetable', title: '我的课表', access: '教师|学生' },

@@ -15,6 +15,9 @@ const rows = computed(() => data.value?.courses.filter(c => !pending.value || c.
           <strong class="ac-value">{{ data.earned }}<template v-if="data.plan"> / {{ data.plan.minimum }}</template></strong>
           <el-progress v-if="data.plan" :percentage="percent(data.earned,data.plan.minimum)" :stroke-width="7" />
         </div>
+        <div v-if="data.average" class="ac-tile"><span>平均绩点 · {{ data.average.scale }} 分制</span>
+          <strong class="ac-value">{{ data.average.gpa?.toFixed(2) ?? '—' }}</strong>
+          <p class="ac-note">加权均分 {{ data.average.weighted?.toFixed(2) ?? '—' }} · {{ data.average.repeatRule==='BEST'?'按最高分':'全部记录' }}</p></div>
         <div class="ac-tile"><span>当前在修</span><strong class="ac-value">{{ data.inProgress }} 学分</strong>
           <router-link to="/home/timetable">查看本周课表</router-link></div>
         <div class="ac-tile"><span>方案外学分</span><strong class="ac-value">{{ data.outside }}</strong>

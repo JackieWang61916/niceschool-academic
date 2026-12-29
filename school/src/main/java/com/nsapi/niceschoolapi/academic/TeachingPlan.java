@@ -88,6 +88,11 @@ public class TeachingPlan {
                 select count(*) from academic_slot a left join teaching_task q on a.task_id=q.task_id
                 where a.term_id=? and a.is_del=0 and a.room=? and (?=0 or q.capacity>? or q.room_type<>?)
                 """,Integer.class,term,name,room.enabled()?1:0,room.capacity(),kind)==0,"当前排课依赖这间教室，请先调课");
+        require(db.queryForObject("""
+                select count(*) from exam_hall h join exam_session e on e.exam_id=h.exam_id
+                join exam_seat x on x.exam_id=h.exam_id and x.room=h.room
+                where e.active=1 and e.ends_at>current_timestamp and h.room=? and (?=0 or x.seat_no>?)
+                """,Integer.class,name,room.enabled()?1:0,room.capacity())==0,"已发布的考试需要该教室和座位");
         if (db.queryForObject("select count(*) from teaching_room where name=?",Integer.class,name)>0)
             db.update("update teaching_room set capacity=?,room_type=?,campus=?,enabled=? where name=?",
                     room.capacity(),kind,campus,room.enabled()?1:0,name);

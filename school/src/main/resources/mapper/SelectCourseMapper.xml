@@ -6,6 +6,8 @@
    <select id="sel" resultType="SelectCourseVo" parameterType="SelectCourseVo">
        select a.cid,a.cname,a.ccredit,a.cperiod,b.ctname,a.studytype,d.tname,
          coalesce(placed.used,active.cselcount,0) cselcount,coalesce(task.capacity,a.cmaxcount) cmaxcount,g.wname,h.timeinterval,h.schname,
+         exists(select 1 from exam_session ex where ex.tcid=c.tcid and ex.active=1
+              and ex.exam_kind in ('REGULAR','RETAKE')) as exam_scheduled,
          (select count(*) from seat_wait w where w.term_id=c.term_id and w.cid=c.cid
            and w.pool_id=case when c.task_id is null then 0 else c.tcid end and w.live=1) waiting,
          c.tcid,c.wid,c.schid,c.room,c.open_to_all,c.term_id,cl.classname,a.cstate,
@@ -38,6 +40,7 @@
        <if test="!includeClosed or available">and a.cstate=0</if>
        <if test="available">
          and coalesce(placed.used,active.cselcount,0) &lt; coalesce(task.capacity,a.cmaxcount)
+         and not exists (select 1 from exam_session ex where ex.tcid=c.tcid and ex.active=1 and ex.exam_kind in ('REGULAR','RETAKE'))
          and not exists (select 1 from seat_wait q where q.term_id=c.term_id and q.cid=c.cid
                        and q.pool_id=case when c.task_id is null then 0 else c.tcid end and q.live=1)
          and not exists (select 1 from stu_course mine where mine.sid=s.sid and mine.is_del=0
@@ -76,6 +79,8 @@
    </select>
    <select id="hasExam" resultType="boolean">
        select exists (select 1 from stu_exam where scid = #{scid})
+          or exists (select 1 from exam_seat x join exam_session e on x.exam_id=e.exam_id
+                     where x.scid=#{scid} and e.active=1)
    </select>
    <insert id="addCourse">
        insert into stu_course(sid,cid,tcid,term_id,is_del,edition)

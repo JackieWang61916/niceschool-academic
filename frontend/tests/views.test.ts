@@ -17,6 +17,9 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/exams': { term:{id:1,name:'测试学期'},sections:[],sessions:[],rooms:[],reviews:[],teachers:[] },
+  '/api/academic/exams/mine': [],
+  '/api/academic/exams/duties': {duties:[],roster:[]},
   '/api/academic/rounds': { rounds:[],pools:[],term:{id:1,name:'测试学期',enrollment:true},cohorts:[],majors:[] },
   '/api/academic/waitlist': { windows:[],rows:[],block:'',term:{id:1,name:'测试学期'} },
   '/api/academic/programs': { plans:[], cohorts:[], courses:[] },
