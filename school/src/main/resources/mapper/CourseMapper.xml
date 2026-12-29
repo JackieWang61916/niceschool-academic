@@ -5,12 +5,14 @@
 <mapper namespace="com.nsapi.niceschoolapi.mapper.CourseMapper">
     <select id="selCourse" resultType="com.nsapi.niceschoolapi.entity.Course">
         SELECT c.cid, c.cname, c.ccredit, c.cperiod, c.cstate, c.cmaxcount, c.studytype, c.ctid, c.did,
-               coalesce(active.cselcount, 0) as cselcount,
+               coalesce(active.cselcount, 0) as cselcount, coalesce(active.shared_cnt,0) shared_count,
                c.is_del isdel, o.ctname, d.dname
         from course c
         join course_type o on o.ctid=c.ctid
         join department d on d.did=c.did
-        left join (select cid, count(*) as cselcount from stu_course where is_del=0 and term_id=(select term_id from academic_term where is_current=1) group by cid) active
+        left join (select sc.cid,count(*) as cselcount,sum(case when t.task_id is null then 1 else 0 end) shared_cnt
+          from stu_course sc left join tch_course t on t.tcid=sc.tcid where sc.is_del=0
+          and sc.term_id=(select term_id from academic_term where is_current=1) group by sc.cid) active
           on active.cid=c.cid
         <where>
           <if test="cname!=null and cname!=''">and c.cname like concat('%', #{cname}, '%')</if>
@@ -20,12 +22,14 @@
     </select>
     <select id="selCourseAfter" resultType="com.nsapi.niceschoolapi.entity.Course">
         SELECT c.cid, c.cname, c.ccredit, c.cperiod, c.cstate, c.cmaxcount, c.studytype, c.ctid, c.did,
-               coalesce(active.cselcount, 0) as cselcount,
+               coalesce(active.cselcount, 0) as cselcount, coalesce(active.shared_cnt,0) shared_count,
                c.is_del isdel, o.ctname, d.dname
         from course c
         join course_type o on o.ctid=c.ctid
         join department d on d.did=c.did
-        left join (select cid, count(*) as cselcount from stu_course where is_del=0 and term_id=(select term_id from academic_term where is_current=1) group by cid) active
+        left join (select sc.cid,count(*) as cselcount,sum(case when t.task_id is null then 1 else 0 end) shared_cnt
+          from stu_course sc left join tch_course t on t.tcid=sc.tcid where sc.is_del=0
+          and sc.term_id=(select term_id from academic_term where is_current=1) group by sc.cid) active
           on active.cid=c.cid
         <where>
           c.cid &gt; #{afterCid}
@@ -37,7 +41,7 @@
 
     <select id="schedulesForCourses" resultType="com.nsapi.niceschoolapi.entity.Course">
         select distinct tc.cid, tc.wid, tc.schid, w.wname, s.timeinterval, s.schname
-        from tch_course tc join weeks w on w.wid=tc.wid join schedule s on s.schid=tc.schid
+        from academic_slot tc join weeks w on w.wid=tc.wid join schedule s on s.schid=tc.schid
         where tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1) and tc.cid in
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
         order by tc.cid, tc.wid, tc.schid
@@ -61,7 +65,10 @@
     <update id="update" parameterType="com.nsapi.niceschoolapi.entity.Course">
          update course set edition=case when cname &lt;&gt; #{cname} or ccredit &lt;&gt; #{ccredit}
              or cperiod &lt;&gt; #{cperiod} or studytype &lt;&gt; #{studytype} then edition+1 else edition end,
-             cselcount=<include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/>, cname=#{cname},ccredit=#{ccredit},cperiod=#{cperiod},cstate=#{cstate},cmaxcount=#{cmaxcount},studytype=#{studytype},ctid=#{ctid},did=#{did} where cid=#{cid} and <include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/> &lt;= #{cmaxcount}
+             cselcount=<include refid="com.nsapi.niceschoolapi.mapper.SelectCourseMapper.activeCount"/>, cname=#{cname},ccredit=#{ccredit},cperiod=#{cperiod},cstate=#{cstate},cmaxcount=#{cmaxcount},studytype=#{studytype},ctid=#{ctid},did=#{did} where cid=#{cid} and
+            (select count(*) from stu_course sc left join tch_course ts on ts.tcid=sc.tcid
+              where sc.cid=course.cid and ts.task_id is null and sc.is_del=0
+                and sc.term_id=(select term_id from academic_term where is_current=1)) &lt;= #{cmaxcount}
     </update>
     <insert id="archive">
         insert into course_version(cid,edition,title,credit,hours,study_type)

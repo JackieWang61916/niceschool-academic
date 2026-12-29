@@ -63,11 +63,11 @@
     </select>
     <select id="hasConflict" resultType="boolean" flushCache="true" useCache="false">
         select exists (
-            select 1 from tch_class cl join tch_course tc on tc.tcid=cl.tcid
+            select 1 from tch_class cl join academic_slot tc on tc.tcid=cl.tcid
             where cl.classid=#{classid} and cl.is_del=0 and tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1)
               and (tc.cid=#{cid} or (tc.wid=#{wid} and tc.schid=#{schid}))
         ) or exists (
-            select 1 from tch_course tc where (tc.tid=#{tid} or (#{room} is not null and tc.room=#{room})) and tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1)
+            select 1 from academic_slot tc where (tc.tid=#{tid} or (#{room} is not null and tc.room=#{room})) and tc.is_del=0 and tc.term_id=(select term_id from academic_term where is_current=1)
               and tc.wid=#{wid} and tc.schid=#{schid}
         )
     </select>

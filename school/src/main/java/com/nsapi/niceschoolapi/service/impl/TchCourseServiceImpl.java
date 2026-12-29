@@ -93,7 +93,7 @@ public class TchCourseServiceImpl implements TchCourseService {
     public boolean removeAssignment(Integer classAssignmentId) {
         terms.forChange();
         Integer tcid = tchCourseMapper.lockAssignedCourse(classAssignmentId);
-        if (tcid == null || sections.hasStudents(tcid) || tchCourseMapper.removeClassAssignment(classAssignmentId) != 1) {
+        if (tcid == null || sections.managed(tcid) || sections.hasStudents(tcid) || tchCourseMapper.removeClassAssignment(classAssignmentId) != 1) {
             return false;
         }
         tchCourseMapper.retireUnusedAssignment(tcid);

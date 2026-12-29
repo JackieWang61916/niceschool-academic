@@ -3,12 +3,12 @@ import { courseTone } from '../agenda'
 import { computed, onMounted, ref } from 'vue'
 import { getSchedule, type Schedule } from '../api/auth'
 import { weekdays, sameTime, describe, type Block, type Cell } from '../api/planner'
-import type { Slot } from '../api/workspace'
+import { overlapWeeks, weekLabel, type Slot } from '../api/workspace'
 import LoadError from './LoadError.vue'
 
 const props = defineProps<{
   items: Slot[]; periods?: Schedule[]; today?: number; editable?: boolean
-  preview?: Partial<Slot>; blocked?: Block[]; selection?: Partial<Cell>; compact?: boolean
+  preview?: Partial<Slot> & { conflict?:string }; blocked?: Block[]; selection?: Partial<Cell>; compact?: boolean
 }>()
 const emit = defineEmits<{ choose: [target: Cell]; move: [from: Slot, target: Cell] }>()
 const dragging = ref<Slot>()
@@ -29,9 +29,12 @@ const table = computed(() => {
     schid, label, days: weekdays.map((day, i) => {
       const target = { schid, wid: i + 1 }
       const lessons = props.items.filter(s => sameTime(target, s))
-      const preview = sameTime(target, props.preview) && !lessons.some(s => s.tcid === props.preview?.tcid)
+      const preview = (props.preview?.meetings?.length ? props.preview.meetings.some(m => sameTime(target,m)) :
+        sameTime(target, props.preview)) && !lessons.some(s => s.tcid === props.preview?.tcid)
+      const candidate = props.preview?.meetings?.find(m => sameTime(target,m)) || props.preview
+      const clash = candidate && lessons.some(s=>overlapWeeks(s,candidate))
       const reasons = props.blocked?.filter(b => sameTime(target, b)).map(describe).join('，')
-      return { target, lessons, preview, reasons, caption: day + ' ' + label,
+      return { target, lessons, preview, clash, reasons, caption: day + ' ' + label,
         active: sameTime(target, props.selection), today: target.wid === props.today }
     }),
   }))
@@ -56,10 +59,10 @@ function drop(target: Cell) {
                      @dragstart="dragging = item; $event.dataTransfer?.setData('text/plain', item.cname)" @dragend="dragging = undefined"
                      @click="editable && emit('move', item, cell.target)">
             <b>{{ compact ? '已选' : item.cname }}</b>
-            <small v-if="!compact">{{ [item.tname,item.classname,item.room].filter(Boolean).join(' · ') }}</small>
+            <small v-if="!compact">{{ [item.tname,item.classname,item.room,item.taskId?weekLabel(item):''].filter(Boolean).join(' · ') }}</small>
           </component>
-          <div class="lesson ghost" v-if="cell.preview" :class="{ clash: cell.lessons.length }">
-            {{ cell.lessons.length ? '冲突' : '预选' }}{{ compact ? '' : ' · ' + preview?.cname }}
+          <div class="lesson ghost" v-if="cell.preview" :class="{ clash: cell.clash }">
+            {{ cell.clash ? '冲突' : '预选' }}{{ compact ? '' : ' · ' + preview?.cname }}
           </div>
           <button v-if="editable && !cell.lessons.length" class="vacant" :disabled="!!cell.reasons"
                   :aria-label="cell.caption + ' ' + (cell.reasons || '新建排课')" :title="cell.reasons || cell.caption"

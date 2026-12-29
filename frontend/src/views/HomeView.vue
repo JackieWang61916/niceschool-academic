@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { teachingWeek, inWeek } from '../api/workspace'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import {
@@ -83,7 +84,8 @@ async function load() {
   if (!role.value) return
   try {
     const data = await dashboard(role.value)
-    if (current === version) desk.value = data
+    if (current === version) desk.value = { ...data, slots:data.slots?.filter(row =>
+      !row.taskId || inWeek(row,teachingWeek(data.term.start))) }
   } catch (err) {
     if (current === version) problem.value = err instanceof Error ? err.message : '工作台加载失败'
   } finally { if (current === version) loading.value = false }

@@ -33,6 +33,7 @@ public class CourseEnrollmentService {
         if (!courses.canEnroll(cid, true)) return "该课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, cid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (!sections.hasSeat(term.id(),slot,0)) return "该课程已满或未开放";
         if (sections.conflict(term.id(), sid, cid, slot)) return "与已选课程上课时间冲突";
         requireOne(courses.addCourse(sid, cid, slot.tcid(), term.id()));
         courses.refreshSeatCount(cid);
@@ -90,6 +91,7 @@ public class CourseEnrollmentService {
         if (!oldCid.equals(newCid) && !courses.canEnroll(newCid, true)) return "目标课程已满或未开放";
         var slot = sections.resolve(term.id(), sid, newCid, tcid);
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (!sections.hasSeat(term.id(),slot,scid)) return "目标课程已满或未开放";
         if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";
         requireOne(courses.moveCourse(scid, newCid, slot.tcid()));
         courses.refreshSeatCount(oldCid);

@@ -20,6 +20,7 @@ import PageTitle from '../components/PageTitle.vue'
 import ListPager from '../components/ListPager.vue'
 import LoadError from '../components/LoadError.vue'
 
+import { meetingLabel } from '../api/workspace'
 const path = useRoute().path
 const enrolling = path === '/home/enroll'
 const dropping = path === '/home/drop'
@@ -41,7 +42,7 @@ const desk = ref<Desk>()
 const preview = ref<Course>()
 const expanded = ref(false)
 const closed = computed(() => !admin && !desk.value?.term.enrollment)
-const credits = computed(() => Number((desk.value?.slots || []).reduce((sum, slot) => sum + Number(slot.ccredit || 0), 0).toFixed(2)))
+const credits = computed(() => desk.value?.stats.credits ?? 0)
 function showPreview(row: Course) {
   if (enrolling) preview.value = row
 }
@@ -59,7 +60,7 @@ rememberFilters({ page, limit, filters, applied, hidden, layout })
 function state(row: Course) {
   const assigned = enrolling && desk.value?.slots?.find(slot => slot.cid === row.cid)
   if (assigned && assigned.tcid !== row.tcid) return '已选其他班'
-  return courseState(row, selected.value, !admin)
+  return courseState(admin ? {...row,cselcount:row.sharedCount ?? row.cselcount} : row, selected.value, !admin)
 }
 const stateType = (value: string) => {
   if (value === '已满' || value === '时间冲突') return 'warning'
@@ -81,8 +82,8 @@ async function loadOptions() {
 onMounted(loadOptions)
 
 function displayRow(row: Course) {
-  return { ...row, ctname: row.ctname + ' · ' + row.studytype, capacity: row.cselcount + ' / ' + row.cmaxcount,
-    schedule: row.wname ? row.wname + ' ' + row.schname : '未排课', state: state(row) }
+  return { ...row, ctname: row.ctname + ' · ' + row.studytype, capacity: (row.sharedCount ?? row.cselcount) + ' / ' + row.cmaxcount,
+    schedule: meetingLabel(row), state: state(row) }
 }
 function filter(reset = false) {
   if (reset) filters.value = { cname: '', ctname: '' }
@@ -91,7 +92,7 @@ function filter(reset = false) {
 }
 function edit(row?: Course) {
   draft.value = courseDraft(row)
-  occupied.value = row?.cselcount ?? 0
+  occupied.value = row?.sharedCount ?? row?.cselcount ?? 0
   dialog.value = true
 }
 async function save() {
@@ -113,7 +114,7 @@ async function save() {
 }
 async function act(row: Course) {
   const action = enrolling ? '选择' : dropping ? '退选' : row.isdel === 1 ? '恢复' : '删除'
-  const details = enrolling ? [row.tname, row.wname, row.schname, row.room].filter(Boolean).join(' · ') : ''
+  const details = enrolling ? [row.tname, meetingLabel(row)].filter(Boolean).join(' · ') : ''
   if (closed.value || busy.value || !await confirmAction('确定' + action + '《' + row.cname + '》' + details + '吗？')) return
   busy.value = true
   try {
@@ -183,17 +184,19 @@ async function act(row: Course) {
         <el-table-column v-if="!enrolling && !hidden.includes('cperiod')" prop="cperiod" label="学时" width="78" />
         <el-table-column v-if="!dropping && !hidden.includes('schedule')" label="上课时间" min-width="146">
           <template #default="{ row }">
-            <div v-for="(day, i) in row.wname?.split('、')" :key="i">{{ day }} {{ row.schname?.split('、')[i] }}</div>
-            <small v-if="row.room">{{ row.room }}</small>
+            <div v-if="row.meetings?.length">{{ meetingLabel(row as Course) }}</div>
+            <div v-for="(day, i) in row.meetings?.length ? [] : row.wname?.split('、')" :key="i">{{ day }} {{ row.schname?.split('、')[i] }}</div>
+            <small v-if="row.room && !row.meetings?.length">{{ row.room }}</small>
             <small v-if="row.conflict" class="conflict">与《{{ row.conflict }}》冲突</small>
             <span v-if="!row.wname" class="muted">未排课</span>
           </template>
         </el-table-column>
         <el-table-column v-if="!hidden.includes('capacity')" prop="cselcount" sortable label="已选 / 容量" min-width="135">
           <template #default="{row}">
-            {{ row.cselcount }} / {{ row.cmaxcount }}
+            {{ row.sharedCount ?? row.cselcount }} / {{ row.cmaxcount }}
+            <small v-if="admin && row.sharedCount != null && row.sharedCount !== row.cselcount">共享名额 · 全部已选 {{ row.cselcount }}</small>
             <el-progress :show-text="false" :stroke-width="5"
-                         :percentage="row.cmaxcount ? Math.min(100, Math.round(row.cselcount * 100 / row.cmaxcount)) : 0" />
+                         :percentage="row.cmaxcount ? Math.min(100, Math.round((row.sharedCount ?? row.cselcount) * 100 / row.cmaxcount)) : 0" />
           </template>
         </el-table-column>
         <el-table-column v-if="!dropping && !hidden.includes('state')" prop="cstate" sortable label="状态" width="126">
@@ -217,12 +220,12 @@ async function act(row: Course) {
     <aside v-if="!admin && !issue" class="card selection-summary">
       <div class="actions">
         <b>已选 {{ selected.length }} 门课</b>
-        <span v-if="desk">已排 {{ credits }} 学分{{ desk.stats.unassigned ? ' · 待排 ' + desk.stats.unassigned + ' 门' : '' }}</span>
+        <span v-if="desk">已选 {{ credits }} 学分{{ desk.stats.unassigned ? ' · 待排 ' + desk.stats.unassigned + ' 门' : '' }}</span>
         <el-button link type="primary" @click="expanded = !expanded">{{ expanded ? '收起课表' : '展开课表' }}</el-button>
         <el-button link type="primary" :disabled="busy" @click="loadOptions(); load()">刷新</el-button>
       </div>
       <span v-if="preview" :class="{ conflict: preview.conflict }">
-        {{ preview.cname }} · {{ preview.wname }} {{ preview.schname }} · {{ preview.conflict ? '与《' + preview.conflict + '》冲突' : state(preview) }}
+        {{ preview.cname }} · {{ meetingLabel(preview) }} · {{ preview.conflict ? '与《' + preview.conflict + '》冲突' : state(preview) }}
       </span>
       <WeekGrid v-if="expanded" compact :items="desk?.slots || []" :today="desk?.today" :preview="preview" />
     </aside>
@@ -248,7 +251,7 @@ async function act(row: Course) {
         <el-form-item label="课程状态">
           <el-radio-group v-model="draft.cstate"><el-radio :value="0">正常</el-radio><el-radio :value="1">暂停</el-radio></el-radio-group>
         </el-form-item>
-        <el-form-item label="最大人数" required><el-input-number v-model="draft.cmaxcount" :min="0" :max="2147483647" :precision="0" /></el-form-item>
+        <el-form-item label="共享名额上限" required><el-input-number v-model="draft.cmaxcount" :min="0" :max="2147483647" :precision="0" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button :disabled="busy" @click="cancelDialog">取消</el-button>

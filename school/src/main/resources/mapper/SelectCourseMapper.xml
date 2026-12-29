@@ -5,13 +5,13 @@
    <!-- 查询开设课程 -->
    <select id="sel" resultType="SelectCourseVo" parameterType="SelectCourseVo">
        select a.cid,a.cname,a.ccredit,a.cperiod,b.ctname,a.studytype,d.tname,
-         coalesce(active.cselcount,0) cselcount,a.cmaxcount,g.wname,h.timeinterval,h.schname,
+         coalesce(placed.used,active.cselcount,0) cselcount,coalesce(task.capacity,a.cmaxcount) cmaxcount,g.wname,h.timeinterval,h.schname,
          c.tcid,c.wid,c.schid,c.room,c.open_to_all,c.term_id,cl.classname,a.cstate,
          (select min(old.cname) from stu_course mine
-           join tch_course other on other.tcid=mine.tcid and other.term_id=mine.term_id and other.is_del=0
+           join overlapping_sections other on other.left_section=mine.tcid and other.term_id=mine.term_id
            join course old on old.cid=mine.cid
            where mine.sid=s.sid and mine.is_del=0 and mine.term_id=c.term_id and mine.cid&lt;&gt;a.cid
-             and other.wid=c.wid and other.schid=c.schid) conflict
+             and other.right_section=c.tcid) conflict
        from course a
        join course_type b on a.ctid=b.ctid
        join tch_course c on a.cid=c.cid and c.term_id=(select term_id from academic_term where is_current=1)
@@ -23,17 +23,22 @@
        join (select tcid,tid,min(classid) classid from tch_class where is_del=0 group by tcid,tid) slot
          on slot.tcid=c.tcid and slot.tid=c.tid
        join classinfo cl on cl.classid=slot.classid
-       left join (select cid,count(*) cselcount from stu_course where is_del=0 and term_id=(select term_id from academic_term where is_current=1) group by cid) active on active.cid=a.cid
+       left join teaching_task task on task.task_id=c.task_id
+       left join (select sc.tcid,count(*) used from stu_course sc where sc.is_del=0
+                  and sc.term_id=(select term_id from academic_term where is_current=1) group by sc.tcid)
+                  placed on c.task_id is not null and placed.tcid=c.tcid
+       left join (select sc.cid,count(*) cselcount from stu_course sc left join tch_course ts on sc.tcid=ts.tcid
+                  where ts.task_id is null and sc.is_del=0 and sc.term_id=(select term_id from academic_term where is_current=1)
+                  group by sc.cid) active on active.cid=a.cid and c.task_id is null
        where a.is_del=0 and c.is_del=0 and d.is_del=0 and d.tchstate=0
          and (c.open_to_all=1 or exists(select 1 from tch_class own where own.tcid=c.tcid
                   and own.tid=c.tid and own.is_del=0 and own.classid=s.classid))
        <if test="!includeClosed or available">and a.cstate=0</if>
        <if test="available">
-         and coalesce(active.cselcount,0) &lt; a.cmaxcount
-         and not exists (select 1 from stu_course mine left join tch_course other
-                         on other.tcid=mine.tcid and other.term_id=mine.term_id and other.is_del=0
-                         where mine.sid=s.sid and mine.is_del=0 and mine.term_id=c.term_id and
-                         (mine.cid=a.cid or (other.wid=c.wid and other.schid=c.schid)))
+         and coalesce(placed.used,active.cselcount,0) &lt; coalesce(task.capacity,a.cmaxcount)
+         and not exists (select 1 from stu_course mine where mine.sid=s.sid and mine.is_del=0
+                        and mine.term_id=c.term_id and (mine.cid=a.cid or exists (
+                          select 1 from overlapping_sections x where x.left_section=mine.tcid and x.right_section=c.tcid)))
          and exists (select 1 from academic_term where is_current=1 and enrollment_open=1 and (starts_on is null or starts_on&lt;=current_date) and (ends_on is null or ends_on&gt;=current_date))
        </if>
        <if test="cname != null and cname != ''">and a.cname like concat('%', #{cname}, '%')</if>
@@ -85,7 +90,7 @@
    <select id="canEnroll" flushCache="true" useCache="false" resultType="boolean">
        select exists (
            select 1 from course where cid = #{cid} and cstate = 0 and is_del = 0
-             and <include refid="activeCount"/> &lt; cmaxcount
+
            <if test="requireTeacher">
              and exists (select 1 from tch_course tc join teacher t on t.tid = tc.tid
                          where tc.cid = #{cid} and tc.term_id=(select term_id from academic_term where is_current=1) and tc.is_del = 0 and t.is_del = 0 and t.tchstate = 0)

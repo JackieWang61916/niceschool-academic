@@ -1,7 +1,7 @@
 import { get, list, postText, type Fields } from './http'
 
 export interface Course {
-  scid?: number
+  scid?: number; sharedCount?: number; meetings?: import('./workspace').Meeting[]
   cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
   cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
   tcid?: number; wid?: number; schid?: number; classname?: string; conflict?: string; room?: string; openToAll?: boolean

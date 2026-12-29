@@ -47,7 +47,7 @@
           and c.did = #{did}
           and c.cstate = 0
           and c.is_del = 0
-          and (select count(*) from stu_course sc where sc.cid = c.cid and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1)) &lt; c.cmaxcount
+          and (select count(*) from stu_course sc left join tch_course tc on tc.tcid=sc.tcid where sc.cid = c.cid and tc.task_id is null and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1)) &lt; c.cmaxcount
         order by c.cid
     </insert>
     <update id="selecteClassinfo" parameterType="int">

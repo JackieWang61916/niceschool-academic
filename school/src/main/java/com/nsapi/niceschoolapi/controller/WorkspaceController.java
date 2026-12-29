@@ -58,11 +58,12 @@ public class WorkspaceController {
     private void student(Map<String,Object> out, int term, String login) {
         out.put("slots", schedule.forStudent(term, login));
         out.put("stats", db.queryForMap("""
-                select count(*) courses,coalesce(sum(c.ccredit),0) credits,
+                select count(*) courses,coalesce(sum(coalesce(v.credit,c.ccredit)),0) credits,
                    count(distinct case when t.tid is not null and er.erid is null then t.tid end) pending,
                    count(case when tc.tcid is null then 1 end) unassigned
                 from student s join stu_course sc on sc.sid=s.sid and sc.is_del=0
-                join course c on c.cid=sc.cid left join tch_course tc on tc.tcid=sc.tcid and tc.is_del=0
+                join course c on c.cid=sc.cid left join course_version v on v.cid=sc.cid and v.edition=sc.edition
+                left join tch_course tc on tc.tcid=sc.tcid and tc.is_del=0
                 left join teacher t on t.tid=tc.tid and t.is_del=0 and t.tchstate=0
                 left join evaluate_record er on er.stuid=s.stuid and er.tchid=t.tchid and er.is_del=0 and er.term_id=sc.term_id
                 where s.stuid=? and s.is_del=0 and sc.term_id=?
@@ -117,17 +118,20 @@ public class WorkspaceController {
                      where sc.term_id=? and sc.is_del=0 and tc.tcid is null) unassigned
                 """,term));
         out.put("issues", db.queryForList("""
-                select c.cid, c.cname, case when coalesce(s.taken,0)>c.cmaxcount then '容量不足'
+                select c.cid, c.cname, case when coalesce(s.shared_cnt,0)>c.cmaxcount then '容量不足'
                     when coalesce(s.taken,0)<>c.cselcount then '人数不一致' else '待排课' end reason
-                from course c left join (select cid,count(*) taken from stu_course where term_id=? and is_del=0 group by cid) s on s.cid=c.cid
-                where c.is_del=0 and (coalesce(s.taken,0)>c.cmaxcount or coalesce(s.taken,0)<>c.cselcount
+                from course c left join (select sc.cid,count(*) taken,
+                    sum(case when t.task_id is null then 1 else 0 end) shared_cnt from stu_course sc
+                    left join tch_course t on t.tcid=sc.tcid where sc.term_id=? and sc.is_del=0 group by sc.cid) s on s.cid=c.cid
+                where c.is_del=0 and (coalesce(s.shared_cnt,0)>c.cmaxcount or coalesce(s.taken,0)<>c.cselcount
                   or (c.cstate=0 and not exists(select 1 from tch_course tc join teacher t on t.tid=tc.tid
                     where tc.cid=c.cid and tc.is_del=0 and tc.term_id=? and t.is_del=0 and t.tchstate=0)))
                 order by c.cid limit 50
                 """,term,term));
         out.put("conflicts", db.queryForList("""
-                select distinct a.tid,a.tcid,ta.tname,ca.cname,w.wname,z.schname from tch_course a
-                join tch_course b on a.term_id=b.term_id and a.tcid<b.tcid and b.is_del=0 and a.wid=b.wid and a.schid=b.schid
+                select distinct a.tid,a.tcid,ta.tname,ca.cname,w.wname,z.schname from overlapping_sections xref
+                join academic_slot a on xref.left_section=a.tcid and a.wid=xref.wid and a.schid=xref.schid
+                join academic_slot b on xref.right_section=b.tcid and b.wid=xref.wid and b.schid=xref.schid and a.tcid<b.tcid
                 join teacher ta on ta.tid=a.tid join course ca on ca.cid=a.cid
                 join weeks w on w.wid=a.wid join schedule z on z.schid=a.schid
                 where a.is_del=0 and a.term_id=? and (a.tid=b.tid or (a.room is not null and a.room=b.room)

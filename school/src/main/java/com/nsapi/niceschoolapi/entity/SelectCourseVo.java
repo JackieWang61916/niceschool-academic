@@ -6,6 +6,10 @@ import java.math.BigDecimal;
  * 课程表，课程类型表，教师授课表，教师表，星期表，作息时间表,学生表
  */
 public class SelectCourseVo {
+    public record Meeting(int wid,int schid,String room,int firstWeek,int lastWeek,int parity) {}
+    private java.util.List<Meeting> meetings = java.util.List.of();
+    public java.util.List<Meeting> getMeetings() { return meetings; }
+    public void setMeetings(java.util.List<Meeting> meetings) { this.meetings=meetings; }
     private Integer tcid;
     private Integer wid;
     private Integer schid;

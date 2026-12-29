@@ -30,11 +30,29 @@ public class SectionService {
 
     public boolean conflict(int term, int sid, int excludedCourse, Slot candidate) {
         return db.queryForObject("""
-                select exists(select 1 from stu_course sc join tch_course tc on tc.tcid=sc.tcid
-                  and tc.term_id=sc.term_id and tc.is_del=0
-                  where sc.term_id=? and sc.sid=? and sc.is_del=0 and sc.cid<>?
-                    and tc.wid=? and tc.schid=?)
-                """, Boolean.class, term, sid, excludedCourse, candidate.day(), candidate.period());
+                select exists(select 1 from stu_course sc join overlapping_sections o
+                  on o.term_id=sc.term_id and o.left_section=sc.tcid and o.right_section=?
+                  where sc.term_id=? and sc.sid=? and sc.is_del=0 and sc.cid<>?)
+                """, Boolean.class, candidate.tcid(),term,sid,excludedCourse);
+    }
+
+    public boolean managed(int tcid) {
+        return db.queryForObject("select task_id is not null from tch_course where tcid=?",Boolean.class,tcid);
+    }
+
+    // The caller holds the course lock. Legacy sections draw from one shared pool.
+    public boolean hasSeat(int term,Slot slot,int exceptScid) {
+        return db.queryForObject("""
+                select case when target.task_id is null then
+                    (select count(*) from stu_course s left join tch_course t on s.tcid=t.tcid
+                     where s.cid=target.cid and s.term_id=? and s.is_del=0 and s.scid<>? and t.task_id is null)
+                    < c.cmaxcount
+                  else
+                    (select count(*) from stu_course s where s.tcid=target.tcid and s.term_id=? and s.is_del=0 and s.scid<>?)
+                    < q.capacity end
+                from tch_course target join course c on c.cid=target.cid
+                left join teaching_task q on q.task_id=target.task_id where target.tcid=?
+                """,Boolean.class,term,exceptScid,term,exceptScid,slot.tcid());
     }
 
     /** Pre-enrolled required subjects may precede scheduling. Bind only a unique, non-conflicting class. */
@@ -48,7 +66,7 @@ public class SectionService {
             int sid = ((Number) row.get("sid")).intValue();
             int cid = ((Number) row.get("cid")).intValue();
             Slot match = resolve(term, sid, cid, null);
-            if (match != null && match.ownClass() && !conflict(term, sid, cid, match)) {
+            if (match != null && match.ownClass() && hasSeat(term,match,((Number)row.get("scid")).intValue()) && !conflict(term, sid, cid, match)) {
                 db.update("update stu_course set tcid=? where scid=? and tcid is null and is_del=0",
                         match.tcid(), row.get("scid"));
             }

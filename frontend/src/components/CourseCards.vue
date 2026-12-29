@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetingLabel } from '../api/workspace'
 import { IconBook2, IconCalendarEvent } from '../icons'
 import { courseTone } from '../agenda'
 import type { Course } from '../api/courses'
@@ -35,7 +36,7 @@ defineEmits<{ preview:[row:Course]; choose:[row:Course] }>()
         <div v-if="dropping && !hidden.includes('dname')">{{ course.dname }}</div>
         <div v-if="!dropping && !hidden.includes('schedule')" class="time">
           <IconCalendarEvent :size="16" aria-hidden="true" />
-          {{ [course.wname, course.schname, course.room].filter(Boolean).join(' · ') || '未排课' }}
+          {{ meetingLabel(course) }}
         </div>
         <div v-if="course.conflict" class="conflict">与《{{ course.conflict }}》冲突</div>
         <div class="credits">

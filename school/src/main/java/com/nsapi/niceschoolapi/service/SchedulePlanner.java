@@ -34,7 +34,7 @@ public class SchedulePlanner {
                   case when tc.tid=? then '教师已有课' when cl.classid=? then '班级已有课'
                        when tc.room=? then '教室已占用' else '已选学生有课' end reason,
                   c.cname,t.tname,ci.classname
-                from tch_course tc join tch_class cl on tc.tcid=cl.tcid and cl.is_del=0
+                from academic_slot tc join tch_class cl on tc.tcid=cl.tcid and cl.is_del=0
                 join classinfo ci on ci.classid=cl.classid join teacher t on t.tid=tc.tid
                 join course c on c.cid=tc.cid
                 where tc.term_id=? and tc.is_del=0 and tc.tcid<>? and
@@ -49,6 +49,8 @@ public class SchedulePlanner {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void move(Move move) {
         int term = terms.forChange().id();
+        require(db.queryForObject("select count(*) from tch_course where tcid=? and task_id is not null",
+                Integer.class,move.tcid())==0,"多时段教学班请在教学计划中整体调整");
         var source = db.queryForList("""
                 select tc.tid,cl.classid from tch_course tc join tch_class cl on tc.tcid=cl.tcid
                 where tc.tcid=? and tc.is_del=0 and cl.is_del=0 and tc.term_id=? and tc.wid=? and tc.schid=? for update
@@ -82,7 +84,7 @@ public class SchedulePlanner {
         int count = 0;
         for (Integer section : new LinkedHashSet<>(batch.sections())) {
             List<TchCourseVO> sources = db.query("""
-                    select tid,cid,wid,schid,room from tch_course where tcid=? and is_del=0 and term_id=?
+                    select tid,cid,wid,schid,room from tch_course where tcid=? and is_del=0 and task_id is null and term_id=?
                     """, (r,i) -> {
                 var assignment = new TchCourseVO();
                 assignment.setTid(r.getInt("tid"));
@@ -111,7 +113,7 @@ public class SchedulePlanner {
         name=name.strip();
         int term = terms.forChange().id();
         if (!enabled) {
-            require(db.queryForObject("select count(*) from tch_course where term_id=? and room=? and is_del=0",
+            require(db.queryForObject("select count(*) from academic_slot where term_id=? and room=? and is_del=0",
                     Integer.class,term,name)==0,"教室仍有排课，请先调课。");
         }
         if (db.queryForObject("select count(*) from teaching_room where name=?", Integer.class, name)==0) {

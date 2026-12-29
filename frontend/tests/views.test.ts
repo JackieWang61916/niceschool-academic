@@ -17,6 +17,9 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/programs': { plans:[], cohorts:[], courses:[] },
+  '/api/academic/progress': { plan:null, earned:0, inProgress:0, outside:0, modules:[], courses:[], gaps:['未分配'], eligible:false },
+  '/api/academic/sections': { tasks:[], rooms:[], term:{id:1,name:'测试学期'}, busy:[], teachers:[], courses:[], groups:[] },
   '/api/workspace': { term: { id: 1, name: '当前学期', enrollment: true, grading: true, survey: true }, today: 3, stats: {}, slots: [] },
   '/api/planner/rooms': [],
   '/api/planner/occupied': [],

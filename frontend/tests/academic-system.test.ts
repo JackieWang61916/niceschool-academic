@@ -19,3 +19,16 @@ it('separates student progress from catalog approval',()=>{
   expect(allowed(pages['/academy/progress']!,user('学生'))).toBe(true)
   expect(allowed(pages['/academy/progress']!,user('教师'))).toBe(false)
 })
+
+import { teachingWeek, inWeek, meetingLabel, overlapWeeks } from '../src/api/workspace'
+it('matches odd/even weeks and counts adjacent meetings once per day',()=>{
+  expect(teachingWeek('2026-09-01', new Date('2026-09-06T18:00:00Z'))).toBe(2)
+  const first = { wid:1, schid:2, room:'A', firstWeek:1, lastWeek:16, parity:1 }
+  expect(inWeek(first,1)).toBe(true)
+  expect(inWeek(first,2)).toBe(false)
+  expect(inWeek(first,17)).toBe(false)
+  expect(overlapWeeks(first,{parity:2})).toBe(false)
+  expect(overlapWeeks(first,{firstWeek:16})).toBe(false)
+  expect(overlapWeeks(first,{firstWeek:15})).toBe(true)
+  expect(meetingLabel({meetings:[first,{...first,schid:3}]})).toContain('周一 第2–3节 A')
+})

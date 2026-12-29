@@ -4,11 +4,14 @@
 
 <mapper namespace="com.nsapi.niceschoolapi.mapper.DropCourseMapper">
     <select id="seledCourse" resultType="com.nsapi.niceschoolapi.entity.Course">
-        select distinct sc.scid, c.cid, c.cname, c.ccredit, c.cperiod, c.studytype, c.cmaxcount, o.ctname, d.dname,
-               (select count(*) from stu_course active where active.cid = c.cid and active.is_del = 0 and active.term_id=(select term_id from academic_term where is_current=1)) as cselcount
+        select distinct sc.scid, c.cid, coalesce(v.title,c.cname) cname, coalesce(v.credit,c.ccredit) ccredit, c.cperiod, c.studytype, coalesce(q.capacity,c.cmaxcount) cmaxcount, o.ctname, d.dname,
+               (select count(*) from stu_course active left join tch_course tt on active.tcid=tt.tcid where active.cid = c.cid and ((q.task_id is null and tt.task_id is null) or active.tcid=sc.tcid) and active.is_del = 0 and active.term_id=(select term_id from academic_term where is_current=1)) as cselcount
         from stu_course sc
         join student s on s.sid = sc.sid
         join course c on c.cid = sc.cid
+        left join course_version v on v.cid=sc.cid and v.edition=sc.edition
+        left join tch_course tc on tc.tcid=sc.tcid
+        left join teaching_task q on tc.task_id=q.task_id
         join course_type o on o.ctid = c.ctid
         join department d on d.did = c.did
         where s.stuid = #{login} and s.is_del = 0 and sc.is_del = 0 and sc.term_id=(select term_id from academic_term where is_current=1)

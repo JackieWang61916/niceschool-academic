@@ -12,6 +12,9 @@ public class Course {
     private BigDecimal ccredit;
     private BigDecimal cperiod;
     private Integer cstate;
+    private Integer sharedCount;
+    public Integer getSharedCount() { return sharedCount; }
+    public void setSharedCount(Integer sharedCount) { this.sharedCount=sharedCount; }
     private Integer cselcount;
     private Integer cmaxcount;
     private Integer ctid;
