@@ -114,3 +114,4 @@
   .login-page .public-tools { top:10px; right:10px; }
   .login-page:has(.public-tools) { padding-top:62px; }
 }
+@media (max-width: 740px) { .desk-heading.single .desk-assistant { display:none; } }

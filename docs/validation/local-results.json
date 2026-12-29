@@ -1,0 +1,634 @@
+{
+  "surefire": {
+    "unit": {
+      "AppraiseServiceTest": 5,
+      "AvatarUploadTest": 3,
+      "BusinessAccessTests": 14,
+      "CourseScheduleTest": 7,
+      "CurriculumTest": 2,
+      "GradePublicationTest": 4,
+      "LocalGuideWriterTest": 1,
+      "LoginFlowTest": 3,
+      "LoginSecurityTest": 1,
+      "NiceschoolapiApplicationTests": 5,
+      "PageDataTest": 1,
+      "PasswordStorageTest": 2,
+      "PerformanceMetricsTest": 1,
+      "RequestOriginTest": 2,
+      "SubjectiveEvaluationTest": 3,
+      "SystemRoleProtectionTest": 5,
+      "UserControllerSecurityTest": 11,
+      "VuePortalTest": 4
+    },
+    "integration": {
+      "AdvisorIT": 2,
+      "AffairsIT": 4,
+      "CampusHttpIT": 1,
+      "DegreeIT": 2,
+      "ExamOfficeIT": 2,
+      "MigrationIT": 1,
+      "MySqlSeatRaceIT": 2,
+      "MySqlWorkflowIT": 2,
+      "RegistrationIT": 3,
+      "SolverIT": 2,
+      "TeachingPlanIT": 2
+    }
+  },
+  "browser": {
+    "widths": [
+      390,
+      414,
+      1024,
+      1280,
+      1440
+    ],
+    "pages": {
+      "admin": [
+        "approvals",
+        "assistant",
+        "courses",
+        "exam-office",
+        "grades",
+        "graduation",
+        "home",
+        "insights",
+        "organization",
+        "programs",
+        "requests",
+        "rounds",
+        "scheduling",
+        "sections",
+        "solver",
+        "students",
+        "teachers"
+      ],
+      "public": [
+        "login"
+      ],
+      "student": [
+        "assistant",
+        "enroll",
+        "evaluations",
+        "exam-desk",
+        "grades",
+        "home",
+        "insights",
+        "progress",
+        "requests",
+        "timetable",
+        "waitlist"
+      ],
+      "teacher": [
+        "assistant",
+        "exam-desk",
+        "grade-entry",
+        "home",
+        "insights",
+        "requests",
+        "timetable"
+      ]
+    },
+    "checks": 180,
+    "errors": []
+  },
+  "load": [
+    {
+      "run": "cold-a",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 258.88,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 489.14,
+        "p(95)": 2539.91,
+        "p(99)": 4177.73,
+        "max": 6017.48
+      },
+      "write_ms": {
+        "med": 1141.67,
+        "p(95)": 1736.15,
+        "p(99)": 1861.9,
+        "max": 1899.59
+      },
+      "retry_ms": {
+        "med": 704.02,
+        "p(95)": 1386.34,
+        "p(99)": 1799.68,
+        "max": 2268.53
+      },
+      "read_ms": {
+        "med": 397.88,
+        "p(95)": 2788.83,
+        "p(99)": 4322.19,
+        "max": 6017.48
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "cold-a",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 401.64,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 298.91,
+        "p(95)": 1099.97,
+        "p(99)": 2052.67,
+        "max": 2221.67
+      },
+      "write_ms": {
+        "med": 299.36,
+        "p(95)": 2111.75,
+        "p(99)": 2206.61,
+        "max": 2221.67
+      },
+      "retry_ms": {
+        "med": 270.17,
+        "p(95)": 1368.54,
+        "p(99)": 2056.16,
+        "max": 2157.19
+      },
+      "read_ms": {
+        "med": 301.08,
+        "p(95)": 871.41,
+        "p(99)": 1180.29,
+        "max": 1769.26
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "cold-b",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 259.78,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 816.83,
+        "p(95)": 1912.83,
+        "p(99)": 2386.69,
+        "max": 3195.31
+      },
+      "write_ms": {
+        "med": 1192.02,
+        "p(95)": 1822.7,
+        "p(99)": 1869.0,
+        "max": 1895.51
+      },
+      "retry_ms": {
+        "med": 656.08,
+        "p(95)": 1602.23,
+        "p(99)": 2171.96,
+        "max": 2519.8
+      },
+      "read_ms": {
+        "med": 790.25,
+        "p(95)": 1993.82,
+        "p(99)": 2431.49,
+        "max": 3195.31
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "cold-b",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 372.68,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 478.8,
+        "p(95)": 1327.72,
+        "p(99)": 1902.26,
+        "max": 2939.77
+      },
+      "write_ms": {
+        "med": 351.89,
+        "p(95)": 976.6,
+        "p(99)": 1488.93,
+        "max": 1805.29
+      },
+      "retry_ms": {
+        "med": 384.73,
+        "p(95)": 1149.81,
+        "p(99)": 1714.44,
+        "max": 2062.65
+      },
+      "read_ms": {
+        "med": 510.61,
+        "p(95)": 1371.23,
+        "p(99)": 1923.24,
+        "max": 2939.77
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "preconnected",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2816,
+      "requestsPerSecond": 181.42,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 584.94,
+        "p(95)": 1775.17,
+        "p(99)": 2223.0,
+        "max": 2810.91
+      },
+      "write_ms": {
+        "med": 1059.13,
+        "p(95)": 1564.53,
+        "p(99)": 1687.66,
+        "max": 1704.41
+      },
+      "retry_ms": {
+        "med": 512.31,
+        "p(95)": 1398.81,
+        "p(99)": 1948.0,
+        "max": 2343.12
+      },
+      "read_ms": {
+        "med": 618.05,
+        "p(95)": 1875.1,
+        "p(99)": 2243.07,
+        "max": 2810.91
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "preconnected",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2816,
+      "requestsPerSecond": 217.1,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 416.27,
+        "p(95)": 1078.42,
+        "p(99)": 1395.12,
+        "max": 1682.77
+      },
+      "write_ms": {
+        "med": 328.57,
+        "p(95)": 1059.03,
+        "p(99)": 1397.6,
+        "max": 1437.32
+      },
+      "retry_ms": {
+        "med": 276.92,
+        "p(95)": 997.33,
+        "p(99)": 1348.38,
+        "max": 1445.08
+      },
+      "read_ms": {
+        "med": 478.35,
+        "p(95)": 1100.1,
+        "p(99)": 1401.15,
+        "max": 1682.77
+      },
+      "k6Processors": "host"
+    },
+    {
+      "run": "confirmation",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 310.9,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 726.87,
+        "p(95)": 1438.51,
+        "p(99)": 1776.92,
+        "max": 2575.12
+      },
+      "write_ms": {
+        "med": 1042.21,
+        "p(95)": 1736.56,
+        "p(99)": 2174.47,
+        "max": 2575.12
+      },
+      "retry_ms": {
+        "med": 761.16,
+        "p(95)": 1494.83,
+        "p(99)": 1863.59,
+        "max": 2299.96
+      },
+      "read_ms": {
+        "med": 661.75,
+        "p(95)": 1385.04,
+        "p(99)": 1681.34,
+        "max": 2281.87
+      },
+      "server": {
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024,
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 153
+      }
+    },
+    {
+      "run": "confirmation",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 395.26,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 497.27,
+        "p(95)": 1144.95,
+        "p(99)": 1468.54,
+        "max": 2342.97
+      },
+      "write_ms": {
+        "med": 329.49,
+        "p(95)": 1127.49,
+        "p(99)": 1497.8,
+        "max": 2342.97
+      },
+      "retry_ms": {
+        "med": 376.07,
+        "p(95)": 1095.03,
+        "p(99)": 1347.29,
+        "max": 1915.92
+      },
+      "read_ms": {
+        "med": 530.6,
+        "p(95)": 1160.48,
+        "p(99)": 1460.9,
+        "max": 2071.37
+      },
+      "server": {
+        "javaProcessors": 4,
+        "k6Processors": 4,
+        "sampleMs": 10,
+        "backlog": 1024,
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 148
+      }
+    },
+    {
+      "run": "release",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 294.61,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 730.57,
+        "p(95)": 1525.7,
+        "p(99)": 1892.32,
+        "max": 3335.85
+      },
+      "write_ms": {
+        "med": 1170.79,
+        "p(95)": 1865.83,
+        "p(99)": 2303.74,
+        "max": 2518.19
+      },
+      "retry_ms": {
+        "med": 801.1,
+        "p(95)": 1654.41,
+        "p(99)": 1930.65,
+        "max": 2192.86
+      },
+      "read_ms": {
+        "med": 657.79,
+        "p(95)": 1401.89,
+        "p(99)": 1796.3,
+        "max": 3335.85
+      },
+      "server": {
+        "sampleMs": 10,
+        "backlog": 1024,
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 154,
+        "javaProcessors": 4,
+        "k6Processors": 4
+      }
+    },
+    {
+      "run": "release",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 387.64,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 519.51,
+        "p(95)": 1170.41,
+        "p(99)": 1523.14,
+        "max": 2622.73
+      },
+      "write_ms": {
+        "med": 280.62,
+        "p(95)": 904.88,
+        "p(99)": 1101.09,
+        "max": 1296.3
+      },
+      "retry_ms": {
+        "med": 403.13,
+        "p(95)": 914.0,
+        "p(99)": 1317.22,
+        "max": 1546.65
+      },
+      "read_ms": {
+        "med": 556.59,
+        "p(95)": 1211.19,
+        "p(99)": 1550.61,
+        "max": 2622.73
+      },
+      "server": {
+        "sampleMs": 10,
+        "backlog": 1024,
+        "peakWorkers": 160,
+        "baselineConnections": 5,
+        "peakJdbcActive": 12,
+        "peakConnections": 261,
+        "peakJdbcWaiting": 148,
+        "javaProcessors": 4,
+        "k6Processors": 4
+      }
+    }
+  ],
+  "frontend": {
+    "files": 7,
+    "passed": 51
+  },
+  "environment": {
+    "platform": "Windows 11 x64",
+    "jdk": "17.0.17",
+    "mysql": "8.4.8",
+    "k6": "2.4.0",
+    "pool": 12,
+    "workers": 160,
+    "javaProcessors": 4
+  },
+  "diagnosticColdFailures": [
+    {
+      "run": "initial",
+      "backlog": 300,
+      "rejected": 49
+    },
+    {
+      "run": "repeat",
+      "backlog": 1024,
+      "rejected": 53
+    }
+  ],
+  "readOnlyPulses": [
+    {
+      "backlog": 1024,
+      "k6Processors": "host",
+      "connectionsPerRun": 256,
+      "refused": [
+        0,
+        53,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "backlog": 2147483647,
+      "k6Processors": "host",
+      "connectionsPerRun": 256,
+      "refused": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        0,
+        0,
+        0,
+        0,
+        50,
+        0,
+        46,
+        0,
+        0,
+        28
+      ]
+    },
+    {
+      "backlog": 1024,
+      "k6Processors": 4,
+      "connectionsPerRun": 256,
+      "refused": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "backlog": 2147483647,
+      "k6Processors": 4,
+      "connectionsPerRun": 256,
+      "refused": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

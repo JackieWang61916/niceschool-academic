@@ -16,18 +16,18 @@ ROLES = {
     "admin": ("demo-admin", {
         "home": "教务工作台", "programs": "培养方案", "sections": "教学计划", "solver": "智能排课",
         "rounds": "选课轮次与名额", "exam-office": "考务管理", "requests": "学籍与审批",
-        "graduation": "毕业审核", "insights": "教学分析", "students": "学生管理",
+        "graduation": "毕业审核", "insights": "教学分析", "assistant":"教务助手", "students": "学生管理",
         "teachers": "教师管理", "courses": "课程管理", "scheduling": "排课管理",
         "grades?mode=all": "成绩汇总", "approvals": "成绩复核", "organization?tab=class": "班级管理",
     }),
     "teacher": ("2025001", {
         "home": "本周授课安排", "timetable":"我的授课表", "grade-entry":"成绩录入",
-        "exam-desk":"我的考试", "requests":"学籍与审批", "insights":"教学分析",
+        "exam-desk":"我的考试", "requests":"学籍与审批", "insights":"教学分析", "assistant":"教务助手",
     }),
     "student": ("20250001", {
         "home": "本周学习安排", "progress":"我的学业", "timetable":"我的课表", "enroll":"在线选课",
         "grades":"我的成绩", "waitlist":"我的候补", "requests":"学籍与审批",
-        "exam-desk":"我的考试", "insights":"教学分析", "evaluations":"教学评价",
+        "exam-desk":"我的考试", "insights":"教学分析", "evaluations":"教学评价", "assistant":"教务助手",
     }),
 }
 errors = []
@@ -88,19 +88,37 @@ def check_role(browser, role, username, routes):
         issue=page.locator(".load-error:visible,.el-message--error:visible,.el-alert--error:visible")
         if issue.count():
             errors.append(f"{role} {path}: visible error: {issue.first.inner_text()[:140]}")
+        if path=="scheduling":
+            page.get_by_role("button", name="选择教师", exact=True).click()
+            teacher=page.locator(".el-dialog:visible .el-table__row").filter(has_text="2025001").first
+            teacher.get_by_role("button", name="选择", exact=True).click()
+            page.locator(".lesson").first.wait_for(state="visible")
         if path=="solver":
             page.get_by_role("button",name="生成方案",exact=True).click()
             page.get_by_text("课表预览",exact=True).wait_for(state="visible",timeout=35000)
+        if path=="assistant":
+            page.locator(".prompt").first.click()
+            answer=page.locator("article.answer")
+            expect(answer).to_be_visible()
+            if role=="student":
+                expect(answer).to_contain_text("已获")
+                expect(answer).to_contain_text("实时查询")
+            if role=="admin":
+                expect(answer).to_contain_text("待处理")
         slug=path.split("?")[0]
         print("Viewport regression:",role,slug,flush=True)
         inspect(page,role,slug)
         if path=="programs":
             page.get_by_role("button",name="查看",exact=True).first.click()
             expect(page.locator(".el-drawer:visible")).to_contain_text("修读要求")
+            stable(page)
+            page.screenshot(path=OUTPUT / "admin-program-detail.png",animations="disabled")
             page.get_by_role("button",name="关闭",exact=True).last.click()
         if path=="graduation":
             page.get_by_role("button",name="学业明细").first.click()
             expect(page.locator(".el-drawer:visible")).to_contain_text("毕业条件核对")
+            stable(page)
+            page.screenshot(path=OUTPUT / "admin-degree-detail.png",animations="disabled")
             page.keyboard.press("Escape")
         if path=="progress":
             with page.expect_download() as download:
@@ -110,13 +128,57 @@ def check_role(browser, role, username, routes):
         if path=="solver":
             page.get_by_role("button",name="放弃预览",exact=True).click()
         if path=="exam-desk" and role=="student":
+            # Only replace the OS print dialog. Exercise actual print CSS and the generated ticket text.
+            page.evaluate("""() => { window.print = () => { window.testPrint=document.querySelector('.admission-print')?.innerText } }""")
             page.emulate_media(media="print")
+            page.get_by_role("button",name="打印准考证").first.click()
+            assert "20250001" in page.evaluate("() => window.testPrint")
             page.emulate_media(media="screen")
-            expect(page.get_by_role("button",name="打印准考证").first).to_be_visible()
     if role=="student":
         page.goto(BASE+"/#/home/sections")
         expect(page.get_by_role("heading",level=1)).to_have_text("本周学习安排")
-    context.close()
+    return page
+
+
+def agree(page):
+    page.locator(".el-message-box:visible").get_by_role("button", name="确定", exact=True).click()
+
+
+def workflow(pages):
+    # The database is unique to this test. Check a real student → school reviewer → registrar transition.
+    student=pages["student"]
+    student.goto(BASE+"/#/home/exam-desk")
+    student.get_by_role("button", name="申请缓考", exact=True).first.click()
+    student.get_by_role("button", name="新建申请", exact=True).click()
+    drawer=student.locator(".el-drawer:visible").first
+    expect(drawer).to_contain_text("缓考")
+    drawer.locator("textarea").fill("期末课程安排调整，演示申请。")
+    drawer.get_by_role("button", name="提交申请",exact=True).click()
+    agree(student)
+    expect(student.locator(".el-table__row").filter(has_text="缓考").first).to_contain_text("所在学院")
+    for key in ["teacher","admin"]:
+        page=pages[key]
+        page.goto(BASE+"/#/home/requests")
+        record=page.locator(".el-table__row").filter(has_text="缓考").first
+        record.get_by_role("button", name="处理",exact=True).click()
+        panel=page.locator(".el-drawer:visible").first
+        panel.get_by_placeholder("填写处理意见").fill("已核对测试申请")
+        panel.get_by_role("button",name="通过",exact=True).click()
+        with page.expect_response(lambda r: "/requests/decision" in r.url) as result:
+            agree(page)
+        assert result.value.ok and result.value.json()["success"]
+        expect(record).to_contain_text("教务处" if key=="teacher" else "已通过")
+    student.goto(BASE+"/#/home/exam-desk")
+    expect(student.get_by_text("已缓考",exact=True)).to_be_visible()
+    student.goto(BASE+"/#/home/requests")
+    approved=student.locator(".el-table__row").filter(has_text="缓考").first
+    expect(approved).to_contain_text("已通过")
+    approved.get_by_role("button",name="查看",exact=True).click()
+    expect(student.locator(".el-drawer:visible").first).to_contain_text("已核对测试申请")
+    student.wait_for_function("() => !document.querySelector('.el-message')",timeout=12000)
+    stable(student)
+    student.screenshot(path=OUTPUT / "student-approval-history.png",animations="disabled")
+    print("End-to-end academic approval passed",flush=True)
 
 
 def main():
@@ -124,8 +186,10 @@ def main():
         custom=os.environ.get("QA_CHROMIUM")
         browser=p.chromium.launch(headless=True,**({"executable_path":custom} if custom else {}))
         try:
+            pages={}
             for role,(account,routes) in ROLES.items():
-                check_role(browser,role,account,routes)
+                pages[role]=check_role(browser,role,account,routes)
+            workflow(pages)
         finally:
             browser.close()
             (OUTPUT.parent/"browser.json").write_text(json.dumps({"checked":checked,"errors":errors},ensure_ascii=False,indent=2),encoding="utf-8")

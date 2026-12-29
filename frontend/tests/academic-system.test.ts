@@ -49,3 +49,10 @@ it('escapes report cells, including formula prefixes after spaces',()=>{
   expect(csvCell('  @name')).toContain("'  @name")
   expect(csvCell('A"B')).toBe('"A""B"')
 })
+
+it('checks every new academic role on the client route map',()=>{
+  expect(allowed(pages['/academy/solver']!,user('教师'))).toBe(false)
+  expect(allowed(pages['/academy/assistant']!,user('教师'))).toBe(true)
+  expect(allowed(pages['/academy/exam-office']!,user('学生'))).toBe(false)
+  expect(allowed(pages['/academy/graduation']!,user('教师'))).toBe(false)
+})

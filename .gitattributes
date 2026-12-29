@@ -10,3 +10,9 @@
 *.yml text eol=lf
 *.png binary
 *.jpg binary
+*.py text eol=lf
+*.js text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf
+*.webp binary
+*.woff2 binary

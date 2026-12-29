@@ -1,250 +1,264 @@
 # NiceSchool Academic · 高校教务管理系统
 
-学生可以查询开课时间和剩余名额、选退课程、查看成绩和完成教评。教师按教学班录入成绩，教务人员复核发布后学生可查。教务人员在同一个工作台维护组织、人员、课程、排课和系统权限。
+[![自动化验证](https://github.com/JackieWang61916/niceschool-academic/actions/workflows/verify.yml/badge.svg)](https://github.com/JackieWang61916/niceschool-academic/actions/workflows/verify.yml)
 
-前端使用 Vue 3、TypeScript、Element Plus 和 Vite，后端使用 Java 17、Spring Boot、MyBatis-Plus、Shiro 和 MySQL 8。生产构建把前端和后端打进同一个 JAR。
+面向本科教学管理的全栈实践项目。教务人员按专业年级制定培养方案并发布教学班，学生选课后可核对每门课对毕业要求的贡献。教师提交成绩，教务处复核后才能计入学业报告。成绩更正会使依赖旧数据的毕业审核结果失效。
 
-[界面预览](#界面预览) · [交互与验收](docs/workflows.md) · [前端开发](frontend/README.md) · [数据库说明](school/db/README.md) · [迁移与兼容性](docs/migration.md)
+[界面预览](#界面预览) · [本机演示](docs/demo.md) · [快速安装](#从空库启动) · [业务设计](docs/architecture.md) · [测试与压测记录](docs/validation.md) · [容器部署](docs/operations.md) · [数据库迁移](school/db/README.md)
+
+| 使用者 | 常用入口 |
+| --- | --- |
+| 学生 | 个人课表、学分与绩点、选课与候补、准考证、免修和缓考、休复学、转专业、教学评价 |
+| 教师 | 授课和监考安排、成绩表格粘贴、版本化草稿、补缓考录分、成绩更正、学院审核、教学分析 |
+| 教务人员 | 组织与师生档案、培养方案版本、开课与排课、选课轮次、考场分配、成绩复核、毕业审核与归档 |
+| 系统管理 | 账号和菜单权限、审批职责、知识条目、操作记录、运行指标 |
+
+## 值得尝试的工作流
+
+- **自动排课**　给教师设置不可用时段，再为教学任务生成方案。求解器考虑单双周、连堂、容量、教室类型和已有安排。管理员可以先调整预览，再整批发布。
+- **热门课候补**　为满员教学班排队。名额释放后按序重新核验资格、先修课、学分和课表，自动递补并通知。刷新或重试相同请求时保留原业务回执。
+- **跨角色审批**　从学生准考证申请缓考，由学院审核人处理，再由教务终审。每一步保留处理意见和时间。通过后可按获批名单另排缓考。
+- **毕业审核**　从某个学生的学业明细追溯课程学分和方案版本。预审保存当时的证据，终审与归档前重新核对。成绩、学籍或规则有变化时要求重新预审。
+- **教务助手**　可询问“周一有什么课”“我还差多少学分”或“满员后怎么候补”。内置检索支持按角色查找办事指引，个人数据来自授权查询。[可选本地模型](docs/demo.md#教务助手的边界)仅用于精简操作手册。
+
+## 项目结构
+
+| 层次 | 实现 |
+| --- | --- |
+| Web | [Vue 3、TypeScript、Element Plus](frontend/README.md)，Vite 构建，Tabler Icons 和本地字体，ECharts 按页面加载 |
+| 业务服务 | Java 17、Spring Boot 3、Apache Shiro、MyBatis-Plus、Spring JDBC，前后端同源部署 |
+| 排课 | [OR-Tools CP-SAT](school/src/main/java/com/nsapi/niceschoolapi/academic/TimetableSolver.java)，单次求解有时间和候选数量限制 |
+| 一致性 | MySQL 8、Flyway、事务行锁、活动选课唯一约束、版本检查、候补恢复 |
+| 验证 | JUnit、MockMvc、MySQL、Vitest、Playwright、k6、[GitHub Actions](.github/workflows/verify.yml) |
+| 运行 | Docker Compose，可选 Prometheus 和 Grafana |
+
+```mermaid
+flowchart LR
+    A[培养方案] --> B[教学任务]
+    B --> C[手动或自动排课]
+    C --> D[选课与候补]
+    D --> E[授课与考务]
+    E --> F[成绩复核]
+    F --> G[学业进度和预警]
+    G --> H[毕业预审]
+    H --> I[终审与归档]
+    G -->|待补课程| D
+```
+
+本项目从 [NiceSchool Vue v1.0.0](https://github.com/JackieWang61916/niceschool-vue/tree/v1.0.0) 延续开发，保留原提交历史、[原版界面](docs/v1-tour.md)及[页面兼容说明](docs/migration.md)。示例规则和演示数据用于开发与验证，实际部署需按照本校培养方案、审批制度和数据管理要求核对。
 
 ## 界面预览
 
-[管理员端](#管理员端) · [教师端](#教师端) · [学生端](#学生端) · [外观与快捷访问](#外观与快捷访问) · [校园门户与登录](#校园门户与登录)
+[管理员](#管理员) · [教师](#教师) · [学生](#学生) · [移动端](#移动端)
 
-以下截图记录 [v1.0.0](https://github.com/JackieWang61916/niceschool-vue/tree/v1.0.0) 继承的教学工作流，师生信息、成绩和操作记录均为演示数据。展开各组可查看业务页面，点击图片可打开 2543 × 1208 原图。
+以下是独立演示库在 Chromium 中运行的实际页面。师生资料与成绩均为合成数据。桌面图片为 1440 × 900，点击可查看原图。
 
-### 管理员端
+### 管理员
 
-教务工作台把待复核成绩、待匹配教学班和排课冲突放在一起，右侧可查看师生人数、课程数量和业务开放状态。
+排课预览会列出满足硬约束的安排和偏好得分，管理员可以修改后整批发布。
 
-[![教务工作台的待办、师生统计、业务开放状态和最近操作](docs/screenshots/admin-dashboard.png)](docs/screenshots/admin-dashboard.png?raw=true)
+[![从培养方案到毕业归档](docs/academic/admin-solver.png)](docs/academic/admin-solver.png?raw=true)
 
 <details>
-<summary>学期、组织与师生管理（4 张）</summary>
+<summary>教学计划与课程（6 张）</summary>
 
-**学期管理**　查看选退课、成绩录入和教学评价的开放状态。
+**教务工作台**
 
-[![管理员端 · 学期管理](docs/screenshots/admin-terms.png)](docs/screenshots/admin-terms.png?raw=true)
+[![教务工作台](docs/academic/admin-home.png)](docs/academic/admin-home.png?raw=true)
 
-**班级管理**　按学院、专业和年级查找班级，核对班级人数。
+**培养方案与历史版本**
 
-[![管理员端 · 班级管理](docs/screenshots/admin-classes.png)](docs/screenshots/admin-classes.png?raw=true)
+[![培养方案与历史版本](docs/academic/admin-programs.png)](docs/academic/admin-programs.png?raw=true)
 
-**学生管理**　按班级、学号或姓名筛选学生，查看学籍状态。
+**学分模块、绩点和修读要求**
 
-[![管理员端 · 学生管理](docs/screenshots/admin-students.png)](docs/screenshots/admin-students.png?raw=true)
+[![学分模块、绩点和修读要求](docs/academic/admin-program-detail.png)](docs/academic/admin-program-detail.png?raw=true)
 
-**教师管理**　按工号或姓名查找教师，查看入职日期和任职状态。
+**开课任务、周次与独立容量**
 
-[![管理员端 · 教师管理](docs/screenshots/admin-teachers.png)](docs/screenshots/admin-teachers.png?raw=true)
+[![开课任务、周次与独立容量](docs/academic/admin-sections.png)](docs/academic/admin-sections.png?raw=true)
+
+**可视化手动排课**
+
+[![可视化手动排课](docs/academic/admin-scheduling.png)](docs/academic/admin-scheduling.png?raw=true)
+
+**选课轮次与候补热度**
+
+[![选课轮次与候补热度](docs/academic/admin-rounds.png)](docs/academic/admin-rounds.png?raw=true)
 
 </details>
 
 <details>
-<summary>课程、排课与学生选课（3 张）</summary>
+<summary>考务与学业审核（6 张）</summary>
 
-**课程管理**　对照上课时间和容量进度，找出已满的课程。
+**考场与监考教师分配**
 
-[![管理员端 · 课程管理](docs/screenshots/admin-courses.png)](docs/screenshots/admin-courses.png?raw=true)
+[![考场与监考教师分配](docs/academic/admin-exam-office.png)](docs/academic/admin-exam-office.png?raw=true)
 
-**排课管理**　按教师查看周课表，已排课程和空闲时段在同一张表中显示。
+**成绩汇总**
 
-[![管理员端 · 排课管理](docs/screenshots/admin-schedule.png)](docs/screenshots/admin-schedule.png?raw=true)
+[![成绩汇总](docs/academic/admin-grades.png)](docs/academic/admin-grades.png?raw=true)
 
-**学生选课管理**　按学生查找选课记录，办理换课或退课。
+**成绩复核与更正**
 
-[![管理员端 · 学生选课管理](docs/screenshots/admin-enrollments.png)](docs/screenshots/admin-enrollments.png?raw=true)
+[![成绩复核与更正](docs/academic/admin-approvals.png)](docs/academic/admin-approvals.png?raw=true)
 
-</details>
+**学籍与审批**
 
-<details>
-<summary>成绩复核与汇总（2 张）</summary>
+[![学籍与审批](docs/academic/admin-requests.png)](docs/academic/admin-requests.png?raw=true)
 
-**成绩复核**　按学期和申请类别筛选。图中没有待复核的成绩。
+**毕业审核名单**
 
-[![管理员端 · 成绩复核](docs/screenshots/admin-approvals.png)](docs/screenshots/admin-approvals.png?raw=true)
+[![毕业审核名单](docs/academic/admin-graduation.png)](docs/academic/admin-graduation.png?raw=true)
 
-**成绩汇总**　核对平时成绩、考试成绩、综合成绩和发布状态。
+**毕业条件与学业报告**
 
-[![管理员端 · 成绩汇总](docs/screenshots/admin-grades.png)](docs/screenshots/admin-grades.png?raw=true)
-
-</details>
-
-<details>
-<summary>教评题目与统计（2 张）</summary>
-
-**教评题目**　维护评价题目，查看每题的评分范围。
-
-[![管理员端 · 教评题目](docs/screenshots/admin-questions.png)](docs/screenshots/admin-questions.png?raw=true)
-
-**教师教评成绩**　按学期查看各位教师的参评人数和平均得分。
-
-[![管理员端 · 教师教评成绩](docs/screenshots/admin-ratings.png)](docs/screenshots/admin-ratings.png?raw=true)
+[![毕业条件与学业报告](docs/academic/admin-degree-detail.png)](docs/academic/admin-degree-detail.png?raw=true)
 
 </details>
 
 <details>
-<summary>新闻、角色与权限（3 张）</summary>
+<summary>组织管理与分析（6 张）</summary>
 
-**新闻管理**　查看校园公告的标题、作者和发布时间。
+**班级管理**
 
-[![管理员端 · 新闻管理](docs/screenshots/admin-news.png)](docs/screenshots/admin-news.png?raw=true)
+[![班级管理](docs/academic/admin-organization.png)](docs/academic/admin-organization.png?raw=true)
 
-**权限管理**　按菜单层级查看各模块的权限和显示顺序。
+**学生管理**
 
-[![管理员端 · 权限管理](docs/screenshots/admin-menus.png)](docs/screenshots/admin-menus.png?raw=true)
+[![学生管理](docs/academic/admin-students.png)](docs/academic/admin-students.png?raw=true)
 
-**角色授权**　展开学生角色的权限树，预览授权范围和变更。
+**教师管理**
 
-[![管理员端 · 角色授权](docs/screenshots/admin-permissions.png)](docs/screenshots/admin-permissions.png?raw=true)
+[![教师管理](docs/academic/admin-teachers.png)](docs/academic/admin-teachers.png?raw=true)
 
-</details>
+**课程目录**
 
-### 教师端
+[![课程目录](docs/academic/admin-courses.png)](docs/academic/admin-courses.png?raw=true)
 
-教师可以从本周课表进入教学班，按课程跟进成绩录入进度。图中《中国现代文学》已录完，《大学写作》还有 4 人待录。
+**全校教学分析**
 
-[![教师工作台的本周授课安排和两个教学班的录分进度](docs/screenshots/teacher-dashboard.png)](docs/screenshots/teacher-dashboard.png?raw=true)
+[![全校教学分析](docs/academic/admin-insights.png)](docs/academic/admin-insights.png?raw=true)
 
-<details>
-<summary>授课表与成绩录入（3 张）</summary>
+**教务待办查询**
 
-**我的授课表**　按星期和节次查看授课安排，也可以直接进入成绩录入。
-
-[![教师端 · 我的授课表](docs/screenshots/teacher-timetable.png)](docs/screenshots/teacher-timetable.png?raw=true)
-
-**待录成绩**　为《大学写作》设置平时成绩占比，逐行录入或批量粘贴分数。
-
-[![教师端 · 待录成绩](docs/screenshots/teacher-entry.png)](docs/screenshots/teacher-entry.png?raw=true)
-
-**已提交成绩**　查看《中国现代文学》的平时成绩、考试成绩和综合成绩。
-
-[![教师端 · 已提交成绩](docs/screenshots/teacher-submitted.png)](docs/screenshots/teacher-submitted.png?raw=true)
+[![教务待办查询](docs/academic/admin-assistant.png)](docs/academic/admin-assistant.png?raw=true)
 
 </details>
 
+### 教师
+
+教师从课表进入教学班，查看录分进度、监考任务和本人教学评价。
+
+[![从本周授课到成绩复核](docs/academic/teacher-home.png)](docs/academic/teacher-home.png?raw=true)
+
 <details>
-<summary>成绩查询、更正与教评反馈（3 张）</summary>
+<summary>授课、考试与学院审批（6 张）</summary>
 
-**学生成绩**　按课程、班级或学期查找已发布的成绩和历史记录。
+**按教学周查看授课安排**
 
-[![教师端 · 学生成绩](docs/screenshots/teacher-grades.png)](docs/screenshots/teacher-grades.png?raw=true)
+[![按教学周查看授课安排](docs/academic/teacher-timetable.png)](docs/academic/teacher-timetable.png?raw=true)
 
-**申请更正成绩**　对照原综合成绩核对分数，填写更正原因。
+**成绩录入与草稿**
 
-[![教师端 · 申请更正成绩](docs/screenshots/teacher-correction.png)](docs/screenshots/teacher-correction.png?raw=true)
+[![成绩录入与草稿](docs/academic/teacher-grade-entry.png)](docs/academic/teacher-grade-entry.png?raw=true)
 
-**教师教评成绩**　查看本人各学期的参评人数和平均得分。
+**监考安排与补缓考录分**
 
-[![教师端 · 教师教评成绩](docs/screenshots/teacher-ratings.png)](docs/screenshots/teacher-ratings.png?raw=true)
+[![监考安排与补缓考录分](docs/academic/teacher-exam-desk.png)](docs/academic/teacher-exam-desk.png?raw=true)
+
+**教师审批队列**
+
+[![教师审批队列](docs/academic/teacher-requests.png)](docs/academic/teacher-requests.png?raw=true)
+
+**本人教学分析**
+
+[![本人教学分析](docs/academic/teacher-insights.png)](docs/academic/teacher-insights.png?raw=true)
+
+**授课安排查询**
+
+[![授课安排查询](docs/academic/teacher-assistant.png)](docs/academic/teacher-assistant.png?raw=true)
 
 </details>
 
-### 学生端
+### 学生
 
-学生登录后可以查看今天的课、本周安排、已选学分和最近成绩。点击课表中的课程即可查看上课时间和授课教师。
+学生可以分别查看已获得和在修的学分、平均绩点、各模块差额与毕业预审状态。
 
-[![学生工作台的本周课程、学分、待办提醒和最近成绩](docs/screenshots/student-dashboard.png)](docs/screenshots/student-dashboard.png?raw=true)
-
-<details>
-<summary>周课表与课程详情（2 张）</summary>
-
-**我的课表**　按周查看每天 12 个节次的课程安排。
-
-[![学生端 · 我的课表](docs/screenshots/student-timetable.png)](docs/screenshots/student-timetable.png?raw=true)
-
-**课程详情**　从工作台打开《大学写作》，查看教师、教学班、上课时间、教室和学分。
-
-[![学生端 · 课程详情](docs/screenshots/student-detail.png)](docs/screenshots/student-detail.png?raw=true)
-
-</details>
+[![从选课到学业进度](docs/academic/student-progress.png)](docs/academic/student-progress.png?raw=true)
 
 <details>
-<summary>在线选课、课表预览与退课（4 张）</summary>
+<summary>个人课表、选退课与候补（4 张）</summary>
 
-**在线选课 · 卡片视图**　对比课程、教师、学分和余量，底部显示已选课程数和总学分。
+**学生工作台**
 
-[![学生端 · 在线选课 · 卡片视图](docs/screenshots/student-cards.png)](docs/screenshots/student-cards.png?raw=true)
+[![学生工作台](docs/academic/student-home.png)](docs/academic/student-home.png?raw=true)
 
-**在线选课 · 列表视图**　逐行对比教学班、上课时间、容量和选课状态。
+**周课表与课程明细**
 
-[![学生端 · 在线选课 · 列表视图](docs/screenshots/student-courses.png)](docs/screenshots/student-courses.png?raw=true)
+[![周课表与课程明细](docs/academic/student-timetable.png)](docs/academic/student-timetable.png?raw=true)
 
-**课表预览**　在选课页展开周课表，对照各门课的上课时段。
+**在线选课**
 
-[![学生端 · 课表预览](docs/screenshots/student-preview.png)](docs/screenshots/student-preview.png?raw=true)
+[![在线选课](docs/academic/student-enroll.png)](docs/academic/student-enroll.png?raw=true)
 
-**退课**　单独列出可以退选的课程。图中可退选《大学写作》。
+**候补位置与轮次**
 
-[![学生端 · 退课](docs/screenshots/student-drop.png)](docs/screenshots/student-drop.png?raw=true)
+[![候补位置与轮次](docs/academic/student-waitlist.png)](docs/academic/student-waitlist.png?raw=true)
 
 </details>
 
 <details>
-<summary>成绩查询与教学评价（2 张）</summary>
+<summary>考试与学业服务（6 张）</summary>
 
-**我的成绩**　按学期查看已发布的成绩明细和累计学分。
+**个人准考证**
 
-[![学生端 · 我的成绩](docs/screenshots/student-grades.png)](docs/screenshots/student-grades.png?raw=true)
+[![个人准考证](docs/academic/student-exam-desk.png)](docs/academic/student-exam-desk.png?raw=true)
 
-**教学评价**　按授课教师和课程查看参评状态。图中 3 门课都已完成评价。
+**个人已发布成绩**
 
-[![学生端 · 教学评价](docs/screenshots/student-evaluations.png)](docs/screenshots/student-evaluations.png?raw=true)
+[![个人已发布成绩](docs/academic/student-grades.png)](docs/academic/student-grades.png?raw=true)
 
-</details>
+**学生缓考申请的完整审批记录**
 
-### 外观与快捷访问
+[![学生缓考申请的完整审批记录](docs/academic/student-requests.png)](docs/academic/student-requests.png?raw=true)
 
-<details>
-<summary>配色、深色模式与快捷搜索（3 张）</summary>
+**教学评价**
 
-**外观设置**　选择配色、显示模式、中文字体、图标线宽和表格密度。
+[![教学评价](docs/academic/student-evaluations.png)](docs/academic/student-evaluations.png?raw=true)
 
-[![外观与快捷访问 · 外观设置](docs/screenshots/appearance.png)](docs/screenshots/appearance.png?raw=true)
+**个人成绩趋势**
 
-**深色模式**　同一位学生使用校园蓝深色模式时的工作台。
+[![个人成绩趋势](docs/academic/student-insights.png)](docs/academic/student-insights.png?raw=true)
 
-[![外观与快捷访问 · 深色模式](docs/screenshots/student-dashboard-dark.png)](docs/screenshots/student-dashboard-dark.png?raw=true)
+**带数据依据的学分查询**
 
-**快捷访问**　按 `Ctrl+K` 或 `⌘K` 搜索功能，星标常用入口。
-
-[![外观与快捷访问 · 快捷访问](docs/screenshots/quick-search.png)](docs/screenshots/quick-search.png?raw=true)
+[![带数据依据的学分查询](docs/academic/student-assistant.png)](docs/academic/student-assistant.png?raw=true)
 
 </details>
 
-### 校园门户与登录
+### 移动端
 
-<details>
-<summary>校园公告、作息时间与中文登录页（2 张）</summary>
+窄屏保留底部导航。下图为 390 × 844 的实际视口。
 
-**校园门户**　查看各节课的起止时间和校园公告。
-
-[![校园门户与登录 · 校园门户](docs/screenshots/portal.png)](docs/screenshots/portal.png?raw=true)
-
-**登录页**　从校园门户进入登录页，右上角可切换外观。
-
-[![校园门户与登录 · 登录页](docs/screenshots/login.png)](docs/screenshots/login.png?raw=true)
-
-</details>
-
-## 校园工作台
-
-学生和教师登录后先看到本周课表。点击课程可查看授课教师、教室和作息时间，教师还可进入相应教学班录分。管理员首页集中显示待复核成绩、待匹配教学班、课程容量和排课冲突。大屏使用横向导航，窄屏使用底部常用入口和“全部功能”。
-
-右上角的调色板可切换校园蓝、松石青、学院紫、琥珀、玫瑰、石墨或自定义颜色。支持浅色、深色、跟随系统，另可调整中文字体、图标线宽、表格密度和动画。设置按账号保存在当前浏览器中，登录及门户页面使用单独的公开偏好。详见[外观与移动端说明](frontend/README.md#外观与移动端)。
-
-## 功能入口
-
-| 使用者 | 可用功能 |
+| 学生工作台 | 学业进度 |
 | --- | --- |
-| 访客 | 校园公告、作息时间、登录 |
-| 学生 | 教学班筛选、课表预览、冲突提示、选退课、已发布成绩与学分、按学期教评 |
-| 教师 | 查看授课与待录进度、粘贴成绩、恢复草稿、批量提交、申请更正、查询本人教评汇总 |
-| 教务管理员 | 学院、专业、年级、班级、师生建档、退学、课程维护、学期与教室管理、可视化排课、学生换退课、成绩复核及发布、教评、校园新闻和操作记录 |
-| 获得系统权限的用户 | 用户、角色、菜单及按钮授权。具体操作取决于各项权限 |
+| [![学生工作台](docs/academic/student-home-mobile.png)](docs/academic/student-home-mobile.png?raw=true) | [![学业进度](docs/academic/student-progress-mobile.png)](docs/academic/student-progress-mobile.png?raw=true) |
 
-每个登录用户都能维护个人资料、上传头像和修改密码。菜单按当前账号生成，数据权限由服务端检查。按 `Ctrl+K` 或 `⌘K` 打开快捷搜索，星标可用功能。右上角铃铛提供个人通知和校园公告。
+| 课程卡片 | 移动录分 |
+| --- | --- |
+| [![课程卡片](docs/academic/student-enroll-mobile.png)](docs/academic/student-enroll-mobile.png?raw=true) | [![移动录分](docs/academic/teacher-grade-entry-mobile.png)](docs/academic/teacher-grade-entry-mobile.png?raw=true) |
 
-从旧版迁移前先阅读[架构说明](docs/architecture.md)和[数据库说明](school/db/README.md)。
+| 教学计划 | 智能排课 |
+| --- | --- |
+| [![教学计划](docs/academic/admin-sections-mobile.png)](docs/academic/admin-sections-mobile.png?raw=true) | [![智能排课](docs/academic/admin-solver-mobile.png)](docs/academic/admin-solver-mobile.png?raw=true) |
+
+<details>
+<summary>统一登录页</summary>
+
+[![高校教务管理系统登录页](docs/academic/public-login.png)](docs/academic/public-login.png?raw=true)
+
+</details>
 
 ## 从空库启动
 
@@ -258,7 +272,7 @@
 CREATE DATABASE niceschool_academic CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
 
-为应用准备单独的数据库账号，授予此库的查询、插入、修改和删除权限。请勿将生产数据库导出、口令或上传文件提交到仓库。
+如需拆分迁移与运行账号，请先完成迁移，日常运行的只读写账号可通过 `ACADEMIC_MIGRATE=false` 禁用启动迁移。请勿将生产数据库导出、口令或上传文件提交到仓库。
 
 ### 2. 构建并测试
 
@@ -277,7 +291,7 @@ npm --prefix frontend test
 $env:DB_USERNAME = 'niceschool_app'
 $env:DB_PASSWORD = Read-Host '数据库密码' -MaskInput
 $env:INITIAL_ADMIN_PASSWORD = Read-Host '首次管理员密码，至少 12 位' -MaskInput
-java -jar school/target/niceschoolapi-0.1.0.jar --school.bootstrap-admin=true
+java -jar school/target/niceschool-academic-2.0.0.jar --school.bootstrap-admin=true
 ```
 
 打开 [校园门户](http://localhost:8080/) 或 [管理登录页](http://localhost:8080/admin)，使用 `admin`、刚设置的密码和页面验证码登录。首次可先建立学院、专业、年级和班级，然后录入教师、维护课程并排课，最后录入学生。学生年级名称须以四位年份开头，例如 `2026级`。
@@ -286,7 +300,7 @@ java -jar school/target/niceschoolapi-0.1.0.jar --school.bootstrap-admin=true
 
 ```powershell
 $env:INITIAL_ADMIN_PASSWORD = $null
-java -jar school/target/niceschoolapi-0.1.0.jar
+java -jar school/target/niceschool-academic-2.0.0.jar
 ```
 
 如果账号表已有记录，重复指定初始化开关会拒绝启动，不会重置密码。
@@ -300,12 +314,18 @@ java -jar school/target/niceschoolapi-0.1.0.jar
 | `SERVER_PORT` | HTTP 端口 | `8080` |
 | `AVATAR_UPLOAD_DIR` | 头像持久化目录 | `./uploads/avatars` |
 | `DB_POOL_SIZE`、`DB_CONNECTION_TIMEOUT_MS` | 连接池上限、获取连接的超时时间 | `30`、`3000` |
+| `SERVER_ACCEPT_COUNT` | Tomcat 监听队列配置 | `1024` |
+| `ACADEMIC_CHECK_SOLVER` | 启动时执行原生求解器自检 | `false` |
 | `SLOW_REQUEST_MS` | 慢请求日志阈值 | `500` |
 
 服务默认部署在站点根路径。使用反向代理时，保留外部协议、主机和端口，确保写请求来源校验与 Session Cookie 正常工作。管理员可访问 `/internal/metrics` 查看请求、连接池、缓存及 JVM 指标。
 
-## 测试范围
+## 验证与开发
 
-- `npm --prefix frontend test` 检查角色路由、快捷搜索、菜单授权依赖、课表、成绩粘贴与草稿、复核、教评和会话恢复。
-- `mvn -f school/pom.xml clean verify` 运行前端类型检查、生产构建、后端回归和资源打包检查。
-- [MySQL 工作流测试](school/db/README.md#mysql-工作流测试)使用独立测试库，经 MockMvc 和 Shiro 验证完整业务流程。
+- [可复现测试与性能记录](docs/validation.md)列出本机环境、并发场景、原始统计摘要和限制。
+- [部署与验收命令](docs/operations.md)包含 Docker Compose、MySQL 集成测试、Playwright 和 k6 的运行方式。
+- [业务规则与一致性](docs/architecture.md)说明学分、排课、候补、审批与毕业审核的实现边界。
+- [原有教务工作流回归](docs/workflows.md)包含成绩更正、会话恢复、权限、课表及外观检查。
+- [演示与项目讲解](docs/demo.md)提供三个角色的演示步骤。安装示例时使用专门的演示库，默认安装没有演示账号和登录口令。
+
+主要业务代码见 [academic](school/src/main/java/com/nsapi/niceschoolapi/academic)、[service](school/src/main/java/com/nsapi/niceschoolapi/service) 与 [Vue 业务页面](frontend/src/views/academic)。数据库变更在 [Flyway 迁移目录](school/src/main/resources/db/migration)。项目支持明暗模式、六套基础配色、自定义颜色与中文字体偏好。旧版安装须使用隔离副本演练迁移，不能让两个版本同时向同一个数据库写入。

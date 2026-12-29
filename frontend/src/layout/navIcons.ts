@@ -1,5 +1,5 @@
 import {
-  IconAward, IconBook2, IconBooks, IconBuildingBank, IconBuildingCommunity, IconCalendarEvent, IconCalendarStats,
+  IconSparkles, IconAward, IconBook2, IconBooks, IconBuildingBank, IconBuildingCommunity, IconCalendarEvent, IconCalendarStats,
   IconCalendarWeek, IconCertificate, IconChartBar, IconChecklist, IconClipboardCheck, IconFileText, IconLayoutDashboard,
   IconListDetails, IconLock, IconNews, IconPresentation, IconSchool, IconSettings, IconShieldCheck, IconUser,
   IconUserCog, IconUsersGroup,
@@ -7,6 +7,8 @@ import {
 
 // Prefer the route over the menu title: operators can rename or regroup menus.
 const icons = new Map([
+  ['/home/assistant', IconSparkles],
+  ['/home/assistant', IconBook2],
   ['/home/insights', IconChartBar],
   ['/home/graduation', IconCertificate],
   ['/home/requests', IconFileText],

@@ -32,8 +32,7 @@ import static org.mockito.Mockito.doReturn;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
         "server.address=127.0.0.1","school.bootstrap-admin=false","school.seat-recovery=false",
         "spring.datasource.hikari.maximum-pool-size=12","spring.datasource.hikari.minimum-idle=2",
-        "spring.datasource.hikari.connection-timeout=10000","server.tomcat.threads.max=160",
-        "server.tomcat.accept-count=300","school.metrics.slow-request-ms=2500"})
+        "spring.datasource.hikari.connection-timeout=10000","server.tomcat.threads.max=160","school.metrics.slow-request-ms=2500"})
 public class CampusHttpIT {
     private static final String SCHEMA="ns_http_"+UUID.randomUUID().toString().replace("-","");
     private static final String JDBC="jdbc:mysql://127.0.0.1:"+Integer.parseInt(System.getenv().getOrDefault("MYSQL_IT_PORT","3306"))+"/";
@@ -91,7 +90,7 @@ public class CampusHttpIT {
     }
 
     private void run(List<String> command,Map<String,String> options,int minutes) throws Exception {
-        var builder=new ProcessBuilder(command).directory(root.toFile()).inheritIO();
+        var builder=new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true);
         var env=builder.environment();
         for (String key:List.of("DB_PASSWORD","MYSQL_PWD","INITIAL_ADMIN_PASSWORD","GITHUB_TOKEN","GH_TOKEN","SCHOOL_METRICS_TOKEN"))
             env.remove(key);
@@ -99,8 +98,14 @@ public class CampusHttpIT {
         env.put("NS_TEST_URL",base);
         env.put("NS_TEST_OUTPUT",output.toString());
         var process=builder.start();
+        var outputReader=CompletableFuture.runAsync(()->{
+            try (var lines=process.inputReader(StandardCharsets.UTF_8)) {
+                lines.lines().forEach(System.out::println);
+            } catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+        });
         try {
             assertTrue("External test timed out",process.waitFor(minutes,TimeUnit.MINUTES));
+            outputReader.get(15,TimeUnit.SECONDS);
             assertEquals("External test exited with an error",0,process.exitValue());
         } finally {
             if (process.isAlive()) process.destroyForcibly();
@@ -114,7 +119,8 @@ public class CampusHttpIT {
         int users=Integer.parseInt(System.getenv().getOrDefault("QA_VUS","0"));
         assertTrue("Choose 0 or 8 to 256 clients",users==0 || users>=8 && users<=256);
         int capacity=1+users/8;
-        new SampleCampus(context).install(password,users,capacity);
+        var campus=new SampleCampus(context);
+        campus.install(password);
         doReturn(code).when(captcha).createText();
         Files.createDirectories(output);
         assertEquals(401,fetch(request("/internal/scrape")).statusCode());
@@ -132,6 +138,7 @@ public class CampusHttpIT {
                     Map.of("NS_TEST_PASSWORD",password,"NS_TEST_CODE",code),12);
         }
         if (users==0) return;
+        campus.loadStudents(password,users,capacity);
         var sessions=new ArrayList<String>();
         var workers=Executors.newFixedThreadPool(4);
         try {
@@ -143,13 +150,17 @@ public class CampusHttpIT {
             for(var item:logged) sessions.add(item.get(120,TimeUnit.SECONDS));
         } finally { workers.shutdownNow(); }
         assertEquals(users,new HashSet<>(sessions).size());
-        System.out.printf("Ready: %d independent local user sessions, capacity %d%n",users,capacity);
-        runK6("enroll",sessions,capacity);
+        var web=(org.springframework.boot.web.embedded.tomcat.TomcatWebServer)
+                ((org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext)context).getWebServer();
+        var protocol=(org.apache.coyote.AbstractProtocol<?>)web.getTomcat().getConnector().getProtocolHandler();
+        System.out.printf("Ready: %d independent local user sessions, capacity %d, backlog %d, threads %d%n",
+                users,capacity,protocol.getAcceptCount(),protocol.getMaxThreads());
+        runK6("enroll",sessions,capacity,protocol);
         verify(capacity);
         List<String> winners=db.queryForList("select sid from stu_course where tcid=99 order by sid",Integer.class)
                 .stream().map(sid->sessions.get(sid-1001)).toList();
         assertEquals(capacity,winners.size());
-        runK6("drop",winners,capacity);
+        runK6("drop",winners,capacity,protocol);
         verify(0);
         var response=fetch(request("/internal/metrics").header("Cookie","JSESSIONID="+admin));
         assertEquals(200,response.statusCode());
@@ -159,10 +170,40 @@ public class CampusHttpIT {
         System.out.println("Seat invariants verified before and after concurrent drops");
     }
 
-    private void runK6(String mode,List<String> sessions,int capacity) throws Exception {
-        run(List.of(System.getenv().getOrDefault("QA_K6","k6"),"run","--quiet","--no-usage-report","qa/enrollment.js"),
-                Map.of("NS_PHASE",mode,"NS_CAPACITY",Integer.toString(capacity),"NS_SESSIONS",json.writeValueAsString(sessions)),6);
+    private void runK6(String mode,List<String> sessions,int capacity,org.apache.coyote.AbstractProtocol<?> protocol)
+            throws Exception {
+        // Keep the load generator and JVM processor budgets explicit on a shared machine. VUs and
+        // thresholds are unchanged. Override with QA_K6_PROCS to study cold-connection saturation.
+        int processors=Integer.parseInt(System.getenv().getOrDefault("QA_K6_PROCS","4"));
+        assertTrue(processors>0 && processors<=256);
+        var sampler=Executors.newSingleThreadScheduledExecutor();
+        var pool=(com.zaxxer.hikari.HikariDataSource)db.getDataSource();
+        var peaks=new java.util.concurrent.atomic.AtomicLongArray(4);
+        long baseline=protocol.getConnectionCount();
+        try {
+            sampler.scheduleAtFixedRate(()->{
+                peaks.accumulateAndGet(0,protocol.getConnectionCount(),Math::max);
+                if (protocol.getExecutor() instanceof org.apache.tomcat.util.threads.ThreadPoolExecutor worker) {
+                    peaks.accumulateAndGet(1,worker.getActiveCount(),Math::max);
+                }
+                var mysql=pool.getHikariPoolMXBean();
+                peaks.accumulateAndGet(2,mysql.getActiveConnections(),Math::max);
+                peaks.accumulateAndGet(3,mysql.getThreadsAwaitingConnection(),Math::max);
+            },0,10,TimeUnit.MILLISECONDS);
+            run(List.of(System.getenv().getOrDefault("QA_K6","k6"),"run","--quiet","--no-usage-report","qa/enrollment.js"),
+                    Map.of("NS_PHASE",mode,"NS_CAPACITY",Integer.toString(capacity),"NS_SESSIONS",json.writeValueAsString(sessions),
+                           "GOMAXPROCS",Integer.toString(processors)),6);
+        } finally {
+            sampler.shutdownNow();
+            var peak=Map.of("k6Processors",processors,"javaProcessors",Runtime.getRuntime().availableProcessors(),
+                    "baselineConnections",baseline,"peakConnections",peaks.get(0),"peakWorkers",peaks.get(1),
+                    "peakJdbcActive",peaks.get(2),"peakJdbcWaiting",peaks.get(3),"backlog",protocol.getAcceptCount(),
+                    "sampleMs",10);
+            Files.writeString(output.resolve("peaks-"+mode+".json"),json.writerWithDefaultPrettyPrinter().writeValueAsString(peak));
+            System.out.println(mode+" observed peaks "+peak);
+        }
     }
+
     private void verify(int quantity) {
         assertEquals(quantity,db.queryForObject("select count(*) from stu_course where tcid=99 and is_del=0",Integer.class).intValue());
         assertEquals(quantity,db.queryForObject("select count(distinct sid) from stu_course where cid=99 and is_del=0",Integer.class).intValue());

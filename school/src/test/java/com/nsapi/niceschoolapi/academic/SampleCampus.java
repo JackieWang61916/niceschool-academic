@@ -19,7 +19,7 @@ public final class SampleCampus {
     private final ApplicationContext ctx;
     public SampleCampus(ApplicationContext ctx) { this.ctx=ctx; db=ctx.getBean(JdbcTemplate.class); }
 
-    public void install(String password,int clients,int capacity) {
+    public void install(String password) {
         String schema=db.queryForObject("select database()",String.class);
         if (schema==null || !(schema.equals("niceschool_academic_demo") || schema.matches("ns_http_[a-f0-9]{32}"))
                 || password==null || password.length()<16)
@@ -29,7 +29,7 @@ public final class SampleCampus {
                 if (db.queryForObject("select count(*) from "+table,Integer.class)!=0)
                     throw new IllegalStateException("已有数据，停止生成示例");
             }
-            populate(password,clients,capacity);
+            populate(password);
         });
     }
 
@@ -42,7 +42,7 @@ public final class SampleCampus {
         db.update("insert into sys_user_role(user_id,role_id) values(?,?)",id,role);
     }
 
-    private void populate(String password,int clients,int capacity) {
+    private void populate(String password) {
         db.update("update academic_term set name='春季学期' where term_id=1");
         db.update("insert into department(did,dname,dcount) values(1,'计算机与信息学院',8),(2,'人文学院',4)");
         db.update("insert into major(mid,mname,did,mcount) values(1,'软件工程',1,8),(2,'汉语言文学',2,4)");
@@ -113,6 +113,19 @@ public final class SampleCampus {
                 }
             }
         }
+        int cloud=teaching.create(new TeachingPlan.Request(1,9,1,1,24,true,1,16,2,2,1,"机房",3));
+        int resource=teaching.create(new TeachingPlan.Request(1,10,6,1,2,true,1,16,1,2,1,"普通教室",3));
+        teaching.place(List.of(new TeachingPlan.Placement(cloud,1,List.of(new TeachingPlan.Meeting(3,3,"知行楼 306"))),
+                new TeachingPlan.Placement(resource,1,List.of(new TeachingPlan.Meeting(3,3,"博学楼 201")))));
+        for (String login:List.of("20250002","20250003")) {
+            if (!"已选择".equals(enrollment.enroll(login,9,section(cloud)))
+                    || !"已选择".equals(enrollment.enroll(login,10,section(resource))))
+                throw new IllegalStateException("教学班初始化失败");
+        }
+        var windows=ctx.getBean(RegistrationRules.class);
+        var today=LocalDateTime.now(ZoneId.of("Asia/Shanghai")).toLocalDate().atStartOfDay();
+        windows.create(new RegistrationRules.Round(1,"春季学期选课",today.minusDays(14),today.plusDays(90),null,null));
+        ctx.getBean(SeatQueue.class).join(STUDENT,new SeatQueue.Join(1,10,section(resource)));
         int section=db.queryForObject("select tcid from tch_course where cid=3",Integer.class);
         var exams=ctx.getBean(ExamOffice.class);
         LocalDateTime time=LocalDateTime.now(ZoneId.of("Asia/Shanghai")).toLocalDate().plusDays(14).atTime(9,0);
@@ -130,7 +143,12 @@ public final class SampleCampus {
         ctx.getBean(DegreeService.class).preflight(new DegreeService.Batch(List.of(1,2,3,4,5)),ADMIN);
         db.update("insert into tch_exam(tid,exam,pcount,tetime,semester,term_id) values(1,223,5,current_date,1,1),(3,176,4,current_date,1,1)");
 
-        if (clients>0) {
+    }
+
+    public void loadStudents(String password,int clients,int capacity) {
+        if (!db.queryForObject("select database()",String.class).matches("ns_http_[a-f0-9]{32}") || clients<8 || clients>256)
+            throw new IllegalArgumentException("压测数据只允许写入本次进程的临时验收库");
+        new TransactionTemplate(ctx.getBean(PlatformTransactionManager.class)).executeWithoutResult(tx->{
             db.update("insert into classinfo(classid,classname,gid,ccount) values(99,'并发测试班',2,?)",clients);
             course(99,"容量一致性测试",2,2,capacity);
             var credential=PasswordStorage.hash(password.toCharArray());
@@ -140,7 +158,10 @@ public final class SampleCampus {
             }
             db.update("insert into tch_course(tcid,tid,cid,wid,schid,gid,term_id) values(99,6,99,6,1,2,1)");
             db.update("insert into tch_class(tid,classid,tcid) values(6,99,99)");
-        }
+            db.update("update grade set gcount=gcount+? where gid=2",clients);
+            db.update("update major set mcount=mcount+? where mid=2",clients);
+            db.update("update department set dcount=dcount+? where did=2",clients);
+        });
     }
 
     private int section(int id) {

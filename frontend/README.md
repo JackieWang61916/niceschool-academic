@@ -1,4 +1,4 @@
-# NiceSchool Vue 前端
+# NiceSchool Academic 前端
 
 前端使用 Vue 3、Vue Router、Element Plus 和 TypeScript。开发时由 Vite 在同源地址代理后端，部署时静态资源与 Spring Boot 一起发布。
 
@@ -61,3 +61,9 @@ npm run build
 常规构建直接使用已提交的资源。更换字体或大幅调整中文文案时，可按 [subset-fonts.py](tools/subset-fonts.py) 文件头的版本说明，在安装 FontTools 和 Brotli 的环境中重新生成字形与许可文件。字体清单不读取业务库、日志或表单数据。
 
 登录和门户使用同一个 [CampusPhoto](src/components/CampusPhoto.vue) 组件，视口宽度不超过 800px 时优先加载小图。两档 WebP 和字体会带构建指纹并使用静态缓存，JPEG 保留作兼容回退。
+
+## 教学运行模块
+
+统一页面入口为 [AcademicPage](src/components/AcademicPage.vue)，复用标题、重试、加载及自适应表格。业务源码位于 [views/academic](src/views/academic)。[academy.ts](src/api/academy.ts) 提供类型化请求、状态保护和提交确认。已有手动排课请求仍在 [academic.ts](src/api/academic.ts)。新功能的书签映射、角色约束和页面组件需同步登记到路由。新增接口由后端再次校验当前用户。
+
+教学分析仅在存在图表数据时加载 ECharts 和 SVG 渲染器。每张图附带可键盘展开的数值表。学业报告仅在用户操作时生成本地 CSV。教务助手的最近提问保留在组件内存中，切换身份时清空。

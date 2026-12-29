@@ -30,7 +30,17 @@ PowerShell 中用 `$env:QA_BROWSER='1'` 和 `$env:QA_VUS='128'` 代替 export。
 
 [浏览器回归](../qa/browser.py)在三个独立上下文里登录，检查角色入口、单页渲染、可见错误、图表、排课求解、报告下载、权限跳转和五档视口。验证码生成器仅在隔离的 Spring 测试进程中替换，生产应用不包含测试用户或验证码开关。截图与明细写入 `school/target/acceptance`，下次 clean 之前请留存需要的报告。
 
-[并发验收](../qa/enrollment.js) 由 [CampusHttpIT](../school/src/test/java/com/nsapi/niceschoolapi/academic/CampusHttpIT.java) 启动，只接受测试进程传入的回环地址和临时会话。先登录不同的学生账号，再由 k6 发起选课、同请求重试、列表和工作台读取。第二轮将成功选中的学生会话分给多个并发用户，竞争释放同一批名额并重试。每轮分别对照成功数、预期拒绝数、业务断言、数据库有效明细、去重学生数和课程缓存人数。登录准备不计入压测延迟。结果 JSON 存在验收目录，禁止把会话、数据库连接信息或原始日志提交到 Git。
+[并发验收](../qa/enrollment.js) 由 [CampusHttpIT](../school/src/test/java/com/nsapi/niceschoolapi/academic/CampusHttpIT.java) 启动，只接受测试进程传入的回环地址和临时会话。先登录不同的学生账号，再由 k6 发起选课、同请求重试、列表和工作台读取。第二轮将成功选中的学生会话分给多个并发用户，竞争释放同一批名额并重试。每轮分别对照成功数、预期拒绝数、业务断言、数据库有效明细、去重学生数和课程缓存人数。登录准备不计入压测延迟。同机测试默认给 k6 设置 `GOMAXPROCS=4`，可通过 `QA_K6_PROCS` 调整压测端的并行处理配额，服务端 JVM 另用 `-XX:ActiveProcessorCount=4` 指定。两者均不限制并发连接数。每 10 毫秒采样 Tomcat 连接、活跃工作线程和数据库连接池峰值。默认所有虚拟用户按冷连接直接发起请求。设置 `QA_REUSE=1` 可对照测试提前建立连接的情况，预热时每名虚拟用户先访问一次自己的会话，统一时刻再提交。该模式的请求总数包含这些预热读取，吞吐量包含准备时间。结果 JSON 存在验收目录，禁止把会话、数据库连接信息或原始日志提交到 Git。
+
+### 只读连接对照
+
+在自己的隔离实例启动后，可对作息表接口发起 256 个并发读取。下列例子使用 PowerShell，`QA_PORT` 应为本地测试服务端口。这一用例不涉及选课写入，便于区分建连失败和事务失败。
+
+```powershell
+$env:QA_PORT = '18094'
+$env:GOMAXPROCS = '4'
+k6 run --no-usage-report qa/socket-burst.js
+```
 
 ## Docker Compose
 

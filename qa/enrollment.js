@@ -1,12 +1,13 @@
 // Run only through CampusHttpIT. The test issues one local session per synthetic student.
 import http from 'k6/http'
-import { check } from 'k6'
+import { check, sleep } from 'k6'
 import { Counter, Trend } from 'k6/metrics'
 
 const base = __ENV.NS_TEST_URL || ''
 const sessions = JSON.parse(__ENV.NS_SESSIONS || '[]')
 const count = Number(__ENV.QA_VUS)
 const seats = Number(__ENV.NS_CAPACITY)
+const prepared = __ENV.QA_REUSE === '1'
 const enrolling = __ENV.NS_PHASE === 'enroll'
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || count < 8 || count > 256 ||
     sessions.length !== (enrolling ? count : seats)) throw new Error('Use the local CampusHttpIT harness')
@@ -29,10 +30,23 @@ export const options = {
   maxRedirects:0,
 }
 
-export default function () {
+// Optional control group: stagger only a preparatory session read, then synchronize the writes.
+// The default cold-socket test still opens all connections at once.
+export function setup() {
+  return prepared ? Date.now() + 7000 : 0
+}
+
+export default function (start) {
   const session = sessions[(__VU-1) % sessions.length]
   const headers = { Cookie:'JSESSIONID='+session, Origin:base }
   const options = {headers,timeout:'45s'}
+  if (prepared) {
+    sleep((__VU%32)*0.06)
+    const response=http.get(base+'/api/session',{...options,tags:{kind:'preflight'}})
+    check(response,{'authenticated connection ready':r=>r.status===200 && !!r.json('account.id')})
+    check(Date.now(),{'all sessions connected before the burst':now=>now<start})
+    sleep(Math.max(0,(start-Date.now())/1000))
+  }
   const endpoint = enrolling ? '/course/selcourse' : '/dropcou'
   const form = {cid:'99',termId:'1',nonce:'seat-'+__ENV.NS_PHASE+'-'+__VU}
   if (enrolling) form.tcid = '99'
@@ -60,7 +74,7 @@ export default function () {
 }
 
 export function handleSummary(data) {
-  const output = { phase:__ENV.NS_PHASE, virtualUsers:count, capacity:seats, loggedInStudents:sessions.length,
+  const output = { phase:__ENV.NS_PHASE, connections:prepared?'reused':'cold', virtualUsers:count, capacity:seats, loggedInStudents:sessions.length,
     measuredMs:data.state.testRunDurationMs }
   for (const key of ['iterations','checks','http_reqs','http_req_failed','http_req_duration','seat_success',
     'seat_expected_refusal','write_ms','retry_ms','read_ms']) output[key] = data.metrics[key]?.values

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import {
   IconArrowUpRight, IconArrowRight, IconAward, IconBook2, IconCalendarWeek, IconCalendarEvent,
-  IconChecklist, IconChevronRight, IconClipboardCheck, IconClock, IconPresentation, IconRefresh,
+  IconChecklist, IconChevronRight, IconClipboardCheck, IconClock, IconPresentation, IconRefresh, IconSparkles,
   IconSchool, IconUsersGroup, IconSpeakerphone,
 } from '../icons'
 import CampusInfo from '../components/CampusInfo.vue'
@@ -114,6 +114,8 @@ onBeforeUnmount(() => { version++; clearInterval(timer) })
         <el-radio-group v-if="roles.length>1" v-model="role" aria-label="切换工作台">
           <el-radio-button v-for="name in roles" :key="name" :value="name">{{ name }}</el-radio-button>
         </el-radio-group>
+        <el-button class="desk-assistant" v-if="role" :icon="IconSparkles" plain type="primary"
+          @click="$router.push('/home/assistant')">教务助手</el-button>
         <el-button v-if="role" :icon="IconRefresh" :loading="loading" aria-label="刷新工作台" class="refresh-desk" @click="load"><span>刷新</span></el-button>
       </div>
     </header>

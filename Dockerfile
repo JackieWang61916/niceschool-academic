@@ -19,7 +19,7 @@ FROM eclipse-temurin:17-jre-jammy AS runtime
 RUN mkdir -p /app /data/avatars /data/logs && chown -R 10001:10001 /data /app
 WORKDIR /app
 ENV AVATAR_UPLOAD_DIR=/data/avatars LOG_PATH=/data/logs TZ=Asia/Shanghai
-COPY --from=build /work/school/target/niceschoolapi-*.jar /app/academic.jar
+COPY --from=build /work/school/target/niceschool-academic-*.jar /app/academic.jar
 COPY --from=build /opt/health/ /opt/health/
 USER 10001:10001
 EXPOSE 8080

@@ -7,7 +7,7 @@ server:
     threads:
       max: ${SERVER_THREADS_MAX:200}
       min-spare: ${SERVER_THREADS_MIN_SPARE:10}
-    accept-count: ${SERVER_ACCEPT_COUNT:100}
+    accept-count: ${SERVER_ACCEPT_COUNT:1024}
 
 spring:
   flyway:
@@ -47,6 +47,10 @@ logging:
     path: ${LOG_PATH:./logs/comadmin}
 
 school:
+  check-solver: ${ACADEMIC_CHECK_SOLVER:false}
+  assistant:
+    model: ${ACADEMIC_LOCAL_MODEL:}
+    port: ${ACADEMIC_MODEL_PORT:11434}
   upload:
     avatar-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
   metrics:
