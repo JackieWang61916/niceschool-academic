@@ -55,6 +55,8 @@ export const router = createRouter({
         { path: 'evaluations', component: () => import('../views/EvaluationView.vue') },
         { path: 'scheduling', component: () => import('../views/SchedulingView.vue') },
         { path: 'organization', component: () => import('../views/OrganizationView.vue') },
+        { path: 'programs', component: () => import('../views/academic/ProgramsView.vue') },
+        { path: 'progress', component: () => import('../views/academic/ProgressView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],
     },

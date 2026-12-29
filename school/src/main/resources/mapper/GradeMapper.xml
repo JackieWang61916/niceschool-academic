@@ -40,13 +40,4 @@
     <select id="selTea" resultType="TeacherDB">
         select * from teacher where tid = #{tid}
     </select>
-
-    <!-- 查询学分 -->
-    <select id="selCcredit" flushCache="true" useCache="false" resultType="java.math.BigDecimal">
-        select sum(coalesce(v.credit,c.ccredit)) ccredit from stu_exam e
-        left join stu_course cou on e.scid = cou.scid
-        left join student s on e.sid = s.sid
-        left join course c on cou.cid = c.cid
-        left join course_version v on v.cid=cou.cid and v.edition=cou.edition where s.stuid = #{stuid} and s.is_del = 0 and cou.sid = s.sid and e.is_del = 0 and cou.is_del = 0 and e.publication='PUBLISHED' GROUP BY e.sid
-    </select>
 </mapper>

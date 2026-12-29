@@ -130,6 +130,15 @@ public class MySqlWorkflowIT {
         written(admin, "/addcou", "添加成功", "cname", "数据库基础", "ccredit", "2.5", "cperiod", "32", "cstate", "0",
                 "studytype", "选修", "cmaxcount", "10", "ctid", "1", "did", did);
         String cid = firstId("course", "cid");
+        web.perform(get("/api/academic/programs").cookie(student)).andExpect(status().isForbidden());
+        var program = Map.of("gid",gid,"title","专业教学计划","minimum",2.5,"limit",32,"passMark",60,
+                "modules",List.of(Map.of("name","核心","minimum",2.5)),
+                "units",List.of(Map.of("cid",cid,"module","核心","required",true,"semester",1)));
+        int curriculum=read(body(admin,"/api/academic/programs",program)).get("id").asInt();
+        var decision=Map.of("id",curriculum,"approve",true);
+        web.perform(body(teacher,"/api/academic/programs/review",decision)).andExpect(status().isForbidden());
+        assertTrue(read(body(admin,"/api/academic/programs/review",decision)).get("success").asBoolean());
+        assertFalse(read(get("/api/academic/progress").cookie(student)).get("eligible").asBoolean());
         String[] slot = {"cid", cid, "tid", tid, "gid", gid, "classid", classId, "wid", "1", "schid", "1"};
         written(admin, "/tchcoursemanage/addonetchcourse", "true", slot);
         written(admin, "/tchcoursemanage/addonetchcourse", "false", slot);
@@ -209,6 +218,7 @@ public class MySqlWorkflowIT {
         assertEquals("PUBLISHED",db.queryForObject("select publication from stu_exam where seid=?",String.class,id));
         assertEquals(90, read(get("/selGrade?stime=8").cookie(student)).at("/data/0/sumexam").intValue());
         assertEquals(2.5,read(get("/api/grades/summary").cookie(student)).path("credits").asDouble(),0.0);
+        assertTrue(read(get("/api/academic/progress").cookie(student)).get("eligible").asBoolean());
         written(teacher,"/saveupdate","已发布成绩须提交更正申请","seid",seid,"stime","8","normalexam","40","testexam","40","sumexam","40");
         var correction = Map.of("seid",id,"version",3,"stime",8,"normal","90","exam","100","weight",40,"reason","更正录入错误");
         assertTrue(read(body(teacher,"/api/grades/revise",correction)).path("success").asBoolean());

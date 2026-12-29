@@ -18,6 +18,10 @@ import java.util.Map;
 public class GradeServiceImpl implements GradeService {
     @Resource
     private GradeMapper gradeMapper;
+    @Resource
+    private com.nsapi.niceschoolapi.academic.CreditLedger credits;
+    @Resource
+    private com.nsapi.niceschoolapi.academic.Academics data;
 
     //  查询学生个人信息
     @Override
@@ -49,6 +53,6 @@ public class GradeServiceImpl implements GradeService {
     //  查询学分
     @Override
     public java.math.BigDecimal selCcredit(String stuid) {
-        return gradeMapper.selCcredit(stuid);
+        return credits.progress(data.student(stuid)).earned();
     }
 }

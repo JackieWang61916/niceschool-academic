@@ -39,6 +39,8 @@ export const pages: Record<string, Page> = {
   '/selCourses': { to: '/home/enrollments', title: '学生选课管理', access: '管理员' },
   '/selCou': { to: '/home/courses', title: '课程管理', access: '管理员' },
   '/academicCalendar': { to: '/home/terms', title: '学期管理', access: '管理员' },
+  '/academy/programs': { to: '/home/programs', title: '培养方案', access: '管理员' },
+  '/academy/progress': { to: '/home/progress', title: '我的学业', access: '学生' },
   '/academicReview': { to: '/home/approvals', title: '成绩复核', access: '管理员' },
   '/academicAudit': { to: '/home/audit', title: '操作记录', access: '管理员' },
   '/myTimetable': { to: '/home/timetable', title: '我的课表', access: '教师|学生' },
