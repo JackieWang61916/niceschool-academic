@@ -32,9 +32,11 @@ public class PerformanceMetricsFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } finally {
             long duration = System.nanoTime() - started;
-            metrics.recordRequest(request.getRequestURI(), response.getStatus(), duration);
+            Object pattern=request.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            String route=pattern==null?"<unmatched>":pattern.toString();
+            metrics.recordRequest(route,response.getStatus(),duration);
             if (duration >= slowRequestNanos) {
-                LOG.warn("slow request path={} status={} durationMs={}", request.getRequestURI(),
+                LOG.warn("slow request path={} status={} durationMs={}", route,
                         response.getStatus(), duration / 1_000_000d);
             }
         }

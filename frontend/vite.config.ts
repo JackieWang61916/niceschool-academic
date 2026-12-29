@@ -9,6 +9,15 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const target = env.VITE_BACKEND_URL || 'http://127.0.0.1:8080'
   return {
     base: command === 'build' || isPreview ? '/static/ui/' : '/',
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('/node_modules/zrender/')) return 'chart-renderer'
+          },
+        },
+      },
+    },
     plugins: [
       vue(),
       Components({ dts: false, resolvers: [ElementPlusResolver({ importStyle: mode === 'test' ? false : 'css' })] }),

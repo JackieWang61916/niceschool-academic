@@ -50,4 +50,5 @@ school:
   upload:
     avatar-dir: ${AVATAR_UPLOAD_DIR:./uploads/avatars}
   metrics:
+    token: ${SCHOOL_METRICS_TOKEN:}
     slow-request-ms: ${SLOW_REQUEST_MS:500}

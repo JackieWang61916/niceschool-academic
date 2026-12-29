@@ -33,6 +33,8 @@ public class ShiroConfig {
         //配置访问权限
         LinkedHashMap<String, String> filterChainDefinitionMap = new LinkedHashMap<>();
         filterChainDefinitionMap.put("/","anon");
+        // The machine-readable endpoint has its own opt-in bearer credential, separate from admin sessions.
+        filterChainDefinitionMap.put("/internal/scrape","anon");
         filterChainDefinitionMap.put("/static/**","anon");
         filterChainDefinitionMap.put("/admin","anon");
         filterChainDefinitionMap.put("/home","anon");

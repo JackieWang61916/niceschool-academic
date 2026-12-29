@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Academic
+    type: file
+    options:
+      path: /etc/niceschool/dashboards

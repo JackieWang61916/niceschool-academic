@@ -34,7 +34,9 @@ public class PerformanceMetrics {
 
     public void recordRequest(String path, int status, long durationNanos) {
         String key = path == null || path.isBlank() ? "<unknown>" : path;
+        if (key.length()>128 || (requests.size()>=256 && !requests.containsKey(key))) key="<other>";
         RequestStat stat = requests.computeIfAbsent(key, ignored -> new RequestStat());
+        stat.observe(durationNanos);
         stat.count.increment();
         stat.totalNanos.add(durationNanos);
         if (status >= 400) stat.errors.increment();
@@ -85,13 +87,51 @@ public class PerformanceMetrics {
             row.put("errors", stat.errors.sum());
             row.put("avgMs", count == 0 ? 0d : stat.totalNanos.sum() / 1_000_000d / count);
             row.put("maxMs", stat.maxNanos.get() / 1_000_000d);
+            long[] sample=stat.sample();
+            java.util.Arrays.sort(sample);
+            row.put("sampleSize",sample.length);
+            row.put("p50Ms",quantile(sample,0.50));
+            row.put("p95Ms",quantile(sample,0.95));
+            row.put("p99Ms",quantile(sample,0.99));
             values.add(row);
         });
         values.sort(Comparator.comparingLong(row -> -((Number) row.get("count")).longValue()));
         return values;
     }
 
+    private static double quantile(long[] sorted,double p) {
+        return sorted.length==0?0:sorted[(int)Math.ceil(p*sorted.length)-1]/1_000_000d;
+    }
+
+    /** Expose only aggregated route templates. No query values, identifiers or request bodies. */
+    public String prometheus() {
+        StringBuilder out=new StringBuilder();
+        for (var row:requestSnapshot()) {
+            String path=String.valueOf(row.get("path")).replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n");
+            String label="{route=\""+path+"\"} ";
+            out.append("school_requests_total").append(label).append(row.get("count")).append('\n');
+            out.append("school_http_errors_total").append(label).append(row.get("errors")).append('\n');
+            for (String q:List.of("p50","p95","p99"))
+                out.append("school_latency_").append(q).append("_ms").append(label).append(row.get(q+"Ms")).append('\n');
+        }
+        datasource().forEach((key,val)->{
+            if (val instanceof Number) out.append("school_db_").append(key).append(' ').append(val).append('\n');
+        });
+        out.append("school_heap_bytes ").append(jvm().get("heapUsedBytes")).append('\n');
+        return out.toString();
+    }
+
     private static final class RequestStat {
+        private final long[] samples=new long[512];
+        private int position=0;
+        private int used=0;
+
+        synchronized void observe(long nanos) {
+            samples[position]=nanos;
+            position=(position+1)%samples.length;
+            used=Math.min(used+1,samples.length);
+        }
+        synchronized long[] sample() { return java.util.Arrays.copyOf(samples,used); }
         private final LongAdder count = new LongAdder();
         private final LongAdder errors = new LongAdder();
         private final LongAdder totalNanos = new LongAdder();
