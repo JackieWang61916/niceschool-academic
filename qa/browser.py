@@ -41,6 +41,7 @@ ROLES["teacher"][1]["workflows"] = "教务办事大厅"
 ROLES["student"][1]["workflows"] = "教务办事大厅"
 ROLES["student"][1]["attendance"] = "课堂考勤"
 ROLES["teacher"][1]["attendance"] = "课堂考勤"
+ROLES["admin"][1]["operations"] = "教学运行看板"
 errors = []
 checked = []
 

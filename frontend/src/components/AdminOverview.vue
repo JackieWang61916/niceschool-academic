@@ -15,7 +15,7 @@ const tasks = computed(() => [
 
 <template>
   <section class="office card desk-panel">
-    <header class="section-top"><h2>教务待办</h2><router-link to="/home/scheduling">进入排课 <IconArrowUpRight :size="17" /></router-link></header>
+    <header class="section-top"><h2>教务待办</h2><router-link to="/home/operations">运行看板 <IconArrowUpRight :size="16"/></router-link><router-link to="/home/scheduling">进入排课 <IconArrowUpRight :size="17" /></router-link></header>
     <div class="work-queue">
       <router-link v-for="item in tasks" :key="item.to" :to="item.to" class="queue-link" :class="'tone-'+item.tone">
         <span class="icon-block"><component :is="item.icon" :size="22" /></span>
