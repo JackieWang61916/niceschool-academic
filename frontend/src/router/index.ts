@@ -1,3 +1,4 @@
+import { rememberTicket } from '../api/attendance'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '../api/http'
@@ -70,6 +71,7 @@ export const router = createRouter({
         { path: 'allocation', component: () => import('../views/academic/BallotView.vue') },
         { path: 'care', component: () => import('../views/academic/CareView.vue') },
         { path: 'workflows', component: () => import('../views/academic/WorkflowsView.vue') },
+        { path: 'attendance', component: () => import('../views/academic/AttendanceView.vue') },
         { path: 'assistant', component: () => import('../views/academic/AdvisorView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],
@@ -85,6 +87,10 @@ router.afterEach(to => {
 })
 
 router.beforeEach(async (to, from) => {
+  if (to.path==='/home/attendance' && rememberTicket(to.query.roll,to.query.ticket)) {
+    window.dispatchEvent(new Event('campus-ticket'))
+    return {path:'/home/attendance',replace:true}
+  }
   rememberScroll(from.fullPath)
   if (to.meta.public) return true
   try {

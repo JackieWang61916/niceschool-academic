@@ -131,6 +131,7 @@ public class CampusHttpIT {
             run(List.of(System.getenv().getOrDefault("QA_PYTHON","python"),"qa/browser.py"),
                     Map.of("NS_TEST_PASSWORD",password,"NS_TEST_CODE",code),12);
         }
+        attendanceJourney(student,login(SampleCampus.TEACHER));
         if (users==0) return;
         campus.loadStudents(password,users,capacity);
         var sessions=new ArrayList<String>();
@@ -164,6 +165,46 @@ public class CampusHttpIT {
         System.out.println("Seat invariants verified before and after concurrent drops");
         if (soak>0 || control>0)
             new SustainedEnrollment(db,CAMPUS_DB.server,json,output,this::run,CAMPUS_DB.schema).exercise(campus,sessions,capacity,soak,control);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode post(String cookie,String path,Object body) throws Exception {
+        var result=fetch(request(path).header("Origin",base).header("Cookie","JSESSIONID="+cookie)
+                .header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))));
+        assertEquals(200,result.statusCode());
+        var value=json.readTree(result.body());
+        assertFalse(value.path("success").isBoolean() && !value.path("success").asBoolean());
+        return value;
+    }
+
+    private void attendanceJourney(String student,String teacher) throws Exception {
+        int section=db.queryForObject("select tcid from stu_course where sid=1 and cid=1",Integer.class);
+        String route="/api/academic/attendance";
+        var response=post(teacher,route,new Attendance.Start(1,section,14,1,1,5));
+        int id=response.path("id").asInt();
+        assertTrue(id>0);
+        var code=post(teacher,route+"/"+id+"/code",Map.of());
+        var image=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(Base64.getDecoder().decode(code.get("png").asText())));
+        var source=new com.google.zxing.RGBLuminanceSource(image.getWidth(),image.getHeight(),
+                image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+        String decoded=new com.google.zxing.qrcode.QRCodeReader().decode(
+                new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(source))).getText();
+        assertEquals(base+"/#/home/attendance?roll="+id+"&ticket="+code.get("code").asText(),decoded);
+        var arrived=new CompletableFuture<String>();
+        var socket=client.newWebSocketBuilder().header("Cookie","JSESSIONID="+teacher).header("Origin",base)
+                .buildAsync(URI.create("ws://127.0.0.1:"+port+"/ws/campus"),new WebSocket.Listener(){
+                    @Override public CompletionStage<?> onText(WebSocket s,CharSequence text,boolean last) {
+                        if ("attendance".contentEquals(text)) arrived.complete("attendance");
+                        s.request(1);return null;
+                    }
+                }).get(15,TimeUnit.SECONDS);
+        try {
+            post(student,route+"/sign",new Attendance.Sign(id,decoded.substring(decoded.indexOf("ticket=")+7)));
+            assertEquals("attendance",arrived.get(10,TimeUnit.SECONDS));
+            assertEquals("PRESENT",db.queryForObject("select status from attendance_entry where session_id=? and sid=1",String.class,id));
+            post(teacher,route+"/"+id+"/close",Map.of());
+        } finally { socket.abort(); }
+        System.out.println("Authenticated QR attendance and live teacher update verified");
     }
 
     private void runK6(String mode,List<String> sessions,int capacity,org.apache.coyote.AbstractProtocol<?> protocol)

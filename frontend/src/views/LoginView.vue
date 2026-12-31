@@ -5,6 +5,7 @@ import AppearancePanel from '../components/AppearancePanel.vue'
 import CampusPhoto from '../components/CampusPhoto.vue'
 import CampusMark from '../components/CampusMark.vue'
 import { IconUser, IconLock, IconKey, IconRefresh } from '../icons'
+import { ticketWaiting } from '../api/attendance'
 import { login } from '../api/auth'
 import { resumePath } from '../composables/workspace'
 import { resetSession, refreshSession } from '../session'
@@ -33,7 +34,7 @@ async function submit() {
     if (!result.success) throw new Error(result.message || '登录失败')
     resetSession()
     const user = await refreshSession()
-    await router.replace(resumePath(user.account.id))
+    await router.replace(ticketWaiting() && user.account.roles.some(r=>r.name==='学生') ? '/home/attendance' : resumePath(user.account.id))
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败，请稍后重试'
     refreshCaptcha()

@@ -15,6 +15,8 @@ import NotificationCenter from '../components/NotificationCenter.vue'
 import QuickSearch from '../components/QuickSearch.vue'
 import { clearRecents, loadPaths, savePaths } from '../composables/shortcuts'
 
+import { useCampusLive } from '../composables/live'
+useCampusLive()
 const route = useRoute()
 const router = useRouter()
 const account = computed(() => session.value?.account)

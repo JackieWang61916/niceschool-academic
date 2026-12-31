@@ -11,6 +11,7 @@ const icons = new Map([
   ['/home/allocation', IconChecklist],
   ['/home/care', IconAward],
   ['/home/workflows', IconFileText],
+  ['/home/attendance', IconClipboardCheck],
   ['/home/assistant', IconSparkles],
   ['/home/assistant', IconBook2],
   ['/home/insights', IconChartBar],

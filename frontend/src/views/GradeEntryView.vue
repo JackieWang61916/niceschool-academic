@@ -46,6 +46,22 @@ const editRow = ref<Grade>()
 const edit = ref<Draft>({ normal: '', exam: '' })
 const { drafts, pending, dirty, notice, result, syncing, locked, changed, setWeight, combined, paste, nextCell,
   saveBatch, mayLeave, flush, discard } = useGradeWorkbook(rows,term,weight,saving,editRow,review,calendar)
+async function attendanceScores(){
+  if(!filter.value.tcid || saving.value || locked.value)return
+  const tcid=filter.value.tcid
+  const {scores}=await import('../api/attendance')
+  try{
+    const values=await scores(tcid)
+    const targets=values.filter(v=>v.score!=null && drafts[v.scid] && !drafts[v.scid].saved && drafts[v.scid].tcid===tcid)
+    if(!targets.length){ElMessage.info('当前页暂无可填入的已结课考勤分，请先处理请假申请。');return}
+    if(!await confirmAction('用出勤率填入本页 '+targets.length+' 人的平时成绩草稿？仅统计已结束签到，请假通过的课次不计入分母。原平时分将被替换。'))return
+    for(const v of targets){
+      const d=drafts[v.scid]
+      if(d && !d.saved && d.tcid===tcid && !locked.value) {d.normal=String(v.score);changed(v.scid)}
+    }
+    ElMessage.success('已填入平时成绩草稿，请复核后提交')
+  }catch(err){report(err)}
+}
 const editScore = (d: Draft) => weightedScore(d.normal, d.exam, weight.value ?? NaN)
 async function switchTerm(value: number) {
   if (value === term.value || !await mayLeave()) return
@@ -105,6 +121,8 @@ async function saveEdit() {
 <template>
   <div class="page-shell">
     <PageTitle group="成绩管理" :title="title" :subtitle="review ? '仅可查询和修改本人授课范围内的成绩' : '只保存已填写的行，综合成绩按比例计算'">
+      <el-button v-if="!review" @click="$router.push('/home/attendance')">课堂考勤</el-button>
+      <el-button v-if="!review && filter.tcid" :disabled="locked || saving || loading || syncing" @click="attendanceScores">用出勤率填草稿</el-button>
       <el-button @click="$router.push(review ? '/home/grade-entry' : '/home/grade-review')">{{ review ? '录入新成绩' : '查询与修改成绩' }}</el-button>
     </PageTitle>
     <el-alert v-if="calendar" :title="calendar.name + (calendar.grading ? ' · 成绩录入开放' : ' · 成绩录入关闭')" :closable="false" />

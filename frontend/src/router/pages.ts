@@ -54,6 +54,7 @@ export const pages: Record<string, Page> = {
   '/academy/allocation': { to: '/home/allocation', title: '志愿选课', access: '管理员|学生' },
   '/academy/care': { to: '/home/care', title: '学业规划与帮扶', access: '管理员|教师|学生' },
   '/academy/workflows': { to: '/home/workflows', title: '教务办事大厅', access: '管理员|教师|学生' },
+  '/academy/attendance': { to: '/home/attendance', title: '课堂考勤', access: '学生|教师' },
   '/academy/assistant': { to: '/home/assistant', title: '教务助手', access: '管理员|教师|学生' },
   '/academicReview': { to: '/home/approvals', title: '成绩复核', access: '管理员' },
   '/academicAudit': { to: '/home/audit', title: '操作记录', access: '管理员' },
