@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SectionService {
-    public record Slot(int tcid, int cid, int day, int period, boolean ownClass, Integer task, int edition, boolean open) {}
+    public record Slot(int tcid, int cid, int day, int period, boolean ownClass, Integer task, int edition, boolean open,Integer roundId) {}
     private final JdbcTemplate db;
     public SectionService(JdbcTemplate db) { this.db = db; }
 
@@ -15,15 +15,17 @@ public class SectionService {
         List<Slot> slots = db.query("""
                 select tc.tcid,tc.cid,tc.wid,tc.schid,
                        max(case when cl.classid=s.classid then 1 else 0 end) own_class,
-                       tc.task_id,c.edition,(c.cstate=0 and c.is_del=0) as offered
+                       tc.task_id,c.edition,(c.cstate=0 and c.is_del=0) as offered,max(br.round_id) reserved_round
                 from student s join tch_course tc on tc.cid=? and tc.term_id=? and tc.is_del=0
                 join course c on c.cid=tc.cid
+                left join choice_reservation br on br.term_id=tc.term_id and br.cid=tc.cid
+                  and br.pool_id=case when tc.task_id is null then 0 else tc.tcid end
                 join tch_class cl on cl.tcid=tc.tcid and cl.tid=tc.tid and cl.is_del=0
                 join teacher t on t.tid=tc.tid and t.tchstate=0 and t.is_del=0
                 where s.sid=? and s.is_del=0 and s.stustate=0 and (cl.classid=s.classid or tc.open_to_all=1)
                 group by tc.tcid,tc.cid,tc.wid,tc.schid,tc.task_id,c.edition,c.cstate,c.is_del
                 """, (r,i) -> new Slot(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getBoolean(5),
-                        r.getObject(6,Integer.class),r.getInt(7),r.getBoolean(8)),
+                        r.getObject(6,Integer.class),r.getInt(7),r.getBoolean(8),r.getObject(9,Integer.class)),
                 cid, term, sid);
         if (requested != null) return slots.stream().filter(s -> s.tcid() == requested).findFirst().orElse(null);
         List<Slot> own = slots.stream().filter(Slot::ownClass).toList();

@@ -104,3 +104,4 @@ FROM academic_slot a JOIN academic_slot b ON b.term_id=a.term_id AND a.tcid<>b.t
    OR MOD(GREATEST(a.first_week,b.first_week),2)=MOD(GREATEST(a.parity,b.parity),2));
 create table seat_wait(tcid int, live int);
 create table exam_session(tcid int, active int, exam_kind varchar(15));
+create table choice_reservation(term_id int,cid int,pool_id int,round_id int,primary key(term_id,cid,pool_id));

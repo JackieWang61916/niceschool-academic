@@ -145,6 +145,7 @@ async function act(row: Course) {
                :subtitle="dropping ? '仅展示可退课程，已录入成绩的课程不可退选。' : undefined">
       <el-button v-if="admin" type="primary" :icon="IconPlus" @click="edit()">新增课程</el-button>
       <el-button v-else @click="$router.push(dropping ? '/home/enroll' : '/home/drop')">{{ dropping ? '继续选课' : '查看可退课程' }}</el-button>
+      <el-button v-if="enrolling" @click="$router.push('/home/allocation')">志愿选课</el-button>
       <el-button v-if="enrolling" @click="$router.push('/home/planner')">选课规划</el-button>
       <el-button v-if="enrolling" @click="$router.push('/home/waitlist')">我的候补</el-button>
     </PageTitle>

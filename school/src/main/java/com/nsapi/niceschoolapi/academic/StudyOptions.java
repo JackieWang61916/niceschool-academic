@@ -57,7 +57,7 @@ public class StudyOptions {
             var goal=targets.get(row.getCid());
             var meetings=row.getMeetings().stream().map(m->new Meeting(m.wid(),m.schid(),m.firstWeek(),m.lastWeek(),m.parity(),m.room())).toList();
             if (meetings.isEmpty()) meetings=List.of(new Meeting(row.getWid(),row.getSchid(),1,32,0,row.getRoom()));
-            String blocked=taken.contains(row.getCid())?"已选":row.isExamScheduled()?"已排考":
+            String blocked=taken.contains(row.getCid())?"已选":row.getReservedRound()!=null?"志愿选课":row.isExamScheduled()?"已排考":
                     row.getConflict()!=null?"与已选课冲突":row.getWaiting()>0?"候补中":
                     row.getCselcount()>=row.getCmaxcount()?"已满":"";
             courses.add(new Offer(row.getCid(),row.getTcid(),row.getCname(),row.getTname(),row.getCcredit(),

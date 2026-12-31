@@ -56,6 +56,12 @@ public class CourseEnrollmentService {
     }
 
     private String enrollLocked(TermService.Term term,Integer sid,Integer cid,Integer tcid) {
+        return allocate(term,sid,cid,tcid,null);
+    }
+
+    /** Only the closing allocation transaction may consume a reserved pool. */
+    @Transactional(propagation=Propagation.MANDATORY)
+    public String allocate(TermService.Term term,Integer sid,Integer cid,Integer tcid,Integer roundId) {
         if (sid==null || cid==null) return "学生或课程不可用";
         long checks=System.nanoTime();
         if (!courses.lockEnrollments(sid,cid).isEmpty()) return "您已选择过该课程";
@@ -64,9 +70,10 @@ public class CourseEnrollmentService {
             if (courses.lockCourse(cid)==null) return "学生或课程不可用";
             return courses.canEnroll(cid,true)?"请选择有效且向本班开放的教学班":"该课程已满或未开放";
         }
+        if (!java.util.Objects.equals(roundId,slot.roundId())) return "教学班名额已划入志愿轮次，请刷新后查看";
         if (!slot.open()) return "该课程已满或未开放";
         if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能新增选课";
-        String window=rules.window(term.id(),sid);
+        String window=roundId==null?rules.window(term.id(),sid):null;
         if (window!=null) return window;
         String blocked=rules.check(term.id(),sid,cid,0);
         if (blocked!=null) return blocked;
@@ -166,6 +173,7 @@ public class CourseEnrollmentService {
         if (courses.hasDraft(scid)) return "教师已录入成绩草稿，请先核对成绩再换课";
         if (!oldCid.equals(newCid) && !courses.canEnroll(newCid, true)) return "目标课程已满或未开放";
         if (slot == null) return "请选择有效且向本班开放的教学班";
+        if (slot.roundId()!=null) return "志愿分配期间暂不能换入";
         if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能换入";
         if (!sections.hasSeat(term.id(),slot,scid)) return "目标课程已满或未开放";
         if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";

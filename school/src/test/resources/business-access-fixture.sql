@@ -408,3 +408,4 @@ FROM (
 ) marks JOIN stu_course sc ON sc.scid=marks.scid AND sc.sid=marks.sid
 JOIN course c ON c.cid=sc.cid LEFT JOIN course_version v ON v.cid=sc.cid AND v.edition=sc.edition
 WHERE sc.is_del=0;
+create table choice_reservation(term_id int,cid int,pool_id int,round_id int,primary key(term_id,cid,pool_id));

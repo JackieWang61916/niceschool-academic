@@ -72,6 +72,7 @@ public class SeatQueue {
         require(sid!=null && courses.lockCourse(input.cid())!=null && courses.canEnroll(input.cid(),true),"学生或课程不可用");
         var slot=sections.resolve(term.id(),sid,input.cid(),input.tcid());
         require(slot!=null,"教学班未向你开放");
+        require(slot.roundId()==null,"志愿分配期间请使用志愿候补选项");
         require(!sections.rosterFrozen(slot.tcid()),"该班已安排考试，不能候补");
         require(courses.lockEnrollments(sid,input.cid()).isEmpty(),"已经选择本门课");
         String window=rules.window(term.id(),sid);

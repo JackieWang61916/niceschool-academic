@@ -29,7 +29,7 @@ function toggle(id:number,enabled:boolean) {
 <template>
   <AcademicPage title="选课轮次与名额" :hint="(data?.term.name || '当前学期')+' · 按北京时间生效，结束时刻停止受理。'"
     v-bind="{ error, loading }" @refresh="refresh">
-    <template #tools><el-button type="primary" :disabled="!data" @click="create">新增轮次</el-button></template>
+    <template #tools><el-button @click="$router.push('/home/allocation')">志愿分配</el-button><el-button type="primary" :disabled="!data" @click="create">新增轮次</el-button></template>
     <template v-if="data">
       <el-card shadow="never">
         <div class="ac-split"><h2>开放安排</h2><el-tag :type="data.term.enrollment?'success':'warning'">{{ data.term.enrollment?'学期选课已开放':'学期选课已关闭' }}</el-tag></div>
