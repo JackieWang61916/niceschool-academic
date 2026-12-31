@@ -88,6 +88,15 @@ public class DegreeService {
         return report(subjects(ids).get(0),credits.read(ids));
     }
 
+    @Transactional(readOnly=true)
+    public List<Report> inspectBatch(Set<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        require(ids.size()<=100,"单次查询人数超过上限");
+        var people=subjects(ids);
+        var records=credits.read(ids);
+        return people.stream().map(subject->report(subject,records)).toList();
+    }
+
     private Report report(Subject subject,CreditLedger.Records records) {
         var student=subject.student();
         var progress=records.progress(student.sid());

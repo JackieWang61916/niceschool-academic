@@ -33,6 +33,9 @@ ROLES = {
 ROLES["student"][1]["planner"] = "选课规划"
 ROLES["admin"][1]["allocation"] = "志愿选课"
 ROLES["student"][1]["allocation"] = "志愿选课"
+ROLES["admin"][1]["care"] = "学业规划与帮扶"
+ROLES["teacher"][1]["care"] = "学业规划与帮扶"
+ROLES["student"][1]["care"] = "学业规划与帮扶"
 errors = []
 checked = []
 

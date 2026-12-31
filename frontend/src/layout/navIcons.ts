@@ -9,6 +9,7 @@ import {
 const icons = new Map([
   ['/home/planner', IconCalendarWeek],
   ['/home/allocation', IconChecklist],
+  ['/home/care', IconAward],
   ['/home/assistant', IconSparkles],
   ['/home/assistant', IconBook2],
   ['/home/insights', IconChartBar],

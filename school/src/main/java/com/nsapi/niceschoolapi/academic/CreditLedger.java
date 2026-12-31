@@ -136,6 +136,31 @@ public class CreditLedger {
         return new Progress(plan,total,active,other,modules,courses,gaps,gaps.isEmpty(),result);
     }
 
+    public record Estimate(int cid,BigDecimal score) {}
+
+    /** Simulate one additional published attempt per course. Existing attempts and transcript stay immutable. */
+    public Progress forecast(int sid,List<Estimate> input) {
+        com.nsapi.niceschoolapi.common.exception.WorkflowException.require(input!=null && !input.isEmpty()
+                && input.size()<=12 && input.stream().noneMatch(Objects::isNull)
+                && input.stream().map(Estimate::cid).distinct().count()==input.size(),"请选择 1 至 12 门不同课程");
+        var records=read(List.of(sid));
+        var baseline=records.progress(sid);
+        Map<Integer,Course> options=new HashMap<>();
+        for (var c:baseline.courses()) options.put(c.cid(),c);
+        var taking=new HashMap<>(records.current().getOrDefault(sid,Map.of()));
+        var attempts=new ArrayList<>(TranscriptReader.attempts(records.marks(sid)));
+        for (var guess:input) {
+            var c=options.get(guess.cid());
+            com.nsapi.niceschoolapi.common.exception.WorkflowException.require(c!=null &&
+                    !"已认定".equals(c.state()) && !"替代修读".equals(c.state()),"请从个人学业报告选择可计分课程");
+            BigDecimal score=Academics.amount(guess.score(),100,"预计成绩");
+            var credit=taking.getOrDefault(c.cid(),c.credit());
+            attempts.add(new Attempt(c.cid(),c.title(),credit,score,false));
+            taking.remove(c.cid());
+        }
+        return calculate(records.rules().get(sid),attempts,records.recognized().getOrDefault(sid,List.of()),taking);
+    }
+
     static Average average(List<Attempt> input,CurriculumService.Plan plan) {
         String rule=plan==null?"BEST":plan.repeatRule();
         int scale=plan==null?4:plan.scale();

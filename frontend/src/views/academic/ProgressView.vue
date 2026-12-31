@@ -14,6 +14,7 @@ const rows = computed(() => data.value?.courses.filter(c => !pending.value || c.
 <template>
   <AcademicPage title="我的学业" hint="按已发布成绩计算。重复修读只获一次学分，在修课程另列。" v-bind="{ loading, error }" @refresh="refresh">
     <template #tools>
+      <el-button @click="$router.push('/home/care')">绩点试算与规划</el-button>
       <el-button v-if="file" @click="exportReport(file.report)">导出报告</el-button>
       <el-button v-if="file" type="primary" @click="reportOpen=true">学业报告</el-button>
     </template>
