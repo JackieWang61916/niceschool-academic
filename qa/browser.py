@@ -30,6 +30,7 @@ ROLES = {
         "exam-desk":"我的考试", "insights":"教学分析", "evaluations":"教学评价", "assistant":"教务助手",
     }),
 }
+ROLES["student"][1]["planner"] = "选课规划"
 errors = []
 checked = []
 
