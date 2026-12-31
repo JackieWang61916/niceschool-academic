@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref,defineAsyncComponent } from 'vue'
 import { ElMessage } from 'element-plus'
 import { can } from '../../session'
 import { IconArrowRight, IconBook2, IconSparkles } from '../../icons'
@@ -11,6 +11,8 @@ import AcademicPage from '../../components/AcademicPage.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import LoadError from '../../components/LoadError.vue'
 
+const PolicyDocuments=defineAsyncComponent(()=>import('../../components/PolicyDocuments.vue'))
+const files=ref(false)
 const roles=[{name:'管理员',key:'admin'},{name:'教师',key:'teacher'},{name:'学生',key:'student'}].filter(r=>can(r.name))
 const role=ref(roles[0]?.key || 'student')
 const suggestions=computed(()=>starter[role.value] || [])
@@ -55,6 +57,7 @@ async function ask(input:string) {
       <el-radio-group v-if="roles.length>1" :disabled="loading" v-model="role" @change="clear">
         <el-radio-button v-for="r in roles" :key="r.key" :value="r.key">{{ r.name }}</el-radio-button>
       </el-radio-group>
+      <el-button v-if="can('管理员')" @click="files=true">制度文档</el-button>
       <el-button v-if="can('管理员')" :icon="IconBook2" @click="openGuide">知识库管理</el-button>
     </template>
     <div class="advisor-layout">
@@ -80,7 +83,7 @@ async function ask(input:string) {
             <el-tag :type="latest.answer.mode==='LIVE'?'success':'info'">{{ labels[latest.answer.mode] }}</el-tag></div>
           <h2>{{ latest.answer.title }}</h2><p>{{ latest.answer.message }}</p>
           <ul v-if="latest.answer.lines.length" class="ac-list"><li v-for="(line,i) in latest.answer.lines" :key="i">{{ line }}</li></ul>
-          <router-link v-if="latest.answer.path" :to="latest.answer.path" class="jump">前往办理或查看详情 <IconArrowRight :size="17" /></router-link>
+          <router-link v-if="latest.answer.path" :to="latest.answer.title==='申请草稿' && latest.answer.lines[0] ? {path:'/home/workflows',query:{kind:latest.answer.path.split('=')[1]},state:{guideDraft:latest.answer.lines[0]}} : latest.answer.path" class="jump">前往办理或查看详情 <IconArrowRight :size="17" /></router-link>
           <p v-if="latest.answer.mode==='LOCAL_MODEL'" class="ac-note">本地模型精简了办事说明，请以来源原文为准。</p>
           <details v-for="(source,i) in latest.answer.sources" :key="i">
             <summary>依据 {{ i+1 }}　{{ source.title }} · {{ source.origin }}</summary>
@@ -90,7 +93,7 @@ async function ask(input:string) {
         </article>
         <article v-else class="ac-tile ac-primary">
           <h2>可查范围</h2>
-          <p>{{role==='admin'?'教学计划、排课规则和教务待办':role==='teacher'?'个人授课与监考、录分和更正流程':'个人课表、学分缺口、考试安排和选课建议'}}</p>
+          <p>{{role==='admin'?'扩班需求、排课规则和教务待办':role==='teacher'?'本人教学班成绩分析、个人授课与监考、录分和更正流程':'个人课表、绩点试算、替代课程、选课方案和申请草稿'}}</p>
           <p class="ac-note">办事指南会附检索来源。个人数据按登录身份实时查询，不写入浏览器持久存储。</p>
         </article>
       </div>
@@ -105,6 +108,9 @@ async function ask(input:string) {
         </section>
       </aside>
     </div>
+    <el-drawer v-if="can('管理员')" v-model="files" title="制度文件与版本" size="min(95vw,720px)" class="ac-panel" destroy-on-close>
+      <PolicyDocuments v-if="files" />
+    </el-drawer>
     <el-drawer v-if="can('管理员')" v-model="panel" size="min(680px,100%)" title="校内办事知识库" class="ac-panel">
       <div class="ac-stack" v-loading="reading">
         <div class="ac-split"><p class="ac-note">按角色检索。修订时请先停用旧条目，再发布新版。</p>

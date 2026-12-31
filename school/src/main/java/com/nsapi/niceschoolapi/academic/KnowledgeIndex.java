@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static com.nsapi.niceschoolapi.common.exception.WorkflowException.require;
 
-/** Sparse TF-IDF retrieval. Separate indices ensure hidden policies never affect a user's search results. */
+/** Role-specific keyword/TF-IDF search. Unpublished versions never contribute to document frequencies. */
 @Service
 public class KnowledgeIndex {
     public record Guide(String id,String access,String title,String keywords,String text,String path,String origin) {}
@@ -23,11 +23,14 @@ public class KnowledgeIndex {
     public record Hit(Guide guide,double relevance) {}
     private record Document(Guide guide,Map<String,Double> vector) {}
     private record Index(List<Document> docs,Map<String,Double> idf) {}
-    private final Map<String,Index> builtIn=new ConcurrentHashMap<>();
+    private record Cached(String generation,Index index) {}
+    private final Map<String,Cached> byAudience=new ConcurrentHashMap<>();
+    private final PolicyLibrary library;
     private final List<Guide> manuals;
     private final JdbcTemplate db;
 
-    public KnowledgeIndex(JdbcTemplate db,ObjectMapper mapper) throws IOException {
+    public KnowledgeIndex(JdbcTemplate db,ObjectMapper mapper,PolicyLibrary library) throws IOException {
+        this.library=library;
         this.db=db;
         try (var stream=new ClassPathResource("academic/guides.json").getInputStream()) {
             manuals=mapper.readValue(stream,new TypeReference<>() {});
@@ -45,6 +48,7 @@ public class KnowledgeIndex {
     public void publish(Article article,String actor) {
         require(article.audience()!=null && Set.of("student","teacher","admin","all").contains(article.audience()),
                 "请选择可见范围");
+        library.modified();
         require(db.queryForObject("select count(*) from policy_article where enabled=1",Integer.class)<200,
                 "已发布条目达到 200 条，请先停用旧条目");
         db.update("insert into policy_article(title,keywords,body,origin_name,audience,created_by) values(?,?,?,?,?,?)",
@@ -53,23 +57,44 @@ public class KnowledgeIndex {
                 article.audience(),actor);
     }
 
+    @Transactional
     public void toggle(Switch change) {
+        library.modified();
         require(db.update("update policy_article set enabled=? where article_id=?",change.enabled()?1:0,change.id())==1,
                 "知识条目不存在");
     }
 
-    public List<Hit> search(String role,String question) {
+    private Index load(String role) {
         List<Guide> extras=db.query("""
                 select article_id,title,keywords,body,origin_name from policy_article
                 where enabled=1 and audience in ('all',?) order by article_id desc
                 """,(r,i)->new Guide("rule-"+r.getInt(1),role,r.getString(2),r.getString(3),r.getString(4),
                 null,r.getString(5)),role);
-        Index index=extras.isEmpty()?builtIn.computeIfAbsent(role,r->build(r,List.of())):build(role,extras);
-        Map<String,Double> query=vector(tokens(question),index.idf());
+        extras.addAll(library.documents(role));
+        return build(role,extras);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Hit> search(String role,String question) {
+        require(Set.of("admin","student","teacher").contains(role),"未知身份");
+        String stamp=library.generation();
+        Index index=byAudience.compute(role,(key,old)->old!=null && old.generation.equals(stamp)?
+                old:new Cached(stamp,load(key))).index;
+        var queryTokens=tokens(question);
+        var query=vector(queryTokens,index.idf());
+        if (query.isEmpty()) return List.of();
         return index.docs().stream().map(doc->{
-            double score=query.entrySet().stream().mapToDouble(e->e.getValue()*doc.vector().getOrDefault(e.getKey(),0d)).sum();
-            if (question.contains(doc.guide().title())) score+=0.5;
-            return new Hit(doc.guide(),score);
+            double cosine=query.entrySet().stream().mapToDouble(e->e.getValue()*doc.vector().getOrDefault(e.getKey(),0d)).sum();
+            Guide guide=doc.guide();
+            // Reward exact phrases independently of document length. A single common character is insufficient.
+            double keyword=Arrays.stream(guide.keywords().split("[、，,；\\s]+"))
+                    .filter(word->word.length()>=2 && question.contains(word))
+                    .mapToDouble(word->Math.min(.38,word.length()*.06)).max().orElse(0);
+            double title=question.contains(guide.title())?.5:0;
+            double fragments=queryTokens.keySet().stream().filter(w->w.length()>=2 && guide.text().contains(w))
+                    .mapToDouble(w->w.length()==3?.035:.012).sum();
+            boolean overlap=query.keySet().stream().anyMatch(w->w.length()>=2 && doc.vector.containsKey(w));
+            return new Hit(guide,overlap || title>0?cosine+keyword+title+Math.min(.28,fragments):0);
         }).filter(h->h.relevance()>=0.105).sorted(Comparator.comparingDouble(Hit::relevance).reversed()).limit(3).toList();
     }
 

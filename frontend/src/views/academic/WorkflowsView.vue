@@ -35,6 +35,15 @@ const targets=computed(()=>{
   if(teacher.value && kind.value!=='ROOM')return [...new Map(o.lessons.map(t=>[t.id,t])).values()]
   return []
 })
+let guided=false
+watch(data,value=>{
+  if(!guided && value && role.value==='student' && studentKinds.includes(String(route.query.kind)) && typeof window.history.state?.guideDraft==='string'){
+    guided=true
+    start()
+    reason.value=window.history.state.guideDraft.slice(0,500)
+    window.history.replaceState({...window.history.state,guideDraft:null},'')
+  }
+})
 const sessions=computed(()=>data.value?.options?.lessons?.filter(x=>x.id===target.value)||[])
 const details=ref<Detail>()
 const activeId=ref(0)
@@ -134,7 +143,7 @@ async function decide(action:string){
         <el-form-item label="原因说明"><el-input v-model="reason" type="textarea" :rows="3" placeholder="说明申请原因" maxlength="500" show-word-limit/></el-form-item>
       </el-form>
       <template #footer><el-button @click="cancel()">取消</el-button>
-        <el-button type="primary" :disabled="!reason.trim() || (!target && !['ROOM','DELAY'].includes(kind)) || (needsSource&&!previous)" :loading="busy" @click="apply">提交申请</el-button></template>
+        <el-button type="primary" :disabled="!reason.trim() || reason.includes('【请填写') || (!target && !['ROOM','DELAY'].includes(kind)) || (needsSource&&!previous)" :loading="busy" @click="apply">提交申请</el-button></template>
     </el-dialog>
     <el-drawer v-if="details" v-model="viewing" size="min(95vw,610px)" title="事项详情" class="ac-panel" append-to-body :before-close="close">
       <div class="ac-stack">

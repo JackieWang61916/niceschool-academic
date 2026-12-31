@@ -16,6 +16,7 @@ public class Advisor {
     public record Source(String title,String origin,String path,String excerpt) {}
     public record Answer(String title,String message,List<String> lines,String path,String mode,List<Source> sources) {}
     private final KnowledgeIndex index;
+    private final AdvisorActions actions;
     private final LocalGuideWriter writer;
     private final Academics data;
     private final TermService terms;
@@ -33,12 +34,13 @@ public class Advisor {
 
     public Advisor(KnowledgeIndex index,LocalGuideWriter writer,Academics data,TermService terms,TimetableService schedule,
                    DegreeService degree,ExamOffice exams,RegistrationRules rules,SeatQueue queue,
-                   SelectCourseService catalog,JdbcTemplate db) {
+                   SelectCourseService catalog,JdbcTemplate db,AdvisorActions actions) {
+        this.actions=actions;
         this.index=index;this.writer=writer;this.data=data;this.terms=terms;this.schedule=schedule;
         this.degree=degree;this.exams=exams;this.rules=rules;this.queue=queue;this.catalog=catalog;this.db=db;
     }
 
-    private static Answer live(String title,String message,List<String> lines,String path,String source) {
+    static Answer live(String title,String message,List<String> lines,String path,String source) {
         return new Answer(title,message,lines,path,"LIVE",List.of(new Source(source,"登录账号授权范围内的实时记录",path,"")));
     }
 
@@ -46,6 +48,8 @@ public class Advisor {
         String text=Academics.text(input,250,"问题");
         if (OTHER.matcher(text).find()) return new Answer("保护个人信息","请用“我的课表”或“我的学业”提问。助手不会按姓名或编号查询他人的个人记录。",
                 List.of(),null,"GUIDE",List.of());
+        var tool=actions.route(login,role,text);
+        if (tool!=null) return tool;
         var hits=index.search(role,text);
         String top=hits.isEmpty()?"":hits.get(0).guide().id();
         if (!role.equals("admin") && ("schedule".equals(top) || WEEKDAY.matcher(text).find()
@@ -174,7 +178,7 @@ public class Advisor {
         List<String> lines=new ArrayList<>();
         for (var row:ordered) {
             if (lines.size()>=5) break;
-            if (shown.contains(row.getCid()) || rules.check(term.id(),sid,row.getCid(),0)!=null) continue;
+            if (shown.contains(row.getCid()) || rules.check(term.id(),sid,row.getCid(),0,row.getTcid())!=null) continue;
             String note=switch (rank.getOrDefault(row.getCid(),2)) {case 0 -> "待修必修"; case 1 -> "方案内课程"; default -> "其他可选";};
             lines.add("《"+row.getCname()+"》 · "+note+" · 教学班 #"+row.getTcid()+" · "+row.getCcredit()+" 学分");
             shown.add(row.getCid());
