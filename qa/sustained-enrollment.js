@@ -13,7 +13,7 @@ const courses = JSON.parse(__ENV.NS_COURSES || '[]')
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin) || !/^(soak|hot[12]|spread[12])$/.test(phase) ||
     !Number.isInteger(seconds) || seconds < 10 || seconds > 3600 ||
     !Number.isInteger(capacity) || capacity < 1 || !Array.isArray(sessions) ||
-    sessions.length < 8 || sessions.length > 256 || new Set(sessions).size !== sessions.length ||
+    sessions.length < 8 || sessions.length > 512 || new Set(sessions).size !== sessions.length ||
     !Array.isArray(courses) || ![1,8].includes(courses.length) ||
     courses.some(id => !Number.isInteger(id) || id < 99 || id > 107)) {
   throw new Error('Use the loopback CampusHttpIT workload')

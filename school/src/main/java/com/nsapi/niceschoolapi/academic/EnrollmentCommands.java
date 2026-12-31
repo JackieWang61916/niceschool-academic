@@ -3,6 +3,7 @@ package com.nsapi.niceschoolapi.academic;
 import com.nsapi.niceschoolapi.mapper.SelectCourseMapper;
 import com.nsapi.niceschoolapi.service.CourseEnrollmentService;
 import com.nsapi.niceschoolapi.service.TermService;
+import com.nsapi.niceschoolapi.common.metrics.EnrollmentTiming;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -19,11 +20,14 @@ import static com.nsapi.niceschoolapi.common.exception.WorkflowException.require
 public class EnrollmentCommands {
     private final JdbcTemplate db;
     private final TermService terms;
+    private final EnrollmentTiming timing;
     private final CourseEnrollmentService enrollment;
     private final SelectCourseMapper records;
     private final Map<String,Window> recent=new LinkedHashMap<>(128,0.75f,true);
 
-    public EnrollmentCommands(JdbcTemplate db, TermService terms, CourseEnrollmentService enrollment, SelectCourseMapper records) {
+    public EnrollmentCommands(JdbcTemplate db, TermService terms, CourseEnrollmentService enrollment,
+                              SelectCourseMapper records, EnrollmentTiming timing) {
+        this.timing=timing;
         this.db=db; this.terms=terms; this.enrollment=enrollment; this.records=records;
     }
     private record Window(long start,int count) {}
@@ -49,7 +53,9 @@ public class EnrollmentCommands {
             return apply(login,cid,reference,drop);
         }
         require(nonce.matches("[a-zA-Z0-9_-]{8,64}"),"请求编号无效");
+        long started=System.nanoTime();
         Integer sid=records.studentId(login);
+        timing.elapsed(EnrollmentTiming.Phase.STUDENT_LOCK,started);
         require(sid!=null,"当前学籍不可用");
         String action=(drop?"drop":"enroll")+"/"+cid+"/"+reference;
         var result=db.queryForList("""
@@ -60,7 +66,7 @@ public class EnrollmentCommands {
             return result.get(0).get("outcome").toString();
         }
         admit(login);
-        String outcome=apply(login,cid,reference,drop);
+        String outcome=enrollment.applyLocked(term,sid,cid,reference,drop);
         db.update("insert into enrollment_receipt(sid,term_id,nonce,fingerprint,outcome) values(?,?,?,?,?)",
                 sid,term.id(),nonce,action,outcome);
         return outcome;

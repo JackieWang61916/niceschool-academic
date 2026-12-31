@@ -108,7 +108,7 @@ public class CampusHttpIT {
         base="http://127.0.0.1:"+port;
         assertEquals(CAMPUS_DB.schema,db.queryForObject("select database()",String.class));
         int users=Integer.parseInt(System.getenv().getOrDefault("QA_VUS","0"));
-        assertTrue("Choose 0 or 8 to 256 clients",users==0 || users>=8 && users<=256);
+        assertTrue("Choose 0 or 8 to 512 clients",users==0 || users>=8 && users<=512);
         int soak=SustainedEnrollment.seconds("QA_SOAK_SECONDS");
         int control=SustainedEnrollment.seconds("QA_LOCK_SECONDS");
         assertTrue("Set QA_VUS when requesting sustained tests",users>0 || (soak==0 && control==0));

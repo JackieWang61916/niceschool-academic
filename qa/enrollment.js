@@ -9,7 +9,7 @@ const count = Number(__ENV.QA_VUS)
 const seats = Number(__ENV.NS_CAPACITY)
 const prepared = __ENV.QA_REUSE === '1'
 const enrolling = __ENV.NS_PHASE === 'enroll'
-if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || count < 8 || count > 256 ||
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || count < 8 || count > 512 ||
     sessions.length !== (enrolling ? count : seats)) throw new Error('Use the local CampusHttpIT harness')
 
 const wins = new Counter('seat_success')

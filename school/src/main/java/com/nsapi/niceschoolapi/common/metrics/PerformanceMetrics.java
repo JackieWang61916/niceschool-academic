@@ -19,6 +19,8 @@ import java.util.concurrent.atomic.LongAdder;
 
 @Component
 public class PerformanceMetrics {
+    @org.springframework.beans.factory.annotation.Autowired
+    private EnrollmentTiming enrollment;
     private final DataSource dataSource;
     private final MenuVisibilityCache menuCache;
     private final UserAuthorizationCache authorizationCache;
@@ -50,6 +52,7 @@ public class PerformanceMetrics {
         result.put("datasource", datasource());
         result.put("caches", Map.of("menu", menuCache.stats(), "authorization", authorizationCache.stats()));
         result.put("requests", requestSnapshot());
+        if (enrollment!=null) result.put("phases",enrollment.snapshot());
         return result;
     }
 
@@ -118,6 +121,11 @@ public class PerformanceMetrics {
             if (val instanceof Number) out.append("school_db_").append(key).append(' ').append(val).append('\n');
         });
         out.append("school_heap_bytes ").append(jvm().get("heapUsedBytes")).append('\n');
+        if (enrollment!=null) enrollment.snapshot().forEach((phase,values)->{
+            String label="{phase=\""+phase+"\"} ";
+            out.append("school_phase_samples_total").append(label).append(values.get("count")).append('\n');
+            out.append("school_phase_p95_ms").append(label).append(values.get("p95Ms")).append('\n');
+        });
         return out.toString();
     }
 

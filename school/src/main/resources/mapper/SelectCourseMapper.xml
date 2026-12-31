@@ -71,6 +71,9 @@
    <select id="lockCourse" flushCache="true" useCache="false" resultType="int">
        select cid from course where cid = #{cid} for update
    </select>
+   <select id="lockOpenEdition" flushCache="true" useCache="false" resultType="int">
+       select edition from course where cid=#{cid} and is_del=0 and cstate=0 for update
+   </select>
    <select id="lockEnrollments" flushCache="true" useCache="false" resultType="int">
        select scid from stu_course where sid = #{sid} and cid = #{cid} and is_del = 0 and term_id=(select term_id from academic_term where is_current=1) for update
    </select>

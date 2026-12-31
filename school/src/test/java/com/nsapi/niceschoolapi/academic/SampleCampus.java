@@ -146,7 +146,7 @@ public final class SampleCampus {
     }
 
     public void loadStudents(String password,int clients,int capacity) {
-        if (!db.queryForObject("select database()",String.class).matches("ns_http_[a-f0-9]{32}") || clients<8 || clients>256)
+        if (!db.queryForObject("select database()",String.class).matches("ns_http_[a-f0-9]{32}") || clients<8 || clients>512)
             throw new IllegalArgumentException("压测数据只允许写入本次进程的临时验收库");
         new TransactionTemplate(ctx.getBean(PlatformTransactionManager.class)).executeWithoutResult(tx->{
             db.update("insert into classinfo(classid,classname,gid,ccount) values(99,'并发测试班',2,?)",clients);

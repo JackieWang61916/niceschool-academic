@@ -133,6 +133,7 @@ public class SeatQueue {
         if (candidate==null) return false;
         int sid=candidate.sid();
         Integer active=courses.lockStudentId(sid);
+        if (pool.poolId()!=0) sections.lockSection(candidate.tcid());
         if (courses.lockCourse(pool.cid())==null) return false;
         if (!candidate.equals(head(pool))) return true;
         var slot=active==null?null:sections.resolve(term.id(),sid,pool.cid(),candidate.tcid());

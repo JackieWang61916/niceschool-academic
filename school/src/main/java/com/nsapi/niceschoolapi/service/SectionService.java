@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SectionService {
-    public record Slot(int tcid, int cid, int day, int period, boolean ownClass) {}
+    public record Slot(int tcid, int cid, int day, int period, boolean ownClass, Integer task, int edition, boolean open) {}
     private final JdbcTemplate db;
     public SectionService(JdbcTemplate db) { this.db = db; }
 
@@ -14,13 +14,16 @@ public class SectionService {
     public Slot resolve(int term, int sid, int cid, Integer requested) {
         List<Slot> slots = db.query("""
                 select tc.tcid,tc.cid,tc.wid,tc.schid,
-                       max(case when cl.classid=s.classid then 1 else 0 end) own_class
+                       max(case when cl.classid=s.classid then 1 else 0 end) own_class,
+                       tc.task_id,c.edition,(c.cstate=0 and c.is_del=0) as offered
                 from student s join tch_course tc on tc.cid=? and tc.term_id=? and tc.is_del=0
+                join course c on c.cid=tc.cid
                 join tch_class cl on cl.tcid=tc.tcid and cl.tid=tc.tid and cl.is_del=0
                 join teacher t on t.tid=tc.tid and t.tchstate=0 and t.is_del=0
                 where s.sid=? and s.is_del=0 and s.stustate=0 and (cl.classid=s.classid or tc.open_to_all=1)
-                group by tc.tcid,tc.cid,tc.wid,tc.schid
-                """, (r,i) -> new Slot(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getBoolean(5)),
+                group by tc.tcid,tc.cid,tc.wid,tc.schid,tc.task_id,c.edition,c.cstate,c.is_del
+                """, (r,i) -> new Slot(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getBoolean(5),
+                        r.getObject(6,Integer.class),r.getInt(7),r.getBoolean(8)),
                 cid, term, sid);
         if (requested != null) return slots.stream().filter(s -> s.tcid() == requested).findFirst().orElse(null);
         List<Slot> own = slots.stream().filter(Slot::ownClass).toList();
@@ -45,7 +48,18 @@ public class SectionService {
         return db.queryForObject("select task_id is not null from tch_course where tcid=?",Boolean.class,tcid);
     }
 
-    // The caller holds the course lock. Legacy sections draw from one shared pool.
+    /** Managed additions serialize on the teaching task before the short catalog update.
+     * Section assignments cannot change while the caller holds the term work lock. */
+    public void lockPool(Integer task) {
+        if (task!=null) db.queryForObject("select task_id from teaching_task where task_id=? for update",Integer.class,task);
+    }
+
+    public void lockSection(int tcid) {
+        var tasks=db.queryForList("select task_id from tch_course where tcid=? and task_id is not null",Integer.class,tcid);
+        if (!tasks.isEmpty()) lockPool(tasks.get(0));
+    }
+
+    // An optimistic read can reject a full course. Admission requires a locked check.
     public boolean hasSeat(int term,Slot slot,int exceptScid) {
         return db.queryForObject("""
                 select case when target.task_id is null then
