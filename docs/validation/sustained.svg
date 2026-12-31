@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 485" role="img" aria-labelledby="title desc">
+<title id="title">持续选退课测试的吞吐与延迟</title>
+<desc id="desc">每分钟完成请求数除以 60，及该分钟内完成请求的第 95 百分位耗时。两图均从零起算。</desc>
+<rect width="1000" height="485" fill="#f7f9fc" rx="14"/>
+<g font-family="Segoe UI,Microsoft YaHei,PingFang SC,sans-serif" fill="#203650">
+<text x="32" y="40" text-anchor="start" font-size="23" fill="#203650">持续选退课　256 个学生会话，33 个名额</text>
+<text x="965" y="40" text-anchor="end" font-size="17" fill="#526378">每点 1 分钟　共 30 分钟</text>
+<text x="32" y="76" text-anchor="start" font-size="18" fill="#1252bd">每秒完成请求数</text>
+<text x="960" y="76" text-anchor="end" font-size="16" fill="#1252bd">最低 375.1　最高 523.5</text>
+<path stroke="#cbd7e7" d="M92 218H953"/>
+<text x="82" y="223" text-anchor="end" font-size="15" fill="#203650">0</text>
+<path stroke="#cbd7e7" d="M92 159.0H953"/>
+<text x="82" y="164.0" text-anchor="end" font-size="15" fill="#203650">275</text>
+<path stroke="#cbd7e7" d="M92 100H953"/>
+<text x="82" y="105" text-anchor="end" font-size="15" fill="#203650">550</text>
+<circle cx="92.0" cy="127.3" r="3.5" fill="#1252bd"/>
+<text x="92.0" y="241" text-anchor="middle" font-size="15" fill="#203650">1</text>
+<circle cx="121.7" cy="118.6" r="3.5" fill="#1252bd"/>
+<circle cx="151.4" cy="113.2" r="3.5" fill="#1252bd"/>
+<circle cx="181.1" cy="110.0" r="3.5" fill="#1252bd"/>
+<circle cx="210.8" cy="105.7" r="3.5" fill="#1252bd"/>
+<text x="210.8" y="241" text-anchor="middle" font-size="15" fill="#203650">5</text>
+<circle cx="240.4" cy="137.5" r="3.5" fill="#1252bd"/>
+<circle cx="270.1" cy="122.5" r="3.5" fill="#1252bd"/>
+<circle cx="299.8" cy="130.1" r="3.5" fill="#1252bd"/>
+<circle cx="329.5" cy="127.7" r="3.5" fill="#1252bd"/>
+<circle cx="359.2" cy="125.5" r="3.5" fill="#1252bd"/>
+<text x="359.2" y="241" text-anchor="middle" font-size="15" fill="#203650">10</text>
+<circle cx="388.9" cy="120.9" r="3.5" fill="#1252bd"/>
+<circle cx="418.6" cy="132.1" r="3.5" fill="#1252bd"/>
+<circle cx="448.3" cy="135.1" r="3.5" fill="#1252bd"/>
+<circle cx="478.0" cy="113.1" r="3.5" fill="#1252bd"/>
+<circle cx="507.7" cy="112.7" r="3.5" fill="#1252bd"/>
+<text x="507.7" y="241" text-anchor="middle" font-size="15" fill="#203650">15</text>
+<circle cx="537.3" cy="110.6" r="3.5" fill="#1252bd"/>
+<circle cx="567.0" cy="123.9" r="3.5" fill="#1252bd"/>
+<circle cx="596.7" cy="119.2" r="3.5" fill="#1252bd"/>
+<circle cx="626.4" cy="120.0" r="3.5" fill="#1252bd"/>
+<circle cx="656.1" cy="109.6" r="3.5" fill="#1252bd"/>
+<text x="656.1" y="241" text-anchor="middle" font-size="15" fill="#203650">20</text>
+<circle cx="685.8" cy="119.4" r="3.5" fill="#1252bd"/>
+<circle cx="715.5" cy="112.3" r="3.5" fill="#1252bd"/>
+<circle cx="745.2" cy="114.3" r="3.5" fill="#1252bd"/>
+<circle cx="774.9" cy="124.1" r="3.5" fill="#1252bd"/>
+<circle cx="804.6" cy="127.2" r="3.5" fill="#1252bd"/>
+<text x="804.6" y="241" text-anchor="middle" font-size="15" fill="#203650">25</text>
+<circle cx="834.2" cy="124.0" r="3.5" fill="#1252bd"/>
+<circle cx="863.9" cy="116.5" r="3.5" fill="#1252bd"/>
+<circle cx="893.6" cy="110.5" r="3.5" fill="#1252bd"/>
+<circle cx="923.3" cy="122.1" r="3.5" fill="#1252bd"/>
+<circle cx="953.0" cy="109.8" r="3.5" fill="#1252bd"/>
+<text x="953.0" y="241" text-anchor="middle" font-size="15" fill="#203650">30</text>
+<polyline points="92.0,127.3 121.7,118.6 151.4,113.2 181.1,110.0 210.8,105.7 240.4,137.5 270.1,122.5 299.8,130.1 329.5,127.7 359.2,125.5 388.9,120.9 418.6,132.1 448.3,135.1 478.0,113.1 507.7,112.7 537.3,110.6 567.0,123.9 596.7,119.2 626.4,120.0 656.1,109.6 685.8,119.4 715.5,112.3 745.2,114.3 774.9,124.1 804.6,127.2 834.2,124.0 863.9,116.5 893.6,110.5 923.3,122.1 953.0,109.8" stroke="#1252bd" stroke-width="2.8" fill="none"/>
+<text x="32" y="276" text-anchor="start" font-size="18" fill="#087966">请求耗时 P95（毫秒）</text>
+<text x="960" y="276" text-anchor="end" font-size="16" fill="#087966">最低 834.2　最高 1,256.2</text>
+<path stroke="#cbd7e7" d="M92 418H953"/>
+<text x="82" y="423" text-anchor="end" font-size="15" fill="#203650">0</text>
+<path stroke="#cbd7e7" d="M92 359.0H953"/>
+<text x="82" y="364.0" text-anchor="end" font-size="15" fill="#203650">750</text>
+<path stroke="#cbd7e7" d="M92 300H953"/>
+<text x="82" y="305" text-anchor="end" font-size="15" fill="#203650">1500</text>
+<circle cx="92.0" cy="330.7" r="3.5" fill="#087966"/>
+<text x="92.0" y="441" text-anchor="middle" font-size="15" fill="#203650">1</text>
+<circle cx="121.7" cy="341.0" r="3.5" fill="#087966"/>
+<circle cx="151.4" cy="345.2" r="3.5" fill="#087966"/>
+<circle cx="181.1" cy="347.9" r="3.5" fill="#087966"/>
+<circle cx="210.8" cy="352.4" r="3.5" fill="#087966"/>
+<text x="210.8" y="441" text-anchor="middle" font-size="15" fill="#203650">5</text>
+<circle cx="240.4" cy="319.2" r="3.5" fill="#087966"/>
+<circle cx="270.1" cy="334.4" r="3.5" fill="#087966"/>
+<circle cx="299.8" cy="328.1" r="3.5" fill="#087966"/>
+<circle cx="329.5" cy="331.9" r="3.5" fill="#087966"/>
+<circle cx="359.2" cy="331.8" r="3.5" fill="#087966"/>
+<text x="359.2" y="441" text-anchor="middle" font-size="15" fill="#203650">10</text>
+<circle cx="388.9" cy="337.3" r="3.5" fill="#087966"/>
+<circle cx="418.6" cy="323.3" r="3.5" fill="#087966"/>
+<circle cx="448.3" cy="320.9" r="3.5" fill="#087966"/>
+<circle cx="478.0" cy="342.8" r="3.5" fill="#087966"/>
+<circle cx="507.7" cy="346.5" r="3.5" fill="#087966"/>
+<text x="507.7" y="441" text-anchor="middle" font-size="15" fill="#203650">15</text>
+<circle cx="537.3" cy="348.6" r="3.5" fill="#087966"/>
+<circle cx="567.0" cy="336.6" r="3.5" fill="#087966"/>
+<circle cx="596.7" cy="340.7" r="3.5" fill="#087966"/>
+<circle cx="626.4" cy="338.8" r="3.5" fill="#087966"/>
+<circle cx="656.1" cy="346.9" r="3.5" fill="#087966"/>
+<text x="656.1" y="441" text-anchor="middle" font-size="15" fill="#203650">20</text>
+<circle cx="685.8" cy="339.2" r="3.5" fill="#087966"/>
+<circle cx="715.5" cy="349.4" r="3.5" fill="#087966"/>
+<circle cx="745.2" cy="346.6" r="3.5" fill="#087966"/>
+<circle cx="774.9" cy="334.5" r="3.5" fill="#087966"/>
+<circle cx="804.6" cy="334.1" r="3.5" fill="#087966"/>
+<text x="804.6" y="441" text-anchor="middle" font-size="15" fill="#203650">25</text>
+<circle cx="834.2" cy="336.1" r="3.5" fill="#087966"/>
+<circle cx="863.9" cy="343.1" r="3.5" fill="#087966"/>
+<circle cx="893.6" cy="348.1" r="3.5" fill="#087966"/>
+<circle cx="923.3" cy="337.5" r="3.5" fill="#087966"/>
+<circle cx="953.0" cy="349.1" r="3.5" fill="#087966"/>
+<text x="953.0" y="441" text-anchor="middle" font-size="15" fill="#203650">30</text>
+<polyline points="92.0,330.7 121.7,341.0 151.4,345.2 181.1,347.9 210.8,352.4 240.4,319.2 270.1,334.4 299.8,328.1 329.5,331.9 359.2,331.8 388.9,337.3 418.6,323.3 448.3,320.9 478.0,342.8 507.7,346.5 537.3,348.6 567.0,336.6 596.7,340.7 626.4,338.8 656.1,346.9 685.8,339.2 715.5,349.4 745.2,346.6 774.9,334.5 804.6,334.1 834.2,336.1 863.9,343.1 893.6,348.1 923.3,337.5 953.0,349.1" stroke="#087966" stroke-width="2.8" fill="none"/>
+<text x="500" y="471" text-anchor="middle" font-size="16" fill="#526378">测试时间（分钟）</text>
+</g></svg>

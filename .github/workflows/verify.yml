@@ -64,8 +64,15 @@ jobs:
           MYSQL_IT_PORT: ${{ job.services.mysql.ports['3306'] }}
           QA_BROWSER: '1'
           QA_VUS: '64'
+          QA_SOAK_SECONDS: '20'
+          QA_LOCK_SECONDS: '10'
           JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=4 -Xmx1g -Dfile.encoding=UTF-8
         run: mvn -B -ntp -f school/pom.xml -Dexec.skip=true '-Dtest=*IT' test
+      - name: Verify sustained request counts, lock samples and saved receipts
+        run: |
+          python qa/sustained_report.py school/target/acceptance/sustained.json
+          python qa/sustained_report.py docs/validation/sustained.json --chart "$RUNNER_TEMP/sustained.svg"
+          cmp "$RUNNER_TEMP/sustained.svg" docs/validation/sustained.svg
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 30

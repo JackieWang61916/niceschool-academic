@@ -27,6 +27,7 @@
       "CampusHttpIT": 1,
       "DegreeIT": 5,
       "ExamOfficeIT": 2,
+      "MixedDegreeIT": 1,
       "RegistrationIT": 3,
       "SolverIT": 2,
       "TeachingPlanIT": 2,
@@ -971,6 +972,100 @@
         "peakJdbcActive": 12,
         "baselineConnections": 5,
         "peakWorkers": 160
+      }
+    },
+    {
+      "run": "sustained-suite-burst",
+      "phase": "enroll",
+      "vus": 256,
+      "sessions": 256,
+      "requests": 2560,
+      "requestsPerSecond": 477.6,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 354.14,
+        "p(95)": 1315.34,
+        "p(99)": 1571.11,
+        "max": 2608.15
+      },
+      "write_ms": {
+        "med": 1072.57,
+        "p(95)": 1580.4,
+        "p(99)": 1660.52,
+        "max": 2608.15
+      },
+      "retry_ms": {
+        "med": 673.11,
+        "p(95)": 1505.35,
+        "p(99)": 1724.93,
+        "max": 1851.94
+      },
+      "read_ms": {
+        "med": 257.02,
+        "p(95)": 1063.35,
+        "p(99)": 1279.47,
+        "max": 1708.9
+      },
+      "server": {
+        "peakJdbcWaiting": 155,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4,
+        "javaProcessors": 4
+      }
+    },
+    {
+      "run": "sustained-suite-burst",
+      "phase": "drop",
+      "vus": 256,
+      "sessions": 33,
+      "requests": 2560,
+      "requestsPerSecond": 748.46,
+      "success": 33,
+      "expectedRefusal": 223,
+      "failedChecks": 0,
+      "httpFailureRate": 0,
+      "http_req_duration": {
+        "med": 209.74,
+        "p(95)": 626.73,
+        "p(99)": 1045.21,
+        "max": 1552.32
+      },
+      "write_ms": {
+        "med": 386.42,
+        "p(95)": 552.34,
+        "p(99)": 607.33,
+        "max": 632.0
+      },
+      "retry_ms": {
+        "med": 248.58,
+        "p(95)": 642.88,
+        "p(99)": 1083.66,
+        "max": 1552.32
+      },
+      "read_ms": {
+        "med": 171.81,
+        "p(95)": 648.95,
+        "p(99)": 1049.29,
+        "max": 1461.83
+      },
+      "server": {
+        "peakJdbcWaiting": 148,
+        "peakConnections": 261,
+        "peakJdbcActive": 12,
+        "baselineConnections": 5,
+        "peakWorkers": 160,
+        "backlog": 1024,
+        "sampleMs": 10,
+        "k6Processors": 4,
+        "javaProcessors": 4
       }
     }
   ],

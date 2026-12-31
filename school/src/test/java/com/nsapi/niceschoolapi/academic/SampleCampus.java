@@ -164,6 +164,17 @@ public final class SampleCampus {
         });
     }
 
+    void controlCourses(int capacity) {
+        if (!db.queryForObject("select database()",String.class).matches("ns_http_[a-f0-9]{32}"))
+            throw new IllegalStateException("Only the disposable HTTP campus supports load controls");
+        for (int i=0;i<8;i++) {
+            int cid=100+i;
+            course(cid,"并发对照课"+(i+1),2,2,capacity);
+            db.update("insert into tch_course(tcid,tid,cid,wid,schid,gid,term_id) values(?,6,?,7,?,2,1)",cid,cid,i+1);
+            db.update("insert into tch_class(tid,classid,tcid) values(6,99,?)",cid);
+        }
+    }
+
     private int section(int id) {
         return db.queryForObject("select tcid from tch_course where task_id=?",Integer.class,id);
     }

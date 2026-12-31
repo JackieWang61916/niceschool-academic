@@ -1,0 +1,606 @@
+{
+  "bufferPool": 134217728,
+  "maxHeap": 939524096,
+  "phases": [
+    {
+      "verified": {
+        "receipts": {
+          "total": 214171,
+          "participants": 256,
+          "wins": 32617,
+          "refused": 148937,
+          "drops": 32617
+        },
+        "k6Processors": 4,
+        "newNotices": 65234,
+        "remaining": 0,
+        "javaProcessors": 4
+      },
+      "server": {
+        "sampleDelayMs": 250,
+        "samples": 6725,
+        "maxSampleGapMs": 2655,
+        "poolLimit": 12,
+        "peakActive": 12,
+        "peakJdbcQueue": 149,
+        "jdbcQueueSamples": 6712,
+        "avgJdbcQueue": 143.18587360594796,
+        "peakLockQueue": 11,
+        "avgLockQueue": 0.9924163568773234,
+        "lockQueueSamples": 2293,
+        "waitingTransactionSamples": {
+          "course.PRIMARY / RECORD": 6674
+        },
+        "peakSeatsPerCourse": 33,
+        "invalidSeatSamples": 0,
+        "innodb": {
+          "lock_deadlocks": 0,
+          "lock_row_lock_time": 2701853,
+          "lock_row_lock_waits": 160254,
+          "lock_timeouts": 0
+        },
+        "checkpoints": [
+          {"jdbcQueueSum": 0, "waitCount": 9087, "elapsedMs": 0, "samples": 0, "lockQueueSum": 0, "waitMs": 204410},
+          {"jdbcQueueSum": 30696, "waitCount": 13882, "elapsedMs": 60034, "samples": 228, "lockQueueSum": 301, "waitMs": 310165},
+          {"jdbcQueueSum": 62991, "waitCount": 18702, "elapsedMs": 120147, "samples": 458, "lockQueueSum": 380, "waitMs": 359171},
+          {"jdbcQueueSum": 95025, "waitCount": 24186, "elapsedMs": 180159, "samples": 682, "lockQueueSum": 515, "waitMs": 423740},
+          {"jdbcQueueSum": 127557, "waitCount": 29984, "elapsedMs": 240079, "samples": 908, "lockQueueSum": 681, "waitMs": 495513},
+          {"jdbcQueueSum": 160040, "waitCount": 36468, "elapsedMs": 300059, "samples": 1134, "lockQueueSum": 982, "waitMs": 600783},
+          {"jdbcQueueSum": 192417, "waitCount": 40404, "elapsedMs": 360075, "samples": 1360, "lockQueueSum": 1130, "waitMs": 671746},
+          {"jdbcQueueSum": 224622, "waitCount": 45459, "elapsedMs": 420124, "samples": 1585, "lockQueueSum": 1305, "waitMs": 749987},
+          {"jdbcQueueSum": 256750, "waitCount": 50150, "elapsedMs": 480249, "samples": 1810, "lockQueueSum": 1516, "waitMs": 834740},
+          {"jdbcQueueSum": 289278, "waitCount": 54775, "elapsedMs": 540196, "samples": 2036, "lockQueueSum": 1666, "waitMs": 908159},
+          {"jdbcQueueSum": 321401, "waitCount": 59716, "elapsedMs": 600263, "samples": 2258, "lockQueueSum": 1883, "waitMs": 986106},
+          {"jdbcQueueSum": 353409, "waitCount": 65112, "elapsedMs": 660228, "samples": 2480, "lockQueueSum": 2087, "waitMs": 1072788},
+          {"jdbcQueueSum": 384553, "waitCount": 69685, "elapsedMs": 720047, "samples": 2696, "lockQueueSum": 2221, "waitMs": 1150282},
+          {"jdbcQueueSum": 416983, "waitCount": 73795, "elapsedMs": 780034, "samples": 2920, "lockQueueSum": 2376, "waitMs": 1218318},
+          {"jdbcQueueSum": 449738, "waitCount": 79760, "elapsedMs": 840195, "samples": 3146, "lockQueueSum": 2623, "waitMs": 1313964},
+          {"jdbcQueueSum": 482300, "waitCount": 85427, "elapsedMs": 900039, "samples": 3372, "lockQueueSum": 2852, "waitMs": 1400702},
+          {"jdbcQueueSum": 514982, "waitCount": 91375, "elapsedMs": 960183, "samples": 3598, "lockQueueSum": 3085, "waitMs": 1493686},
+          {"jdbcQueueSum": 546719, "waitCount": 96433, "elapsedMs": 1020153, "samples": 3818, "lockQueueSum": 3293, "waitMs": 1579663},
+          {"jdbcQueueSum": 579292, "waitCount": 101745, "elapsedMs": 1080188, "samples": 4044, "lockQueueSum": 3463, "waitMs": 1665065},
+          {"jdbcQueueSum": 610963, "waitCount": 107073, "elapsedMs": 1140100, "samples": 4263, "lockQueueSum": 3672, "waitMs": 1752673},
+          {"jdbcQueueSum": 642743, "waitCount": 113514, "elapsedMs": 1200216, "samples": 4487, "lockQueueSum": 4070, "waitMs": 1887912},
+          {"jdbcQueueSum": 673549, "waitCount": 119190, "elapsedMs": 1260109, "samples": 4712, "lockQueueSum": 4584, "waitMs": 2051817},
+          {"jdbcQueueSum": 705713, "waitCount": 125327, "elapsedMs": 1320049, "samples": 4936, "lockQueueSum": 4919, "waitMs": 2174824},
+          {"jdbcQueueSum": 738574, "waitCount": 131048, "elapsedMs": 1380184, "samples": 5163, "lockQueueSum": 5136, "waitMs": 2259269},
+          {"jdbcQueueSum": 771016, "waitCount": 136136, "elapsedMs": 1440311, "samples": 5388, "lockQueueSum": 5366, "waitMs": 2354275},
+          {"jdbcQueueSum": 801846, "waitCount": 141132, "elapsedMs": 1500015, "samples": 5601, "lockQueueSum": 5570, "waitMs": 2449464},
+          {"jdbcQueueSum": 834141, "waitCount": 146166, "elapsedMs": 1560220, "samples": 5825, "lockQueueSum": 5772, "waitMs": 2538593},
+          {"jdbcQueueSum": 866304, "waitCount": 151849, "elapsedMs": 1620283, "samples": 6049, "lockQueueSum": 6008, "waitMs": 2627280},
+          {"jdbcQueueSum": 898564, "waitCount": 157949, "elapsedMs": 1680059, "samples": 6272, "lockQueueSum": 6274, "waitMs": 2726361},
+          {"jdbcQueueSum": 930033, "waitCount": 163078, "elapsedMs": 1740059, "samples": 6490, "lockQueueSum": 6451, "waitMs": 2810527},
+          {"jdbcQueueSum": 962395, "waitCount": 169273, "elapsedMs": 1800188, "samples": 6714, "lockQueueSum": 6674, "waitMs": 2905011},
+          {"jdbcQueueSum": 962925, "waitCount": 169341, "elapsedMs": 1802883, "samples": 6725, "lockQueueSum": 6674, "waitMs": 2906263}
+        ]
+      },
+      "client": {
+        "phase": "soak",
+        "seconds": 1800,
+        "users": 256,
+        "courses": 1,
+        "capacityPerCourse": 33,
+        "elapsedMs": 1801705.4245,
+        "iterations": 181554,
+        "requests": 824067,
+        "requestsPerSecond": 457.3816500711768,
+        "failureRate": 0,
+        "checks": {
+          "rate": 1,
+          "passes": 824067,
+          "fails": 0
+        },
+        "enrolled": 32617,
+        "full": 148937,
+        "released": 32617,
+        "latencyMs": {
+          "count": 824067,
+          "avg": 445.6585730765857,
+          "med": 381.0987,
+          "p(95)": 1008.1901099999999,
+          "p(99)": 1421.2530839999995,
+          "max": 4758.8148
+        },
+        "enrollMs": {
+          "count": 181554,
+          "avg": 497.41019635865825,
+          "med": 443.13210000000004,
+          "p(95)": 1058.6091250000004,
+          "p(99)": 1481.3917820000004,
+          "max": 4494.7438
+        },
+        "retryMs": {
+          "count": 214171,
+          "avg": 468.1772248343624,
+          "med": 415.1197,
+          "p(95)": 1031.3719999999998,
+          "p(99)": 1441.1433299999997,
+          "max": 4758.8148
+        },
+        "dropMs": {
+          "p(99)": 1418.0047840000002,
+          "max": 3402.1175,
+          "count": 32617,
+          "avg": 480.6202296624477,
+          "med": 432.746,
+          "p(95)": 1017.9214399999998
+        },
+        "readMs": {
+          "count": 395725,
+          "avg": 406.8465174019831,
+          "med": 327.9932,
+          "p(95)": 964.5068599999995,
+          "p(99)": 1376.8406760000005,
+          "max": 4661.4444
+        },
+        "minutes": [
+          {"seconds": 60, "avg": 485.92687901312144, "med": 418.5051, "p(95)": 1109.8575799999996, "p(99)": 1529.0465919999997, "max": 2905.4201, "count": 25373},
+          {"seconds": 60, "count": 27785, "avg": 437.1441956523287, "med": 377.2875, "p(95)": 978.9722399999997, "p(99)": 1341.710668, "max": 2835.9871},
+          {"seconds": 60, "p(95)": 925.8840399999998, "p(99)": 1286.7206959999994, "max": 2354.6136, "count": 29305, "avg": 410.6306067769998, "med": 357.0686},
+          {"seconds": 60, "p(99)": 1233.096028, "max": 2764.426, "count": 30205, "avg": 393.99822825360184, "med": 338.7945, "p(95)": 890.8709799999999},
+          {"seconds": 60, "avg": 377.63995987774035, "med": 332.3789, "p(95)": 834.2296399999997, "p(99)": 1092.144103999998, "max": 2054.4018, "count": 31409},
+          {"seconds": 60, "avg": 564.9646224562358, "med": 482.66995, "p(95)": 1256.16435, "p(99)": 1714.5728650000003, "max": 3558.7608, "count": 22506},
+          {"seconds": 60, "avg": 461.1148362230951, "med": 387.6935, "p(95)": 1063.1986599999998, "p(99)": 1556.03379, "max": 3656.1002, "count": 26715},
+          {"seconds": 60, "med": 435.5003, "p(95)": 1142.2934599999996, "p(99)": 1579.2956780000009, "max": 3063.0701, "count": 24595, "avg": 509.1358998536277},
+          {"seconds": 60, "max": 3366.1034, "count": 25255, "avg": 493.9888429538702, "med": 428.6349, "p(95)": 1094.79882, "p(99)": 1472.6117219999992},
+          {"seconds": 60, "avg": 479.83505665211226, "med": 408.4916, "p(95)": 1096.1216699999998, "p(99)": 1488.371944000001, "max": 2782.7692, "count": 25879},
+          {"seconds": 60, "avg": 451.8584361198118, "med": 387.0839, "p(95)": 1025.9911699999993, "p(99)": 1466.4473759999971, "max": 3140.181, "count": 27143},
+          {"seconds": 60, "p(95)": 1203.8810899999999, "p(99)": 2484.5159209999965, "max": 4758.8148, "count": 24028, "avg": 525.2089233810552, "med": 425.977},
+          {"seconds": 60, "max": 3611.2121, "count": 23173, "avg": 548.0651120743954, "med": 467.8705, "p(95)": 1233.9980399999995, "p(99)": 1706.2496319999993},
+          {"seconds": 60, "avg": 412.05652230027, "med": 350.7273, "p(95)": 956.5515499999997, "p(99)": 1303.53017, "max": 2771.9598, "count": 29327},
+          {"seconds": 60, "p(99)": 1243.902516000001, "max": 2659.1227, "count": 29454, "avg": 408.2846518775045, "med": 353.9895, "p(95)": 909.2224599999996},
+          {"seconds": 60, "p(99)": 1200.4900900000007, "max": 2207.8409, "count": 30024, "avg": 398.11483689048504, "med": 348.60125000000005, "p(95)": 881.9889249999999},
+          {"seconds": 60, "max": 3402.1175, "count": 26325, "avg": 468.79669029059806, "med": 405.9981, "p(95)": 1034.3700599999997, "p(99)": 1573.531127999992},
+          {"seconds": 60, "count": 27631, "avg": 442.7987233252517, "med": 385.2913, "p(95)": 982.52655, "p(99)": 1329.8310900000004, "max": 2314.8326},
+          {"seconds": 60, "avg": 447.4924174398653, "med": 378.6318, "p(95)": 1006.6024799999999, "p(99)": 1557.190460000001, "max": 2781.2634, "count": 27397},
+          {"seconds": 60, "med": 344.7428, "p(95)": 904.1417, "p(99)": 1227.5278849999997, "max": 2076.2403, "count": 30316, "avg": 395.5356206656534},
+          {"seconds": 60, "p(95)": 1002.2818, "p(99)": 1330.8856399999988, "max": 2515.1404, "count": 27571, "avg": 443.02989232164435, "med": 380.6184},
+          {"seconds": 60, "avg": 406.1112207135599, "med": 362.83254999999997, "p(95)": 871.64926, "p(99)": 1173.957164, "max": 2432.2155, "count": 29570},
+          {"seconds": 60, "avg": 417.15157664518256, "med": 366.751, "p(95)": 908.07638, "p(99)": 1220.2265239999997, "max": 2299.8792, "count": 29009},
+          {"seconds": 60, "count": 26247, "avg": 470.2512521545334, "med": 405.582, "p(95)": 1061.1915899999995, "p(99)": 1422.0463960000004, "max": 2429.6828},
+          {"seconds": 60, "p(95)": 1066.0095999999996, "p(99)": 2363.800567999996, "max": 4313.5246, "count": 25389, "avg": 490.4601412501451, "med": 411.2766},
+          {"seconds": 60, "p(99)": 1379.4627829999981, "max": 2508.1546, "count": 26280, "avg": 471.97179881659156, "med": 413.17285000000004, "p(95)": 1041.13358},
+          {"seconds": 60, "p(99)": 1290.7090999999996, "max": 2559.9817, "count": 28394, "avg": 426.5530272275811, "med": 370.3388, "p(95)": 952.3223549999998},
+          {"seconds": 60, "count": 30070, "avg": 398.32112523112454, "med": 348.92139999999995, "p(95)": 888.1489449999999, "p(99)": 1215.7853630000004, "max": 2408.9244},
+          {"seconds": 60, "p(95)": 1023.6414049999993, "p(99)": 1862.5091299999985, "max": 3819.9153, "count": 26812, "avg": 458.826649227958, "med": 385.09675},
+          {"seconds": 60, "med": 346.358, "p(95)": 876.2432, "p(99)": 1187.3457000000003, "max": 2200.2536, "count": 30249, "avg": 395.0492682039097}
+        ],
+        "drainRequests": 631
+      }
+    },
+    {
+      "verified": {
+        "receipts": {
+          "total": 7048,
+          "participants": 64,
+          "wins": 3524,
+          "refused": 0,
+          "drops": 3524
+        },
+        "k6Processors": 4,
+        "newNotices": 7048,
+        "remaining": 0,
+        "javaProcessors": 4
+      },
+      "server": {
+        "sampleDelayMs": 250,
+        "samples": 224,
+        "maxSampleGapMs": 339,
+        "poolLimit": 12,
+        "peakActive": 12,
+        "peakJdbcQueue": 52,
+        "jdbcQueueSamples": 165,
+        "avgJdbcQueue": 18.455357142857142,
+        "peakLockQueue": 11,
+        "avgLockQueue": 3.1651785714285716,
+        "lockQueueSamples": 139,
+        "waitingTransactionSamples": {
+          "course.PRIMARY / RECORD": 709
+        },
+        "peakSeatsPerCourse": 63,
+        "invalidSeatSamples": 0,
+        "innodb": {
+          "lock_deadlocks": 0,
+          "lock_row_lock_time": 219194,
+          "lock_row_lock_waits": 6135,
+          "lock_timeouts": 0
+        },
+        "checkpoints": [
+          {"jdbcQueueSum": 0, "waitCount": 169341, "elapsedMs": 0, "samples": 0, "lockQueueSum": 0, "waitMs": 2906263},
+          {"jdbcQueueSum": 4073, "waitCount": 175413, "elapsedMs": 60050, "samples": 219, "lockQueueSum": 701, "waitMs": 3121895},
+          {"jdbcQueueSum": 4134, "waitCount": 175476, "elapsedMs": 61307, "samples": 224, "lockQueueSum": 709, "waitMs": 3125457}
+        ]
+      },
+      "client": {
+        "phase": "hot1",
+        "seconds": 60,
+        "users": 64,
+        "courses": 1,
+        "capacityPerCourse": 64,
+        "elapsedMs": 61085.8553,
+        "iterations": 3524,
+        "requests": 24668,
+        "requestsPerSecond": 403.8250733963285,
+        "failureRate": 0,
+        "checks": {
+          "rate": 1,
+          "passes": 24668,
+          "fails": 0
+        },
+        "enrolled": 3524,
+        "full": 0,
+        "released": 3524,
+        "latencyMs": {
+          "avg": 84.56817888357371,
+          "med": 62.9764,
+          "p(95)": 229.66938499999998,
+          "p(99)": 335.6174119999997,
+          "max": 660.0608,
+          "count": 24668
+        },
+        "enrollMs": {
+          "med": 113.1873,
+          "p(95)": 331.00840999999997,
+          "p(99)": 445.306525,
+          "max": 660.0608,
+          "count": 3524,
+          "avg": 139.09527982406368
+        },
+        "retryMs": {
+          "p(95)": 202.7843599999998,
+          "p(99)": 302.8680519999995,
+          "max": 504.5466,
+          "count": 7048,
+          "avg": 74.52785761918285,
+          "med": 57.919799999999995
+        },
+        "dropMs": {
+          "p(95)": 227.68037,
+          "p(99)": 323.977372,
+          "max": 515.4622,
+          "count": 3524,
+          "avg": 103.21253359818346,
+          "med": 89.86255
+        },
+        "readMs": {
+          "med": 48.38755,
+          "p(95)": 180.92473999999999,
+          "p(99)": 252.4944179999997,
+          "max": 477.5102,
+          "count": 10572,
+          "avg": 66.8712411748013
+        },
+        "minutes": [
+          {"seconds": 60, "avg": 84.45872178213753, "med": 62.87025, "p(95)": 229.41591499999998, "p(99)": 336.6092019999995, "max": 660.0608, "count": 24364}
+        ],
+        "drainRequests": 304
+      }
+    },
+    {
+      "verified": {
+        "receipts": {
+          "total": 7586,
+          "participants": 64,
+          "wins": 3793,
+          "refused": 0,
+          "drops": 3793
+        },
+        "k6Processors": 4,
+        "newNotices": 7586,
+        "remaining": 0,
+        "javaProcessors": 4
+      },
+      "server": {
+        "sampleDelayMs": 250,
+        "samples": 236,
+        "maxSampleGapMs": 399,
+        "poolLimit": 12,
+        "peakActive": 12,
+        "peakJdbcQueue": 38,
+        "jdbcQueueSamples": 181,
+        "avgJdbcQueue": 10.567796610169491,
+        "peakLockQueue": 5,
+        "avgLockQueue": 0.13135593220338984,
+        "lockQueueSamples": 18,
+        "waitingTransactionSamples": {
+          "course.PRIMARY / RECORD": 31
+        },
+        "peakSeatsPerCourse": 8,
+        "invalidSeatSamples": 0,
+        "innodb": {
+          "lock_deadlocks": 0,
+          "lock_row_lock_time": 13997,
+          "lock_row_lock_waits": 1069,
+          "lock_timeouts": 0
+        },
+        "checkpoints": [
+          {"jdbcQueueSum": 0, "waitCount": 175476, "elapsedMs": 0, "samples": 0, "lockQueueSum": 0, "waitMs": 3125457},
+          {"jdbcQueueSum": 2494, "waitCount": 176542, "elapsedMs": 60181, "samples": 232, "lockQueueSum": 31, "waitMs": 3139442},
+          {"jdbcQueueSum": 2494, "waitCount": 176545, "elapsedMs": 61073, "samples": 236, "lockQueueSum": 31, "waitMs": 3139454}
+        ]
+      },
+      "client": {
+        "phase": "spread1",
+        "seconds": 60,
+        "users": 64,
+        "courses": 8,
+        "capacityPerCourse": 64,
+        "elapsedMs": 60728.3091,
+        "iterations": 3793,
+        "requests": 26551,
+        "requestsPerSecond": 437.20960444130003,
+        "failureRate": 0,
+        "checks": {
+          "fails": 0,
+          "rate": 1,
+          "passes": 26551
+        },
+        "enrolled": 3793,
+        "full": 0,
+        "released": 3793,
+        "latencyMs": {
+          "p(99)": 248.9938,
+          "max": 490.9544,
+          "count": 26551,
+          "avg": 70.91608723965194,
+          "med": 59.1035,
+          "p(95)": 165.086
+        },
+        "enrollMs": {
+          "avg": 82.37186208805674,
+          "med": 68.8675,
+          "p(95)": 189.93279999999982,
+          "p(99)": 269.6713159999999,
+          "max": 441.8719,
+          "count": 3793
+        },
+        "retryMs": {
+          "med": 48.234300000000005,
+          "p(95)": 142.204725,
+          "p(99)": 233.38026,
+          "max": 397.4986,
+          "count": 7586,
+          "avg": 58.98712095966271
+        },
+        "dropMs": {
+          "avg": 79.86238784603228,
+          "med": 67.2787,
+          "p(95)": 174.83851999999996,
+          "p(99)": 256.36491599999954,
+          "max": 398.0638,
+          "count": 3793
+        },
+        "readMs": {
+          "avg": 72.06803960804999,
+          "med": 59.7761,
+          "p(95)": 162.1293,
+          "p(99)": 244.46961999999976,
+          "max": 490.9544,
+          "count": 11379
+        },
+        "minutes": [
+          {"seconds": 60, "med": 59.227199999999996, "p(95)": 165.2677, "p(99)": 249.12907000000013, "max": 490.9544, "count": 26436, "avg": 71.0500971402632}
+        ],
+        "drainRequests": 115
+      }
+    },
+    {
+      "verified": {
+        "receipts": {
+          "total": 7744,
+          "participants": 64,
+          "wins": 3872,
+          "refused": 0,
+          "drops": 3872
+        },
+        "k6Processors": 4,
+        "newNotices": 7744,
+        "remaining": 0,
+        "javaProcessors": 4
+      },
+      "server": {
+        "sampleDelayMs": 250,
+        "samples": 235,
+        "maxSampleGapMs": 352,
+        "poolLimit": 12,
+        "peakActive": 12,
+        "peakJdbcQueue": 46,
+        "jdbcQueueSamples": 176,
+        "avgJdbcQueue": 10.948936170212766,
+        "peakLockQueue": 5,
+        "avgLockQueue": 0.1148936170212766,
+        "lockQueueSamples": 16,
+        "waitingTransactionSamples": {
+          "course.PRIMARY / RECORD": 27
+        },
+        "peakSeatsPerCourse": 8,
+        "invalidSeatSamples": 0,
+        "innodb": {
+          "lock_deadlocks": 0,
+          "lock_row_lock_time": 15510,
+          "lock_row_lock_waits": 1098,
+          "lock_timeouts": 0
+        },
+        "checkpoints": [
+          {"jdbcQueueSum": 0, "waitCount": 176545, "elapsedMs": 0, "samples": 0, "lockQueueSum": 0, "waitMs": 3139454},
+          {"jdbcQueueSum": 2573, "waitCount": 177639, "elapsedMs": 60064, "samples": 231, "lockQueueSum": 27, "waitMs": 3154872},
+          {"jdbcQueueSum": 2573, "waitCount": 177643, "elapsedMs": 60922, "samples": 235, "lockQueueSum": 27, "waitMs": 3154964}
+        ]
+      },
+      "client": {
+        "phase": "spread2",
+        "seconds": 60,
+        "users": 64,
+        "courses": 8,
+        "capacityPerCourse": 64,
+        "elapsedMs": 60674.3533,
+        "iterations": 3872,
+        "requests": 27104,
+        "requestsPerSecond": 446.712631051644,
+        "failureRate": 0,
+        "checks": {
+          "rate": 1,
+          "passes": 27104,
+          "fails": 0
+        },
+        "enrolled": 3872,
+        "full": 0,
+        "released": 3872,
+        "latencyMs": {
+          "avg": 67.9624594008265,
+          "med": 55.65335,
+          "p(95)": 159.93137499999995,
+          "p(99)": 250.38795100000024,
+          "max": 597.504,
+          "count": 27104
+        },
+        "enrollMs": {
+          "avg": 81.1354186208678,
+          "med": 66.66470000000001,
+          "p(95)": 188.3296349999999,
+          "p(99)": 310.239488,
+          "max": 597.504,
+          "count": 3872
+        },
+        "retryMs": {
+          "avg": 56.78449863119836,
+          "med": 46.7524,
+          "p(95)": 139.96838499999996,
+          "p(99)": 226.8447829999996,
+          "max": 484.7817,
+          "count": 7744
+        },
+        "dropMs": {
+          "med": 64.70335,
+          "p(95)": 165.162645,
+          "p(99)": 248.24955799999998,
+          "max": 502.044,
+          "count": 3872,
+          "avg": 75.33667809917375
+        },
+        "readMs": {
+          "p(99)": 241.95730000000012,
+          "max": 577.0824,
+          "count": 11616,
+          "avg": 68.56537394111567,
+          "med": 54.85535,
+          "p(95)": 161.22905
+        },
+        "minutes": [
+          {"seconds": 60, "avg": 68.05005343615923, "med": 55.741, "p(95)": 160.017175, "p(99)": 250.53778500000033, "max": 597.504, "count": 27036}
+        ],
+        "drainRequests": 68
+      }
+    },
+    {
+      "verified": {
+        "receipts": {
+          "total": 6696,
+          "participants": 64,
+          "wins": 3348,
+          "refused": 0,
+          "drops": 3348
+        },
+        "k6Processors": 4,
+        "newNotices": 6696,
+        "remaining": 0,
+        "javaProcessors": 4
+      },
+      "server": {
+        "sampleDelayMs": 250,
+        "samples": 225,
+        "maxSampleGapMs": 344,
+        "poolLimit": 12,
+        "peakActive": 12,
+        "peakJdbcQueue": 52,
+        "jdbcQueueSamples": 161,
+        "avgJdbcQueue": 18.395555555555557,
+        "peakLockQueue": 11,
+        "avgLockQueue": 2.617777777777778,
+        "lockQueueSamples": 119,
+        "waitingTransactionSamples": {
+          "course.PRIMARY / RECORD": 589
+        },
+        "peakSeatsPerCourse": 63,
+        "invalidSeatSamples": 0,
+        "innodb": {
+          "lock_deadlocks": 0,
+          "lock_row_lock_time": 194041,
+          "lock_row_lock_waits": 5569,
+          "lock_timeouts": 0
+        },
+        "checkpoints": [
+          {"jdbcQueueSum": 0, "waitCount": 177643, "elapsedMs": 0, "samples": 0, "lockQueueSum": 0, "waitMs": 3154964},
+          {"jdbcQueueSum": 4139, "waitCount": 183176, "elapsedMs": 60236, "samples": 221, "lockQueueSum": 589, "waitMs": 3348072},
+          {"jdbcQueueSum": 4139, "waitCount": 183212, "elapsedMs": 61104, "samples": 225, "lockQueueSum": 589, "waitMs": 3349005}
+        ]
+      },
+      "client": {
+        "phase": "hot2",
+        "seconds": 60,
+        "users": 64,
+        "courses": 1,
+        "capacityPerCourse": 64,
+        "elapsedMs": 60679.4975,
+        "iterations": 3348,
+        "requests": 23436,
+        "requestsPerSecond": 386.2260065683636,
+        "failureRate": 0,
+        "checks": {
+          "rate": 1,
+          "passes": 23436,
+          "fails": 0
+        },
+        "enrolled": 3348,
+        "full": 0,
+        "released": 3348,
+        "latencyMs": {
+          "avg": 91.09782035756903,
+          "med": 69.82169999999999,
+          "p(95)": 237.913675,
+          "p(99)": 334.4221550000013,
+          "max": 634.3775,
+          "count": 23436
+        },
+        "enrollMs": {
+          "avg": 138.60981863799293,
+          "med": 116.18265,
+          "p(95)": 323.16834,
+          "p(99)": 440.2683879999995,
+          "max": 634.3775,
+          "count": 3348
+        },
+        "retryMs": {
+          "avg": 80.35199583333318,
+          "med": 64.9793,
+          "p(95)": 212.048025,
+          "p(99)": 296.2202000000001,
+          "max": 580.0904,
+          "count": 6696
+        },
+        "dropMs": {
+          "avg": 109.24739737156538,
+          "med": 96.72829999999999,
+          "p(95)": 247.72274999999973,
+          "p(99)": 326.2616729999995,
+          "max": 432.979,
+          "count": 3348
+        },
+        "readMs": {
+          "avg": 76.37451160892091,
+          "med": 57.54555,
+          "p(95)": 198.3606,
+          "p(99)": 278.2544579999999,
+          "max": 514.2867,
+          "count": 10044
+        },
+        "minutes": [
+          {"seconds": 60, "avg": 91.3730800874143, "med": 70.0773, "p(95)": 238.39530000000002, "p(99)": 334.7266, "max": 634.3775, "count": 23337}
+        ],
+        "drainRequests": 99
+      }
+    }
+  ],
+  "java": "17.0.17",
+  "mysql": "8.4.8"
+}

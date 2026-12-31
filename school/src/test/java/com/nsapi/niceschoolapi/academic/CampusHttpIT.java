@@ -10,7 +10,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -34,25 +33,16 @@ import static org.mockito.Mockito.doReturn;
         "spring.datasource.hikari.maximum-pool-size=12","spring.datasource.hikari.minimum-idle=2",
         "spring.datasource.hikari.connection-timeout=10000","server.tomcat.threads.max=160","school.metrics.slow-request-ms=2500"})
 public class CampusHttpIT {
-    private static final String SCHEMA="ns_http_"+UUID.randomUUID().toString().replace("-","");
-    private static final String JDBC="jdbc:mysql://127.0.0.1:"+Integer.parseInt(System.getenv().getOrDefault("MYSQL_IT_PORT","3306"))+"/";
+    private static final TemporaryCampus CAMPUS_DB=new TemporaryCampus();
     private static final String TOKEN=UUID.randomUUID().toString();
-    private static JdbcTemplate server;
-    private static boolean created;
+
     @DynamicPropertySource
     public static void database(DynamicPropertyRegistry registry) {
-        server=new JdbcTemplate(new DriverManagerDataSource(JDBC,System.getenv("DB_USERNAME"),System.getenv("DB_PASSWORD")));
-        // Exercise MySQL 8's default database collation alongside the shipped general_ci legacy tables.
-        server.execute("create database "+SCHEMA+" character set utf8mb4 collate utf8mb4_0900_ai_ci");
-        created=true;
-        registry.add("spring.datasource.url",()->JDBC+SCHEMA+"?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai");
+        CAMPUS_DB.register(registry);
         registry.add("school.metrics.token",()->TOKEN);
     }
 
-    @AfterClass
-    public static void cleanup() {
-        if (created && SCHEMA.matches("ns_http_[a-f0-9]{32}")) server.execute("drop database "+SCHEMA);
-    }
+    @AfterClass public static void cleanup() { CAMPUS_DB.close(); }
 
     @LocalServerPort private int port;
     @Autowired private ApplicationContext context;
@@ -116,9 +106,12 @@ public class CampusHttpIT {
     @Test
     public void validateLiveSystem() throws Exception {
         base="http://127.0.0.1:"+port;
-        assertEquals(SCHEMA,db.queryForObject("select database()",String.class));
+        assertEquals(CAMPUS_DB.schema,db.queryForObject("select database()",String.class));
         int users=Integer.parseInt(System.getenv().getOrDefault("QA_VUS","0"));
         assertTrue("Choose 0 or 8 to 256 clients",users==0 || users>=8 && users<=256);
+        int soak=SustainedEnrollment.seconds("QA_SOAK_SECONDS");
+        int control=SustainedEnrollment.seconds("QA_LOCK_SECONDS");
+        assertTrue("Set QA_VUS when requesting sustained tests",users>0 || (soak==0 && control==0));
         int capacity=1+users/8;
         var campus=new SampleCampus(context);
         campus.install(password);
@@ -169,6 +162,8 @@ public class CampusHttpIT {
         assertEquals(12,metrics.at("/datasource/maximum").asInt());
         Files.writeString(output.resolve("service-metrics.json"),json.writerWithDefaultPrettyPrinter().writeValueAsString(metrics));
         System.out.println("Seat invariants verified before and after concurrent drops");
+        if (soak>0 || control>0)
+            new SustainedEnrollment(db,CAMPUS_DB.server,json,output,this::run,CAMPUS_DB.schema).exercise(campus,sessions,capacity,soak,control);
     }
 
     private void runK6(String mode,List<String> sessions,int capacity,org.apache.coyote.AbstractProtocol<?> protocol)
