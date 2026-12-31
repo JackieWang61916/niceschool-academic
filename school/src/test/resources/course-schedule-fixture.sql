@@ -105,3 +105,6 @@ FROM academic_slot a JOIN academic_slot b ON b.term_id=a.term_id AND a.tcid<>b.t
 create table seat_wait(tcid int, live int);
 create table exam_session(tcid int, active int, exam_kind varchar(15));
 create table choice_reservation(term_id int,cid int,pool_id int,round_id int,primary key(term_id,cid,pool_id));
+create table study_permit(sid int, term_id int, tcid int, kind varchar(24), extra decimal(5,2), case_id int);
+create table room_booking(id int,case_id int,term_id int,tid int,room varchar(60),week_no int,wid int,schid int);
+create table lesson_adjustment(id int,tcid int);

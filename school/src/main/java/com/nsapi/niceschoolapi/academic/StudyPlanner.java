@@ -72,8 +72,8 @@ public class StudyPlanner {
             if (!ids.isEmpty() && !ids.contains(o.tcid())) continue;
             if (candidates.size()==60) break;
             String why=o.blocked();
-            if (why.isEmpty()) why=eligibility.computeIfAbsent(o.cid(),
-                    key->Optional.ofNullable(rules.check(term,sid,key,0))).orElse("");
+            if (why.isEmpty()) why=eligibility.computeIfAbsent(o.tcid(),
+                    key->Optional.ofNullable(rules.check(term,sid,o.cid(),0,key))).orElse("");
             if (why.isEmpty() && !allowed(o,request.preferences())) why="不符合时间偏好";
             if (why.isEmpty()) candidates.add(o);
             else if (reasons.size()<60) reasons.add(o.name()+" · "+o.teacher()+"："+why);

@@ -29,7 +29,7 @@ public class SchedulePlanner {
     public record Batch(List<Integer> sections, int classid, int shift) {}
 
     public List<Occupancy> occupied(Integer tid, Integer classid, String room, Integer moving) {
-        return db.query("""
+        var slots=db.query("""
                 select distinct tc.wid,tc.schid,
                   case when tc.tid=? then '教师已有课' when cl.classid=? then '班级已有课'
                        when tc.room=? then '教室已占用' else '已选学生有课' end reason,
@@ -44,6 +44,10 @@ public class SchedulePlanner {
                 """, (r,i) -> new Occupancy(r.getInt(1), r.getInt(2), r.getString(3), r.getString(4),
                         r.getString(5), r.getString(6)), tid, classid, normalize(room), terms.current().id(),
                 moving == null ? -1 : moving, tid, classid, normalize(room), moving);
+        slots.addAll(db.query("select wid,schid,week_no from room_booking where term_id=? and (tid=? or room=?)",
+                (r,i)->new Occupancy(r.getInt(1),r.getInt(2),"已有教室借用","第"+r.getInt(3)+"周","",""),
+                terms.current().id(),tid,normalize(room)));
+        return slots;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

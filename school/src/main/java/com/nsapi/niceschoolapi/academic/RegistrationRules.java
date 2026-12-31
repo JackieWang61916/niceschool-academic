@@ -56,7 +56,16 @@ public class RegistrationRules {
         return closed ? "当前没有适用于你的选课轮次" : null;
     }
 
+    public boolean exceptional(int term,int sid,int tcid) {
+        return db.queryForObject("select count(*) from study_permit where term_id=? and sid=? and tcid=? and kind='SPECIAL'",
+                Integer.class,term,sid,tcid)>0;
+    }
+
     public String check(int term,int sid,int cid,int replacing) {
+        return check(term,sid,cid,replacing,null);
+    }
+
+    public String check(int term,int sid,int cid,int replacing,Integer tcid) {
         if (db.queryForObject("select count(*) from credit_recognition where sid=? and cid=?",Integer.class,sid,cid)>0)
             return "课程已获免修认定";
         var plan=plans.assigned(sid);
@@ -73,7 +82,13 @@ public class RegistrationRules {
                 on v.cid=s.cid and v.edition=s.edition
                 where s.sid=? and s.term_id=? and s.is_del=0 and s.scid<>?
                 """,BigDecimal.class,cid,sid,term,replacing);
-        return total.compareTo(plan.limit())>0?"超过培养方案的学期学分上限（"+plan.limit().stripTrailingZeros().toPlainString()+" 学分）":null;
+        if (total.compareTo(plan.limit())<=0) return null;
+        var extra=db.queryForObject("""
+                select coalesce(sum(p.extra),0) from study_permit p where p.term_id=? and p.sid=? and p.kind='EXTRA'
+                and (p.tcid=? or exists(select 1 from stu_course sc where sc.sid=p.sid and sc.term_id=p.term_id
+                    and sc.tcid=p.tcid and sc.is_del=0 and sc.scid<>?))
+                """,BigDecimal.class,term,sid,tcid,replacing);
+        return total.compareTo(plan.limit().add(extra))>0?"超过培养方案的学期学分上限（"+plan.limit().stripTrailingZeros().toPlainString()+" 学分）":null;
     }
 
     public Map<String,Object> monitor() {

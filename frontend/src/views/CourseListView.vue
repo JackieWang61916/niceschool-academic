@@ -44,7 +44,7 @@ const queue = ref<Waitlist>()
 const desk = ref<Desk>()
 const preview = ref<Course>()
 const expanded = ref(false)
-const closed = computed(() => !admin && (!desk.value?.term.enrollment || (enrolling && !!queue.value?.block)))
+const closed = computed(() => !admin && (!desk.value?.term.enrollment))
 const credits = computed(() => desk.value?.stats.credits ?? 0)
 function showPreview(row: Course) {
   if (enrolling) preview.value = row
@@ -64,6 +64,7 @@ function state(row: Course) {
   const assigned = enrolling && desk.value?.slots?.find(slot => slot.cid === row.cid)
   if (enrolling && queue.value?.rows.some(w=>w.tcid===row.tcid && w.state==='WAITING')) return '候补中'
   if (assigned && assigned.tcid !== row.tcid) return '已选其他班'
+  if (enrolling && !assigned && queue.value?.block && !row.exceptional && !row.reservedRound) return '轮次未开放'
   return courseState(admin ? {...row,cselcount:row.sharedCount ?? row.cselcount} : row, selected.value, !admin)
 }
 const stateType = (value: string) => {
@@ -149,7 +150,7 @@ async function act(row: Course) {
       <el-button v-if="enrolling" @click="$router.push('/home/planner')">选课规划</el-button>
       <el-button v-if="enrolling" @click="$router.push('/home/waitlist')">我的候补</el-button>
     </PageTitle>
-    <el-alert v-if="desk && closed" type="warning" :title="queue?.block || desk.term.name + '选退课未开放'" :closable="false" />
+    <el-alert v-if="desk && (closed || (enrolling && queue?.block))" type="warning" :title="queue?.block || desk.term.name + '选退课未开放'" :closable="false" />
     <LoadError :message="issue" @retry="loadOptions" />
     <el-card shadow="never" :class="{ pinned: enrolling }">
       <FilterDisclosure :conditions="applied">

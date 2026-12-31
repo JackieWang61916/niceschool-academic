@@ -73,6 +73,7 @@ function assign(department?:number,teacher?:number,responsibility?:string,enable
   <AcademicPage title="学籍与审批" hint="查看办理进度和审核意见。审批完成后，相关学籍与教学记录同步更新。"
     v-bind="{loading,error}" @refresh="refresh">
     <template #tools>
+      <el-button @click="$router.push('/home/workflows')">教务办事大厅</el-button>
       <el-radio-group v-if="roles.length>1" v-model="mode" @change="changeRole">
         <el-radio-button v-for="r in roles" :key="r.key" :value="r.key">{{ r.name }}</el-radio-button>
       </el-radio-group>
@@ -126,7 +127,7 @@ function assign(department?:number,teacher?:number,responsibility?:string,enable
       <el-form label-position="top" class="ac-stack" :disabled="busy" @submit.prevent>
         <el-form-item label="办理事项"><el-select v-model="draft.type" @change="draft.target=undefined">
           <el-option v-for="k in available" :key="k" :value="k" :label="actions[k]" /></el-select></el-form-item>
-        <div class="ac-tile ac-primary"><b>审核顺序</b>{{ routes[draft.type] }}</div>
+        <div class="ac-tile ac-primary"><b>审核顺序</b>{{ data?.paths?.[draft.type]?.map(s=>steps[s]).join(' → ') || routes[draft.type] }}</div>
         <el-form-item v-if="targets" :label="draft.type==='TRANSFER'?'接收专业与班级':draft.type==='DEFER'?'考试':'免修课程'" required>
           <el-select v-model="draft.target" filterable no-data-text="暂无符合条件的选项">
             <el-option v-for="x in targets" :key="x.id" :label="x.name" :value="x.id" />
@@ -143,7 +144,7 @@ function assign(department?:number,teacher?:number,responsibility?:string,enable
           <h2>{{ actions[selected.kind] }} · {{ selected.subject }}</h2>
           <p>{{ selected.sname }} · {{ selected.dname }}</p>
           <p>{{ selected.reason }}</p>
-          <p class="ac-note">{{ routes[selected.kind] }}</p>
+          <p class="ac-note">{{ selected.pathSnapshot?.split(',').map(s=>steps[s]).join(' → ') || routes[selected.kind] }}</p>
         </div>
         <el-timeline>
           <el-timeline-item v-for="(e,i) in timeline" :key="i" :timestamp="minute(e.moment)" placement="top" type="primary">

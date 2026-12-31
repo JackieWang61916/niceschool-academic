@@ -10,6 +10,9 @@ public class SelectCourseVo {
     private java.util.List<Meeting> meetings = java.util.List.of();
     public java.util.List<Meeting> getMeetings() { return meetings; }
     public void setMeetings(java.util.List<Meeting> meetings) { this.meetings=meetings; }
+    private boolean exceptional;
+    public boolean isExceptional() { return exceptional; }
+    public void setExceptional(boolean value) { exceptional=value; }
     private Integer reservedRound;
     public Integer getReservedRound() { return reservedRound; }
     public void setReservedRound(Integer value) { reservedRound=value; }

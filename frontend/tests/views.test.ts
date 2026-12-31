@@ -17,6 +17,11 @@ const account = {
 const client: Session = { account, permissions: [], menus: [] }
 const responses: Record<string, unknown> = {
   '/api/session': client,
+  '/api/academic/allocation': {term:1,rounds:[],available:[],cohorts:[],history:[],options:[],votes:[]},
+  '/api/academic/planner': {cart:[],board:{term:1,current:0,limit:30,offers:[],occupied:[]}},
+  '/api/academic/care': {term:1,groups:[],failures:[],cohorts:[],rows:[],count:0},
+  '/api/academic/care/mine': {timeline:[],notes:[],next:[],file:{report:{blockers:[],progress:{courses:[],average:{scale:4}}}}},
+  '/api/academic/workflows': {term:1,cases:[],count:0,templates:[],history:[],options:{sections:[],grades:[],reviews:[],lessons:[],rooms:[]}},
   '/api/academic/assistant/policies': [],
   '/api/academic/degree': {cohorts:[],count:0,rows:[]},
   '/api/academic/insights': [{title:'成绩',unit:'分',type:'bar',values:[],caption:'本学期'}],

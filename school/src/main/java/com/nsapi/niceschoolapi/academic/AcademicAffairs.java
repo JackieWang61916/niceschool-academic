@@ -22,12 +22,7 @@ public class AcademicAffairs {
     private record File(int id,int sid,int term,String type,int target,int original,int source,int destination,
                         String step,String reason,String state,int revision) {}
     private record Target(String label,int department) {}
-    private static final Map<String,List<String>> PATHS=Map.of(
-            "TRANSFER",List.of("FACULTY","RECEIVING","REGISTRAR"),
-            "SUSPEND",List.of("ADVISER","FACULTY","REGISTRAR"),
-            "RESUME",List.of("FACULTY","REGISTRAR"),
-            "WAIVER",List.of("INSTRUCTOR","FACULTY","REGISTRAR"),
-            "DEFER",List.of("FACULTY","REGISTRAR"));
+    private final FlowTemplates templates;
     private static final String SCOPE="""
             ((a.step_name='INSTRUCTOR' and exists(select 1 from tch_course tc
                where tc.cid=a.target_id and tc.term_id=a.term_id and tc.tid=:teacher and tc.is_del=0))
@@ -49,7 +44,8 @@ public class AcademicAffairs {
 
     public AcademicAffairs(JdbcTemplate db,NamedParameterJdbcTemplate named,TermService terms,Academics data,
                            StudentService students,StudentStatusService status,CurriculumService plans,
-                           CreditLedger credits,ExamOffice exams,ActivityService activity) {
+                           CreditLedger credits,ExamOffice exams,ActivityService activity,FlowTemplates templates) {
+        this.templates=templates;
         this.db=db; this.named=named; this.terms=terms; this.data=data; this.students=students;
         this.status=status; this.plans=plans; this.credits=credits; this.exams=exams; this.activity=activity;
     }
@@ -113,18 +109,19 @@ public class AcademicAffairs {
 
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public int submit(String login,Application input) {
-        require(input.type()!=null && PATHS.containsKey(input.type()),"请选择事项类型");
+        require(input.type()!=null && FlowTemplates.CLASSIC.contains(input.type()),"请选择事项类型");
         int term=terms.forWork().id();
         Student person=student(data.id("select sid from student where stuid=? and is_del=0 for update",login,"学籍不可用"));
         var target=validate(person,input.type(),input.target(),term);
         require(db.queryForObject("""
                 select count(*) from academic_case where sid=? and case_type=? and target_id=? and live=1
                 """,Integer.class,person.sid(),input.type(),input.target())==0,"已有相同申请正在处理中");
+        var path=templates.current(input.type()).steps().stream().map(FlowTemplates.Stage::role).toList();
         int id=data.create("""
-            insert into academic_case(sid,term_id,case_type,target_id,target_name,original_class,from_department,to_department,reason,step_name)
-            values(?,?,?,?,?,?,?,?,?,?)
+            insert into academic_case(sid,term_id,case_type,target_id,target_name,original_class,from_department,to_department,reason,step_name,path_snapshot)
+            values(?,?,?,?,?,?,?,?,?,?,?)
             """,person.sid(),term,input.type(),input.target(),target.label(),person.classId(),person.did(),target.department(),
-                Academics.text(input.reason(),500,"申请理由"),PATHS.get(input.type()).get(0));
+                Academics.text(input.reason(),500,"申请理由"),path.get(0),String.join(",",path));
         event(id,login,"APPLICANT","SUBMITTED","");
         notifyReviewers(id);
         return id;
@@ -158,7 +155,8 @@ public class AcademicAffairs {
             require(term==file.term(),"申请已跨学期，请退回后重新提交");
             Target now=validate(student,file.type(),file.target(),term);
             require(now.department()==file.destination(),"接收学院已变更，请退回重提");
-            List<String> path=PATHS.get(file.type());
+            String route=db.queryForObject("select path_snapshot from academic_case where case_id=?",String.class,file.id());
+            List<String> path=route==null?FlowTemplates.original(file.type()):List.of(route.split(","));
             int pos=path.indexOf(file.step());
             require(pos>=0,"申请流程无效");
             if (pos+1==path.size()) {
@@ -260,6 +258,10 @@ public class AcademicAffairs {
                 result.put("courses",data.courses());
                 result.put("exams",exams.tickets(login));
                 result.put("studentStatus",student(sid).status());
+                var configured=new HashMap<String,List<String>>();
+                for (String kind:FlowTemplates.CLASSIC) configured.put(kind,
+                        templates.current(kind).steps().stream().map(FlowTemplates.Stage::role).toList());
+                result.put("paths",configured);
             }
             case "teacher" -> {
                 args.put("teacher",data.teacher(login));
@@ -282,7 +284,7 @@ public class AcademicAffairs {
         args.put("offset",Math.max(0L,page-1L)*20);
         var rows=named.queryForList("""
             select a.case_id as id,a.case_type as kind,a.target_name as subject,a.reason,a.step_name as step,
-                   a.state,a.revision,a.submitted_at as submitted,s.stuid,s.sname,d.dname,
+                   a.state,a.revision,a.path_snapshot as pathSnapshot,a.submitted_at as submitted,s.stuid,s.sname,d.dname,
                    case when
             """+actionable+"""
              then 1 else 0 end as actionable

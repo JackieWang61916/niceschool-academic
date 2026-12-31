@@ -57,12 +57,16 @@ public class TeachingPlan {
     }
 
     public List<Block> busy(int term) {
-        return db.query("""
+        var results=db.query("""
                 select a.tcid,a.tid,cl.classid,a.wid,a.schid,a.room,a.first_week,a.last_week,a.parity,c.cname
                 from academic_slot a join course c on c.cid=a.cid join tch_class cl on cl.tcid=a.tcid and cl.is_del=0
                 where a.term_id=? and a.is_del=0 order by a.tcid,a.wid,a.schid
                 """,(r,i)->new Block(r.getInt(1),r.getInt(2),r.getInt(3),r.getInt(4),r.getInt(5),r.getString(6),
                 r.getInt(7),r.getInt(8),r.getInt(9),r.getString(10)),term);
+        results.addAll(db.query("select id,tid,wid,schid,room,week_no from room_booking where term_id=?",
+                (r,i)->new Block(-r.getInt(1),r.getInt(2),-1,r.getInt(3),r.getInt(4),r.getString(5),
+                        r.getInt(6),r.getInt(6),0,"教室借用"),term));
+        return results;
     }
 
     public Map<String,Object> board() {
@@ -82,6 +86,8 @@ public class TeachingPlan {
         int term=terms.forChange().id();
         String name=text(room.name(),60,"教室名称");
         String campus=text(room.campus(),50,"校区");
+        if (!room.enabled()) require(db.queryForObject("select count(*) from room_booking where term_id=? and room=?",
+                Integer.class,term,name)==0,"教室已有借用记录");
         String kind=text(room.type(),30,"教室类型");
         require(room.capacity()>=1 && room.capacity()<=3000,"请填写 1 至 3000 个座位");
         require(db.queryForObject("""
@@ -189,6 +195,8 @@ public class TeachingPlan {
             db.update("insert into tch_class(tid,classid,tcid) values(?,?,?)",q.tid(),q.classid(),tcid);
         } else {
             tcid=task.section();
+            require(db.queryForObject("select count(*) from lesson_adjustment where tcid=?",Integer.class,tcid)==0,
+                    "已有周次调停课记录，请按单次课调整");
             db.update("delete from lesson_slot where tcid=?",tcid);
             db.update("update tch_course set wid=?,schid=?,room=? where tcid=?",first.day(),first.period(),first.room(),tcid);
         }

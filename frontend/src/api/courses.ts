@@ -2,7 +2,7 @@ import { requestId } from './registration'
 import { get, list, postText, type Fields } from './http'
 
 export interface Course {
-  reservedRound?: number; scid?: number; sharedCount?: number; waiting?: number; examScheduled?: boolean; meetings?: import('./workspace').Meeting[]
+  exceptional?: boolean; reservedRound?: number; scid?: number; sharedCount?: number; waiting?: number; examScheduled?: boolean; meetings?: import('./workspace').Meeting[]
   cid: number; cname: string; ccredit: number; cperiod: number; cselcount: number; cmaxcount: number
   cstate: number; isdel: number; studytype: string; ctid: number; did: number; ctname: string; dname: string
   tcid?: number; wid?: number; schid?: number; classname?: string; conflict?: string; room?: string; openToAll?: boolean

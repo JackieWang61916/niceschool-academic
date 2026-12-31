@@ -18,6 +18,7 @@ final class TemporaryCampus implements AutoCloseable {
     void register(DynamicPropertyRegistry registry) {
         server.execute("create database "+schema+" character set utf8mb4 collate utf8mb4_0900_ai_ci");
         created=true;
+        registry.add("school.workflow-reminders",()->false);
         registry.add("spring.datasource.url",()->JDBC+schema+"?characterEncoding=UTF-8&serverTimezone=Asia/Shanghai");
     }
 

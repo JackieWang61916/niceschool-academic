@@ -76,8 +76,8 @@ public class SeatQueue {
         require(!sections.rosterFrozen(slot.tcid()),"该班已安排考试，不能候补");
         require(courses.lockEnrollments(sid,input.cid()).isEmpty(),"已经选择本门课");
         String window=rules.window(term.id(),sid);
-        require(window==null,window);
-        String policy=rules.check(term.id(),sid,input.cid(),0);
+        require(window==null || rules.exceptional(term.id(),sid,input.tcid()),window);
+        String policy=rules.check(term.id(),sid,input.cid(),0,input.tcid());
         require(policy==null,policy);
         require(!sections.conflict(term.id(),sid,input.cid(),slot),"与已选课程冲突");
         var pool=pool(term.id(),input.cid(),input.tcid());
@@ -147,8 +147,8 @@ public class SeatQueue {
         else if (sections.conflict(term.id(),sid,pool.cid(),slot)) failure="与当前课表冲突";
         else {
             // A closed time window is temporary. Preserve the student's turn.
-            if (rules.window(term.id(),sid)!=null) return false;
-            failure=rules.check(term.id(),sid,pool.cid(),0);
+            if (rules.window(term.id(),sid)!=null && !rules.exceptional(term.id(),sid,candidate.tcid())) return false;
+            failure=rules.check(term.id(),sid,pool.cid(),0,candidate.tcid());
         }
         if (failure==null) {
             require(courses.addCourse(sid,pool.cid(),candidate.tcid(),term.id())==1,"递补未生效");

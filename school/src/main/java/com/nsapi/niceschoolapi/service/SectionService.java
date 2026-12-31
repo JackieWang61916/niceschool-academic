@@ -22,7 +22,8 @@ public class SectionService {
                   and br.pool_id=case when tc.task_id is null then 0 else tc.tcid end
                 join tch_class cl on cl.tcid=tc.tcid and cl.tid=tc.tid and cl.is_del=0
                 join teacher t on t.tid=tc.tid and t.tchstate=0 and t.is_del=0
-                where s.sid=? and s.is_del=0 and s.stustate=0 and (cl.classid=s.classid or tc.open_to_all=1)
+                where s.sid=? and s.is_del=0 and s.stustate=0 and (cl.classid=s.classid or tc.open_to_all=1
+                  or exists(select 1 from study_permit p where p.sid=s.sid and p.term_id=tc.term_id and p.tcid=tc.tcid and p.kind='CROSS'))
                 group by tc.tcid,tc.cid,tc.wid,tc.schid,tc.task_id,c.edition,c.cstate,c.is_del
                 """, (r,i) -> new Slot(r.getInt(1), r.getInt(2), r.getInt(3), r.getInt(4), r.getBoolean(5),
                         r.getObject(6,Integer.class),r.getInt(7),r.getBoolean(8),r.getObject(9,Integer.class)),

@@ -69,6 +69,7 @@ export const router = createRouter({
         { path: 'planner', component: () => import('../views/academic/PlannerView.vue') },
         { path: 'allocation', component: () => import('../views/academic/BallotView.vue') },
         { path: 'care', component: () => import('../views/academic/CareView.vue') },
+        { path: 'workflows', component: () => import('../views/academic/WorkflowsView.vue') },
         { path: 'assistant', component: () => import('../views/academic/AdvisorView.vue') },
         { path: 'legacy', redirect: to => resolveEntry(String(to.query.path || '')) ?? '/home' },
       ],

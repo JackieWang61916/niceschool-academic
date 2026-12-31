@@ -46,7 +46,7 @@ public class DegreeService {
             from student s join classinfo b on b.classid=s.classid join grade g on b.gid=g.gid
             join major m on g.mid=m.mid join department d on m.did=d.did
             """;
-    private record Subject(Student student,int pending) {}
+    private record Subject(Student student,int pending,boolean delayed) {}
 
     private List<Subject> subjects(Set<Integer> ids) {
         // Independent counts avoid multiplying corrections, applications, exams and waitlist rows.
@@ -55,13 +55,16 @@ public class DegreeService {
                   (select count(*) from stu_exam e left join grade_correction p on p.seid=e.seid
                    where e.sid=s.sid and e.is_del=0 and (e.publication<>'PUBLISHED' or p.seid is not null))
                 + (select count(*) from academic_case where sid=s.sid and live=1)
+                + (select count(*) from wf_case w where w.sid=s.sid and w.live=1 and w.kind in ('GRADE','RECONSIDER','DELAY'))
                 + (select count(*) from exam_seat x join exam_session ex on ex.exam_id=x.exam_id
                    where x.sid=s.sid and ex.active=1 and ex.exam_kind in ('MAKEUP','DEFERRED') and x.publication<>'PUBLISHED')
                 + (select count(*) from seat_wait w join academic_term t on w.term_id=t.term_id
-                   where w.sid=s.sid and w.live=1 and t.is_current=1) pending
+                   where w.sid=s.sid and w.live=1 and t.is_current=1) pending,
+                  exists(select 1 from graduation_delay gd join academic_term ct on ct.term_id=gd.term_id
+                   where gd.sid=s.sid and ct.is_current=1) has_delay
                 """+ROSTER+" where s.sid in (:ids) and s.is_del=0 order by s.sid",Map.of("ids",ids),
                 (r,i)->new Subject(new Student(r.getInt("sid"),r.getString("stuid"),r.getString("sname"),
-                        r.getInt("stustate"),r.getString("cohort"),r.getString("classname"),r.getInt("gid")),r.getInt("pending")));
+                        r.getInt("stustate"),r.getString("cohort"),r.getString("classname"),r.getInt("gid")),r.getInt("pending"),r.getBoolean("has_delay")));
         require(people.size()==ids.size(),"找不到有效学籍");
         return people;
     }
@@ -110,6 +113,7 @@ public class DegreeService {
         if (plan!=null && plan.gid()!=student.gid()) blockers.add("专业或年级已变更，请核对培养方案");
         if (progress.inProgress().signum()>0) blockers.add("本学期仍有未结课的修读记录");
         int pending=subject.pending();
+        if (subject.delayed()) blockers.add("本学期已批准延期毕业");
         if (pending>0) blockers.add("尚有 "+pending+" 项成绩、申请或候补待处理");
         var failed=new LinkedHashMap<Integer,Boolean>();
         for (var m:marks) failed.merge(m.term(),m.score().compareTo(pass)<0,Boolean::logicalOr);

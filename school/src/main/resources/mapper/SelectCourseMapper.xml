@@ -4,7 +4,9 @@
 <mapper namespace="com.nsapi.niceschoolapi.mapper.SelectCourseMapper">
    <!-- 查询开设课程 -->
    <select id="sel" resultType="SelectCourseVo" parameterType="SelectCourseVo">
-       select a.cid,a.cname,a.ccredit,a.cperiod,br.round_id as reservedRound,b.ctname,a.studytype,d.tname,
+       select a.cid,a.cname,a.ccredit,a.cperiod,br.round_id as reservedRound,
+           exists(select 1 from study_permit sp where sp.sid=s.sid and sp.term_id=c.term_id
+                  and sp.tcid=c.tcid and sp.kind='SPECIAL') as exceptional,b.ctname,a.studytype,d.tname,
          coalesce(placed.used,active.cselcount,0) cselcount,coalesce(task.capacity,a.cmaxcount) cmaxcount,g.wname,h.timeinterval,h.schname,
          exists(select 1 from exam_session ex where ex.tcid=c.tcid and ex.active=1
               and ex.exam_kind in ('REGULAR','RETAKE')) as exam_scheduled,
@@ -37,7 +39,8 @@
                   where ts.task_id is null and sc.is_del=0 and sc.term_id=(select term_id from academic_term where is_current=1)
                   group by sc.cid) active on active.cid=a.cid and c.task_id is null
        where a.is_del=0 and c.is_del=0 and d.is_del=0 and d.tchstate=0
-         and (c.open_to_all=1 or exists(select 1 from tch_class own where own.tcid=c.tcid
+         and (c.open_to_all=1 or exists(select 1 from study_permit p where p.sid=s.sid and p.tcid=c.tcid and p.term_id=c.term_id and p.kind='CROSS')
+                or exists(select 1 from tch_class own where own.tcid=c.tcid
                   and own.tid=c.tid and own.is_del=0 and own.classid=s.classid))
        <if test="!includeClosed or available">and a.cstate=0</if>
        <if test="available">

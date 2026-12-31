@@ -74,8 +74,8 @@ public class CourseEnrollmentService {
         if (!slot.open()) return "该课程已满或未开放";
         if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能新增选课";
         String window=roundId==null?rules.window(term.id(),sid):null;
-        if (window!=null) return window;
-        String blocked=rules.check(term.id(),sid,cid,0);
+        if (window!=null && !rules.exceptional(term.id(),sid,slot.tcid())) return window;
+        String blocked=rules.check(term.id(),sid,cid,0,slot.tcid());
         if (blocked!=null) return blocked;
         boolean available=sections.hasSeat(term.id(),slot,0);
         timing.elapsed(CHECKS,checks);
@@ -97,7 +97,7 @@ public class CourseEnrollmentService {
         if (edition==null) return "该课程已满或未开放";
         timing.untilCommit();
         if (edition!=slot.edition()) {
-            blocked=rules.check(term.id(),sid,cid,0);
+            blocked=rules.check(term.id(),sid,cid,0,slot.tcid());
             if (blocked!=null) return blocked;
         }
         if (slot.task()==null && !sections.hasSeat(term.id(),slot,0)) return "该课程已满或未开放";
@@ -177,7 +177,7 @@ public class CourseEnrollmentService {
         if (sections.rosterFrozen(slot.tcid())) return "教学班已安排考试，不能换入";
         if (!sections.hasSeat(term.id(),slot,scid)) return "目标课程已满或未开放";
         if (sections.conflict(term.id(), sid, oldCid, slot)) return "与学生其他课程冲突";
-        String blocked=rules.check(term.id(),sid,newCid,scid);
+        String blocked=rules.check(term.id(),sid,newCid,scid,slot.tcid());
         if (blocked!=null) return blocked;
         var previous=queue.previous(scid);
         var next=queue.pool(term.id(),newCid,slot.tcid());

@@ -12,10 +12,12 @@ export const routes: Record<CaseType,string> = {
   RESUME:'所在学院 → 教务处', WAIVER:'任课教师 → 所在学院 → 教务处', DEFER:'所在学院 → 教务处',
 }
 export interface Case {
+  pathSnapshot?:string
   id:number; kind:CaseType; subject:string; reason:string; step:string; state:string; revision:number
   submitted:string; stuid:string; sname:string; dname:string; actionable:number
 }
 export interface Affairs {
+  paths?:Record<string,string[]>
   rows:Case[]; events:{caseId:number;step:string;decision:string;note:string;moment:string;actor:string}[]
   count:number; groups?:Choice[]; studentStatus?:number; courses?:Choice[]; exams?:Ticket[]
   teachers?:Choice[]; departments?:Choice[]; grants?:{ did:number;tid:number;dname:string;tname:string;responsibility:string }[]
